@@ -2,8 +2,8 @@
 
 The React Native example for [react-native-meet-hour-sdk](https://www.npmjs.com/package/react-native-meet-hour-sdk):
 the REST API through `MeetHourClient` (every public v1.2 endpoint) and the conference through `MeetHourView` /
-`launchMeetHourView`. Same screens, titles and flows as the Flutter and web examples, with the shared colours
-(`src/styles/styles.js`).
+`launchMeetHourView`. Same screens, titles and flows as the Flutter and web examples, in the Meet Hour dashboard's
+look (`src/styles/styles.js`: primary #4B6790; the Meet Hour logo in white on a blue header).
 
 ## Requirements
 
