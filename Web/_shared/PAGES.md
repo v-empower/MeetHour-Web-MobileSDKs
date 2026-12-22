@@ -1,0 +1,68 @@
+# Meet Hour examples: shared UI and page spec
+
+Every web example uses the same UI, so a developer can switch stacks and find the same screens. The mobile examples
+(Flutter, React Native, native Android/iOS) follow the same flows and labels with their own widgets. Colours come from
+`Mobile/Flutter/MeetHourSDKTest/lib/theme/app_theme.dart`.
+
+## Files
+
+| File | Use |
+|---|---|
+| `meethour-ui.css` | All styles: app shell, cards, buttons, forms, tables, badges, tabs, alerts, modal, toasts, conference embed, light/dark. |
+| `meethour-ui.js` | Theme toggle, mobile menu, tabs, copy, toasts, confirm dialog, JSON viewer. |
+| `layout.html` | Reference markup of the shell and of every component. Copy from it. |
+
+Each example **copies** these two files into its own static folder (for example `public/meethour-ui.css`), so it
+runs alone after a clone. When the kit changes, re-copy it everywhere: `Web/_shared/sync.sh` does that.
+Don't add Tailwind, Bootstrap or another CSS framework to an example. SPA examples (React, Angular) import the CSS
+once and use the same class names in their components.
+
+## Shell
+
+- Sidebar (`.mh-sidebar`) with the Meet Hour logo and the example's stack name (`Meet Hour · Laravel`), with nav
+  sections **Start** (Home, Settings), **Meetings** (Meetings, Schedule, Join), **People** (Contacts, Hosts),
+  **Content** (Recordings, Transcriptions), **Insights** (Analytics), **Webinars**, **Account** (Subscription,
+  Notifications), **Developer** (Webhooks, API Explorer).
+- Top bar (`.mh-topbar`): page title, connection badge (`Connected as you@example.com` / `Not connected`),
+  theme toggle.
+- Every page starts with `.mh-page-header`: an `h1` and a one-line subtitle (same wording as the Flutter app where
+  the screen exists there).
+- Errors from the API are shown in an `.mh-alert-danger` with the API's `message`, and field errors next to the
+  fields (`errors` in the response). Never show a stack trace.
+- Every page has an "API calls on this page" disclosure at the bottom (`<details>`) that lists the SDK methods it
+  uses and shows the last raw request and response in `.mh-code`. It's what makes the examples useful as a
+  reference.
+
+## Pages
+
+| Page | Title / subtitle | SDK calls (names from the shared catalogue) | Must show |
+|---|---|---|---|
+| Home | Welcome / "Connect your Meet Hour developer account, then schedule your first meeting." | `account.getUserDetails`, `account.getDashboard` | Connection status, stats (upcoming meetings, contacts, recordings), next steps; "Next: schedule a meeting" button. |
+| Settings | Settings / "Your Meet Hour developer credentials. They stay on this server." | `login`, `refreshToken` | Client ID, client secret, username, password, API key (for the conference script); Save & connect; Disconnect. Read defaults from `.env`. |
+| Meetings | Meetings / "Upcoming, past, missed and archived meetings." | `meetings.upcomingMeetings`, `completedMeetings`, `missedMeetings`, `archivedMeetings`, `viewMeeting`, `cancelMeeting`, `deleteMeeting`, `archiveMeeting`, `deleteOccurrence`, `updateOccurrence` | Tabs per list; table (topic, date/time, duration, recurring badge, actions: View, Join, Edit, Cancel, Delete); pagination. View opens the meeting details (`.mh-kv`), occurrences for recurring meetings with "Edit this occurrence" / "Delete this occurrence". |
+| Schedule | Schedule / "Create a meeting now, or schedule one for later." | `utility.getTimezones`, `contacts.listContacts`, `meetings.scheduleMeeting`, `meetings.editMeeting` | Name, passcode, agenda, date, time, duration, time zone; participants and moderators (from contacts); recurrence (daily/weekly/monthly, interval, weekdays, end date or count); options (guest join, lobby, join anytime, visitors mode, recording storage); send calendar invite. On success: success card with Meeting name, Meeting ID, Passcode, Join link and "Choose how to join". Same form edits a meeting (`?meeting_id=`). |
+| Join | Join / "Choose a meeting and how you want to join." | `meetings.generateJwt`, `meetings.viewMeeting` | Meeting ID (prefilled from links), join as Moderator (JWT) / Participant (contact JWT) / Guest (no JWT); conference embedded with the JS SDK in `.mh-conference`; "Join another meeting". |
+| Contacts | Contacts / "People you can invite to meetings." | `contacts.listContacts`, `addContact`, `editContact`, `deleteContact`, `listGroups`, `addGroup`, `editGroup`, `deleteGroup`, `listGroupContacts`, `addContactsToGroup`, `removeContactsFromGroup`, `importGroupContacts`, `searchContacts` | Tabs Contacts / Groups; search; add/edit in a modal; bulk add to group; CSV import into a group. |
+| Hosts | Hosts / "Licensed hosts on your subscription and what they may do." | `hosts.listHosts`, `addHost`, `editHost`, `deleteHost`, `listHostPermissions`, `getHostPermissions`, `saveHostPermissions` | Hosts table; add host from contacts; permissions checklist per host. |
+| Recordings | Recordings / "Cloud recordings of your meetings." | `recordings.listRecordings`, `getRecording`, `deleteRecording`, `storage.saveDefaultStorage` | Table (meeting, date, size, duration); play in a `<video>`; download; delete; default storage selector. |
+| Transcriptions | Transcriptions / "Meeting transcripts and your transcription quota." | `recordings.listTranscriptions`, `viewTranscription`, `getTranscriptionQuota` | Quota stat; list; transcript viewer. |
+| Analytics | Analytics / "How your meetings are used." | `analytics.usageAnalytics`, `listAnalytics`, `meetingAnalytics`, `meetingAnalyticsV13`, `meetingFeedback` | Date range; stat tiles (meetings, minutes, participants); per-meeting analytics table; feedback (ratings) table. |
+| Webinars | Webinars / "Webinars with registration, panelists and an audience." (Webinar plan) | `webinars.listWebinars`, `scheduleWebinar`, `viewWebinar`, `deleteWebinar`, `webinarToken`, `createRegistrant`, `listRegistrants` | List; schedule form (title, start, end, time zone, visitors mode, people with roles, optional video); role links (moderator, panelist, presenter, participant, visitor) with copy buttons; registrants table and "Add registrant". When the plan lacks webinars, show the API's message in an `.mh-alert-warning` with an upgrade link, not an error. |
+| Subscription | Subscription / "Your plan, licences and billing." | `subscriptions.mySubscription`, `listUserSubscriptions`, `refundPreview`, `updateLicenceQuantity`, `pauseSubscription`, `resumeSubscription`, `cancelSubscription`, `cancelScheduledChange`, `switchSubscription`, `account.getCurrentSubscriptionFeatures` | Plan card, features, licence quantity; actions behind a confirm dialog that states what happens (billing changes are real). |
+| Notifications | Notifications / "What Meet Hour has told you." | `notifications.notificationCentre`, `markNotificationsRead`, `saveNotificationSettings` | List with unread badges, mark all read; settings switches. |
+| Webhooks | Webhooks / "Events Meet Hour sends to this example." | (receiver) webhook `verifySignature` / `parseEvent` | The receiver URL to paste in the portal (Developers > Webhook Setup), the last 50 events (type, time, payload), signature check result. |
+| API Explorer | API Explorer / "Call any endpoint and see the raw request and response." | any endpoint by name | Endpoint picker grouped by module (from the SDK's endpoint table), JSON body editor prefilled with required fields, Send, response with status. |
+
+## Rules
+
+- The client secret and password never reach the browser: server examples call the API on the server; SPA examples
+  (React, Angular, jQuery, Generic JS, Flutter web) call a small backend (the Node.js example's `/api` proxy, or
+  their own) for login and tokens and keep only the access token in memory.
+- Configuration comes from `.env` (`MEETHOUR_CLIENT_ID`, `MEETHOUR_CLIENT_SECRET`, `MEETHOUR_USERNAME`,
+  `MEETHOUR_PASSWORD`, `MEETHOUR_API_KEY`, `MEETHOUR_BASE_URL`, `MEETHOUR_WEBHOOK_SECRET`). Ship `.env.example`,
+  never `.env`.
+- Use the published SDK of the stack (PHP SDK, pymeethour, Java SDK, .NET SDK, React/Angular SDK, Flutter
+  `meet_hour`, React Native SDK) at the version with full v1.2 coverage, not hand-written HTTP calls.
+- Each example's README: what it shows, requirements (oldest and newest supported runtime), setup in 3–5 commands,
+  `.env` table, page list, and a link to the API docs. Screenshots are linked, not committed.
+- Accessible: labels on every input, buttons are `<button>`, focus visible, works at 375 px wide.

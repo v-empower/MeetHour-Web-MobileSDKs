@@ -28,39 +28,33 @@ Note: Pcode is Encrypted Meeting password. Get it from APIs.
 # Meet Hour Mobile SDKs - Examples
 Code consist of Meet Hour Web & Mobile SDKs with an example to join the conference from both Web & Mobile Technologies.
 
-```bash
-1. Web
-	1.1 Javascript -> SDK
-		1.1.1 Jquery - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Javascript/JQuery
-		1.1.2 React JS - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Javascript/React
-		1.1.3 Angular (Coming soon)
-		1.1.4 NodeJS (Coming soon)
-		1.1.5 SailJS (Coming soon)
-	1.2 PHP -> SDK
-		1.2.1 Core PHP - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/PHP/CorePHP
-		1.2.2 Laravel - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/PHP/Laravel
-		1.2.3 WordPress (Coming soon)
-		1.2.4 CodeIgnitor (Coming soon)
-	1.3 Python -> SDK
-		1.3.1 Core Python - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Python/CorePython
-		1.3.2 django - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Python/Django
-	1.4 C# -> SDK
-		1.4.1 ASP.NET - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Dotnet/Asp/MeethourExample-Asp
-	1.5 Java JVM -> SDK
-		1.5.1 CoreJava - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Java/Core-Java
-        	1.5.2 Spring Boot (Coming soon)
-	1.6 Flutter Web -> https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Flutter/MeetHourSDKTest
-2. Mobile
-	2.1 Flutter - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Mobile/Flutter
-	2.2 Native
-		2.2.1 Android
-			2.2.1.1 Java - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Mobile/Native/android/java/MeetHourSDKTest
-			2.2.1.2 Kotlin - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Mobile/Native/android/kotlin/MeetHourSDKTest
-		2.2.2 iOS
-			2.2.2.1 Swift - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Mobile/Native/ios/swift/MeetHourSDKTest
-			2.2.2.2 Objective-C - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Mobile/Native/ios/objc/MeetHourSDKTest
-	2.3 React Native - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Mobile/ReactNative
-```
+Every web example uses the same UI (`Web/_shared/`, see [the page spec](Web/_shared/PAGES.md)) and shows every public API: meetings (including recurring and webinars), joining, contacts and groups, hosts, recordings and transcriptions, analytics, subscription, notifications, webhooks and an API explorer. The mobile examples follow the same screens.
+
+| Platform | Stack | Folder | SDK |
+|---|---|---|---|
+| Web · JavaScript | Generic JavaScript | [Web/Javascript/Generic-Javascript](Web/Javascript/Generic-Javascript) | Conference JS API |
+| | jQuery | [Web/Javascript/JQuery](Web/Javascript/JQuery) | Conference JS API |
+| | React | [Web/Javascript/React](Web/Javascript/React) | [meet-hour-react-web-sdk](https://www.npmjs.com/package/meet-hour-react-web-sdk) |
+| | Angular | [Web/Javascript/Angular](Web/Javascript/Angular) | [angular-meethour](https://github.com/v-empower/MeetHour-Angular-SDK) |
+| | Node.js (Express) | [Web/Javascript/NodeJS](Web/Javascript/NodeJS) | meet-hour-react-web-sdk/server |
+| | Sails.js | [Web/Javascript/SailsJS](Web/Javascript/SailsJS) | meet-hour-react-web-sdk/server |
+| Web · PHP | Core PHP | [Web/PHP/CorePHP](Web/PHP/CorePHP) | [meethour/php-sdk](https://packagist.org/packages/meethour/php-sdk) |
+| | Laravel | [Web/PHP/Laravel](Web/PHP/Laravel) | meethour/php-sdk |
+| | CodeIgniter 4 | [Web/PHP/CodeIgniter](Web/PHP/CodeIgniter) | meethour/php-sdk |
+| | WordPress | [Web/PHP/WordPress](Web/PHP/WordPress) | [Meet Hour plugin](https://github.com/v-empower/MeetHour-WordPress-Plugin) |
+| Web · Python | Core Python | [Web/Python/CorePython](Web/Python/CorePython) | [pymeethour](https://pypi.org/project/pymeethour/) |
+| | Django | [Web/Python/Django](Web/Python/Django) | pymeethour |
+| | FastAPI | [Web/Python/FastAPI](Web/Python/FastAPI) | pymeethour |
+| Web · Java | Core Java (servlets) | [Web/Java/Core-Java](Web/Java/Core-Java) | [MeetHour Java SDK](https://github.com/v-empower/MeetHour-Java-SDK) |
+| | Spring Boot | [Web/Java/SpringBoot](Web/Java/SpringBoot) | MeetHour Java SDK |
+| Web · C# | ASP.NET Core | [Web/Dotnet/Asp/MeethourExample-Asp](Web/Dotnet/Asp/MeethourExample-Asp) | [meethour (NuGet)](https://www.nuget.org/packages/meethour) |
+| Web · Flutter | Flutter web | [Web/Flutter/MeetHourSDKTest](Web/Flutter/MeetHourSDKTest) | [meet_hour](https://pub.dev/packages/meet_hour) |
+| Mobile | Flutter (Android, iOS) | [Mobile/Flutter](Mobile/Flutter) | meet_hour |
+| | React Native | [Mobile/ReactNative](Mobile/ReactNative) | [react-native-meet-hour-sdk](https://www.npmjs.com/package/react-native-meet-hour-sdk) |
+| | Android (Java, Kotlin) | [Mobile/Native/android](Mobile/Native/android) | [Maven](https://repo.meethour.io/maven/releases/) |
+| | iOS (Swift, Objective-C) | [Mobile/Native/ios](Mobile/Native/ios) | [CocoaPods](https://cocoapods.org/pods/MeetHourSDK) |
+
+Folders for the new stacks (Node.js, Sails.js, CodeIgniter, WordPress, FastAPI, Spring Boot) arrive in their own pull requests.
    
 # MeetHour API, SDK & Examples
 
