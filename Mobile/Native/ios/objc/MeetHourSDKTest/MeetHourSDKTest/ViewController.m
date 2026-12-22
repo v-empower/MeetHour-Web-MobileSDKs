@@ -16,13 +16,14 @@
 static UIColor *MHColor(NSInteger red, NSInteger green, NSInteger blue) {
     return [UIColor colorWithRed:red / 255.0 green:green / 255.0 blue:blue / 255.0 alpha:1.0];
 }
-#define MH_PRIMARY MHColor(37, 99, 235)
-#define MH_BACKGROUND MHColor(241, 245, 249)
-#define MH_BORDER MHColor(226, 232, 240)
-#define MH_TEXT MHColor(15, 23, 42)
-#define MH_MUTED MHColor(100, 116, 139)
-#define MH_DANGER MHColor(185, 28, 28)
-#define MH_DANGER_SOFT MHColor(254, 226, 226)
+// The Meet Hour dashboard's palette (the same as Mobile/Flutter/MeetHourSDKTest/lib/theme/app_theme.dart).
+#define MH_PRIMARY MHColor(0x4B, 0x67, 0x90)
+#define MH_BACKGROUND MHColor(0xF1, 0xF5, 0xF9)
+#define MH_BORDER MHColor(0xD8, 0xDE, 0xE8)
+#define MH_TEXT MHColor(0x1E, 0x29, 0x3B)
+#define MH_MUTED MHColor(0x5B, 0x66, 0x78)
+#define MH_DANGER MHColor(0xA6, 0x1B, 0x1B)
+#define MH_DANGER_SOFT MHColor(0xFF, 0xE3, 0xE3)
 
 /// Reads a meeting ID from an ID or a link such as https://meethour.io/MHR123456?pcode=…
 static NSString *MHMeetingIdFromInput(NSString *input) {
@@ -78,6 +79,11 @@ static NSString *MHMeetingIdFromInput(NSString *input) {
     [self.view addGestureRecognizer:tap];
 }
 
+/// White status bar text over the blue header.
+- (UIStatusBarStyle)preferredStatusBarStyle {
+    return UIStatusBarStyleLightContent;
+}
+
 - (void)dismissKeyboard {
     [self.view endEditing:YES];
 }
@@ -85,6 +91,63 @@ static NSString *MHMeetingIdFromInput(NSString *input) {
 #pragma mark - Layout
 
 - (void)buildScreen {
+    UIView *view = self.view;
+
+    // Blue header from the top of the screen (under the status bar) with the logo and the stack name.
+    UIView *header = [[UIView alloc] init];
+    header.backgroundColor = MH_PRIMARY;
+    header.translatesAutoresizingMaskIntoConstraints = NO;
+    [view addSubview:header];
+    UIImageView *logo = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"MeetHour_logo_white"]];
+    logo.contentMode = UIViewContentModeScaleAspectFit;
+    logo.isAccessibilityElement = YES;
+    logo.accessibilityLabel = @"Meet Hour";
+    UILabel *stackName = [self label:@"SDK example · iOS Objective-C" size:13 weight:UIFontWeightRegular
+                               color:[UIColor.whiteColor colorWithAlphaComponent:0.8]];
+    [stackName setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    UIStackView *headerRow = [[UIStackView alloc] initWithArrangedSubviews:@[logo, [[UIView alloc] init], stackName]];
+    headerRow.alignment = UIStackViewAlignmentCenter;
+    headerRow.translatesAutoresizingMaskIntoConstraints = NO;
+    [header addSubview:headerRow];
+
+    // White bar with the Join button, pinned above the home indicator and the keyboard.
+    UIView *bottomBackground = [[UIView alloc] init];
+    bottomBackground.backgroundColor = UIColor.whiteColor;
+    bottomBackground.translatesAutoresizingMaskIntoConstraints = NO;
+    [view addSubview:bottomBackground];
+    UIView *hairline = [[UIView alloc] init];
+    hairline.backgroundColor = MH_BORDER;
+    hairline.translatesAutoresizingMaskIntoConstraints = NO;
+    [bottomBackground addSubview:hairline];
+    UIStackView *bottomBar = [[UIStackView alloc] init];
+    bottomBar.axis = UILayoutConstraintAxisVertical;
+    bottomBar.spacing = 10;
+    bottomBar.translatesAutoresizingMaskIntoConstraints = NO;
+    [view addSubview:bottomBar];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [header.topAnchor constraintEqualToAnchor:view.topAnchor],
+        [header.leadingAnchor constraintEqualToAnchor:view.leadingAnchor],
+        [header.trailingAnchor constraintEqualToAnchor:view.trailingAnchor],
+        [headerRow.topAnchor constraintEqualToAnchor:view.safeAreaLayoutGuide.topAnchor constant:12],
+        [headerRow.bottomAnchor constraintEqualToAnchor:header.bottomAnchor constant:-14],
+        [headerRow.leadingAnchor constraintEqualToAnchor:view.safeAreaLayoutGuide.leadingAnchor constant:16],
+        [headerRow.trailingAnchor constraintEqualToAnchor:view.safeAreaLayoutGuide.trailingAnchor constant:-16],
+        [logo.heightAnchor constraintEqualToConstant:24],
+        [logo.widthAnchor constraintEqualToConstant:134],
+        [bottomBar.bottomAnchor constraintEqualToAnchor:view.keyboardLayoutGuide.topAnchor constant:-12],
+        [bottomBar.leadingAnchor constraintEqualToAnchor:view.safeAreaLayoutGuide.leadingAnchor constant:16],
+        [bottomBar.trailingAnchor constraintEqualToAnchor:view.safeAreaLayoutGuide.trailingAnchor constant:-16],
+        [bottomBackground.topAnchor constraintEqualToAnchor:bottomBar.topAnchor constant:-12],
+        [bottomBackground.bottomAnchor constraintEqualToAnchor:view.bottomAnchor],
+        [bottomBackground.leadingAnchor constraintEqualToAnchor:view.leadingAnchor],
+        [bottomBackground.trailingAnchor constraintEqualToAnchor:view.trailingAnchor],
+        [hairline.topAnchor constraintEqualToAnchor:bottomBackground.topAnchor],
+        [hairline.leadingAnchor constraintEqualToAnchor:bottomBackground.leadingAnchor],
+        [hairline.trailingAnchor constraintEqualToAnchor:bottomBackground.trailingAnchor],
+        [hairline.heightAnchor constraintEqualToConstant:1.0 / UIScreen.mainScreen.scale],
+    ]];
+
     UIScrollView *scroll = [[UIScrollView alloc] init];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
     scroll.keyboardDismissMode = UIScrollViewKeyboardDismissModeInteractive;
@@ -97,8 +160,8 @@ static NSString *MHMeetingIdFromInput(NSString *input) {
     [scroll addSubview:stack];
 
     [NSLayoutConstraint activateConstraints:@[
-        [scroll.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
-        [scroll.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+        [scroll.topAnchor constraintEqualToAnchor:header.bottomAnchor],
+        [scroll.bottomAnchor constraintEqualToAnchor:bottomBackground.topAnchor],
         [scroll.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [scroll.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:16],
@@ -106,16 +169,6 @@ static NSString *MHMeetingIdFromInput(NSString *input) {
         [stack.leadingAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.leadingAnchor constant:16],
         [stack.trailingAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.trailingAnchor constant:-16],
     ]];
-
-    UIImageView *logo = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"MeetHour_logo"]];
-    logo.contentMode = UIViewContentModeScaleAspectFit;
-    logo.accessibilityLabel = @"Meet Hour";
-    [logo.heightAnchor constraintEqualToConstant:30].active = YES;
-    UILabel *stackName = [self label:@"iOS SDK · Objective-C" size:13 weight:UIFontWeightRegular color:MH_MUTED];
-    [stackName setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
-    UIStackView *header = [[UIStackView alloc] initWithArrangedSubviews:@[logo, stackName]];
-    header.alignment = UIStackViewAlignmentCenter;
-    [stack addArrangedSubview:header];
 
     UILabel *title = [self label:@"Join" size:24 weight:UIFontWeightBold color:MH_TEXT];
     title.accessibilityTraits = UIAccessibilityTraitHeader;
@@ -129,10 +182,16 @@ static NSString *MHMeetingIdFromInput(NSString *input) {
 
     self.meetingInput = [self field:@"Meeting ID or meeting link" keyboard:UIKeyboardTypeURL];
     self.nameInput = [self field:@"Your name (optional)" keyboard:UIKeyboardTypeDefault];
-    self.joinAs = [[UISegmentedControl alloc] initWithItems:@[@"Moderator (JWT)", @"Guest"]];
+    self.joinAs = [[UISegmentedControl alloc] initWithItems:@[@"Moderator", @"Guest"]];
     self.joinAs.selectedSegmentIndex = 0;
     self.joinAs.selectedSegmentTintColor = MH_PRIMARY;
-    [self.joinAs setTitleTextAttributes:@{NSForegroundColorAttributeName: UIColor.whiteColor} forState:UIControlStateSelected];
+    [self.joinAs setTitleTextAttributes:@{NSForegroundColorAttributeName: UIColor.whiteColor,
+                                          NSFontAttributeName: [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold]}
+                               forState:UIControlStateSelected];
+    [self.joinAs setTitleTextAttributes:@{NSForegroundColorAttributeName: MH_TEXT,
+                                          NSFontAttributeName: [UIFont systemFontOfSize:15]}
+                               forState:UIControlStateNormal];
+    [self.joinAs.heightAnchor constraintEqualToConstant:40].active = YES;
     [stack addArrangedSubview:[self card:@"Meeting" rows:@[
         self.meetingInput,
         self.nameInput,
@@ -167,7 +226,7 @@ static NSString *MHMeetingIdFromInput(NSString *input) {
     self.statusLabel.layer.cornerRadius = 10;
     self.statusLabel.clipsToBounds = YES;
     self.statusLabel.hidden = YES;
-    [stack addArrangedSubview:self.statusLabel];
+    [bottomBar addArrangedSubview:self.statusLabel];
 
     self.joinButton = [UIButton buttonWithType:UIButtonTypeSystem];
     [self.joinButton setTitle:@"Join meeting" forState:UIControlStateNormal];
@@ -177,11 +236,12 @@ static NSString *MHMeetingIdFromInput(NSString *input) {
     self.joinButton.layer.cornerRadius = 10;
     [self.joinButton.heightAnchor constraintEqualToConstant:50].active = YES;
     [self.joinButton addTarget:self action:@selector(join) forControlEvents:UIControlEventTouchUpInside];
-    [stack addArrangedSubview:self.joinButton];
+    [bottomBar addArrangedSubview:self.joinButton];
 
     self.spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
     self.spinner.hidesWhenStopped = YES;
-    [stack addArrangedSubview:self.spinner];
+    self.spinner.color = MH_PRIMARY;
+    [bottomBar addArrangedSubview:self.spinner];
 }
 
 - (UIView *)card:(NSString *)title rows:(NSArray<UIView *> *)rows {
@@ -193,7 +253,7 @@ static NSString *MHMeetingIdFromInput(NSString *input) {
     box.layoutMarginsRelativeArrangement = YES;
     box.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(16, 16, 16, 16);
     box.backgroundColor = UIColor.whiteColor;
-    box.layer.cornerRadius = 14;
+    box.layer.cornerRadius = 16;
     box.layer.borderWidth = 1;
     box.layer.borderColor = MH_BORDER.CGColor;
     return box;

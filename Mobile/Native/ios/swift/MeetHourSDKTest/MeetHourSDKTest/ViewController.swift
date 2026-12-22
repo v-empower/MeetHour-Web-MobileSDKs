@@ -4,16 +4,17 @@
 import UIKit
 import MeetHourSDK
 
-/// Colours of the shared examples design (Mobile/Flutter/MeetHourSDKTest/lib/theme/app_theme.dart).
+/// The Meet Hour dashboard's palette (the same as Mobile/Flutter/MeetHourSDKTest/lib/theme/app_theme.dart).
 enum MHColors {
-    static let primary = UIColor(red: 0x25 / 255, green: 0x63 / 255, blue: 0xEB / 255, alpha: 1)
+    static let primary = UIColor(red: 0x4B / 255, green: 0x67 / 255, blue: 0x90 / 255, alpha: 1)
+    static let primarySoft = UIColor(red: 0xE6 / 255, green: 0xED / 255, blue: 0xF7 / 255, alpha: 1)
     static let background = UIColor(red: 0xF1 / 255, green: 0xF5 / 255, blue: 0xF9 / 255, alpha: 1)
     static let card = UIColor.white
-    static let border = UIColor(red: 0xE2 / 255, green: 0xE8 / 255, blue: 0xF0 / 255, alpha: 1)
-    static let text = UIColor(red: 0x0F / 255, green: 0x17 / 255, blue: 0x2A / 255, alpha: 1)
-    static let muted = UIColor(red: 0x64 / 255, green: 0x74 / 255, blue: 0x8B / 255, alpha: 1)
-    static let danger = UIColor(red: 0xB9 / 255, green: 0x1C / 255, blue: 0x1C / 255, alpha: 1)
-    static let dangerSoft = UIColor(red: 0xFE / 255, green: 0xE2 / 255, blue: 0xE2 / 255, alpha: 1)
+    static let border = UIColor(red: 0xD8 / 255, green: 0xDE / 255, blue: 0xE8 / 255, alpha: 1)
+    static let text = UIColor(red: 0x1E / 255, green: 0x29 / 255, blue: 0x3B / 255, alpha: 1)
+    static let muted = UIColor(red: 0x5B / 255, green: 0x66 / 255, blue: 0x78 / 255, alpha: 1)
+    static let danger = UIColor(red: 0xA6 / 255, green: 0x1B / 255, blue: 0x1B / 255, alpha: 1)
+    static let dangerSoft = UIColor(red: 0xFF / 255, green: 0xE3 / 255, blue: 0xE3 / 255, alpha: 1)
 }
 
 /// Reads a meeting ID from an ID or a link such as https://meethour.io/MHR123456?pcode=…
@@ -85,7 +86,7 @@ class ViewController: UIViewController {
     private let meetingField = ViewController.field("Meeting ID or meeting link", keyboard: .URL)
     private let nameField = ViewController.field("Your name (optional)")
     private let backendField = ViewController.field("Token backend URL", keyboard: .URL)
-    private let joinAs = UISegmentedControl(items: ["Moderator (JWT)", "Guest"])
+    private let joinAs = UISegmentedControl(items: ["Moderator", "Guest"])
     private let audioMuted = UISwitch()
     private let videoMuted = UISwitch()
     private let audioOnly = UISwitch()
@@ -126,6 +127,9 @@ class ViewController: UIViewController {
         view.endEditing(true)
     }
 
+    /// White status bar text over the blue header.
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
     override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
         super.viewWillTransition(to: size, with: coordinator)
         pipViewCoordinator?.resetBounds(bounds: CGRect(origin: .zero, size: size))
@@ -134,10 +138,65 @@ class ViewController: UIViewController {
     // MARK: - Layout
 
     private func buildScreen() {
+        // Blue header from the top of the screen (under the status bar) with the logo and the stack name.
+        let header = UIView()
+        header.backgroundColor = MHColors.primary
+        header.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(header)
+        let logo = UIImageView(image: UIImage(named: "MeetHour_logo_white"))
+        logo.contentMode = .scaleAspectFit
+        logo.accessibilityLabel = "Meet Hour"
+        logo.isAccessibilityElement = true
+        let stackName = Self.label("SDK example · iOS Swift", size: 13, color: UIColor.white.withAlphaComponent(0.8))
+        stackName.setContentHuggingPriority(.required, for: .horizontal)
+        let headerRow = UIStackView(arrangedSubviews: [logo, UIView(), stackName])
+        headerRow.alignment = .center
+        headerRow.translatesAutoresizingMaskIntoConstraints = false
+        header.addSubview(headerRow)
+
+        // White bar with the Join button, pinned above the home indicator and the keyboard.
+        let bottomBackground = UIView()
+        bottomBackground.backgroundColor = MHColors.card
+        bottomBackground.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(bottomBackground)
+        let hairline = UIView()
+        hairline.backgroundColor = MHColors.border
+        hairline.translatesAutoresizingMaskIntoConstraints = false
+        bottomBackground.addSubview(hairline)
+        let bottomBar = UIStackView()
+        bottomBar.axis = .vertical
+        bottomBar.spacing = 10
+        bottomBar.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(bottomBar)
+
         let scroll = UIScrollView()
         scroll.keyboardDismissMode = .interactive
         scroll.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(scroll)
+
+        NSLayoutConstraint.activate([
+            header.topAnchor.constraint(equalTo: view.topAnchor),
+            header.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            headerRow.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
+            headerRow.bottomAnchor.constraint(equalTo: header.bottomAnchor, constant: -14),
+            headerRow.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+            headerRow.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+            logo.heightAnchor.constraint(equalToConstant: 24),
+            logo.widthAnchor.constraint(equalToConstant: 134),
+
+            bottomBar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -12),
+            bottomBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+            bottomBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+            bottomBackground.topAnchor.constraint(equalTo: bottomBar.topAnchor, constant: -12),
+            bottomBackground.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            bottomBackground.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            bottomBackground.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            hairline.topAnchor.constraint(equalTo: bottomBackground.topAnchor),
+            hairline.leadingAnchor.constraint(equalTo: bottomBackground.leadingAnchor),
+            hairline.trailingAnchor.constraint(equalTo: bottomBackground.trailingAnchor),
+            hairline.heightAnchor.constraint(equalToConstant: 1 / UIScreen.main.scale),
+        ])
 
         let stack = UIStackView()
         stack.axis = .vertical
@@ -146,8 +205,8 @@ class ViewController: UIViewController {
         scroll.addSubview(stack)
 
         NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            scroll.topAnchor.constraint(equalTo: header.bottomAnchor),
+            scroll.bottomAnchor.constraint(equalTo: bottomBackground.topAnchor),
             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 16),
@@ -155,17 +214,6 @@ class ViewController: UIViewController {
             stack.leadingAnchor.constraint(equalTo: scroll.frameLayoutGuide.leadingAnchor, constant: 16),
             stack.trailingAnchor.constraint(equalTo: scroll.frameLayoutGuide.trailingAnchor, constant: -16),
         ])
-
-        // Header: logo and stack name.
-        let logo = UIImageView(image: UIImage(named: "MeetHour_logo"))
-        logo.contentMode = .scaleAspectFit
-        logo.accessibilityLabel = "Meet Hour"
-        logo.heightAnchor.constraint(equalToConstant: 30).isActive = true
-        let stackName = Self.label("iOS SDK · Swift", size: 13, color: MHColors.muted)
-        stackName.setContentHuggingPriority(.required, for: .horizontal)
-        let header = UIStackView(arrangedSubviews: [logo, stackName])
-        header.alignment = .center
-        stack.addArrangedSubview(header)
 
         // Page heading.
         let title = Self.label("Join", size: 24, weight: .bold)
@@ -180,7 +228,10 @@ class ViewController: UIViewController {
 
         joinAs.selectedSegmentIndex = 0
         joinAs.selectedSegmentTintColor = MHColors.primary
-        joinAs.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
+        joinAs.setTitleTextAttributes([.foregroundColor: UIColor.white, .font: UIFont.systemFont(ofSize: 15, weight: .semibold)],
+                                      for: .selected)
+        joinAs.setTitleTextAttributes([.foregroundColor: MHColors.text, .font: UIFont.systemFont(ofSize: 15)], for: .normal)
+        joinAs.heightAnchor.constraint(equalToConstant: 40).isActive = true
         stack.addArrangedSubview(card("Meeting", [
             meetingField,
             nameField,
@@ -214,7 +265,7 @@ class ViewController: UIViewController {
         statusLabel.layer.cornerRadius = 10
         statusLabel.clipsToBounds = true
         statusLabel.isHidden = true
-        stack.addArrangedSubview(statusLabel)
+        bottomBar.addArrangedSubview(statusLabel)
 
         joinButton.setTitle("Join meeting", for: .normal)
         joinButton.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
@@ -223,9 +274,10 @@ class ViewController: UIViewController {
         joinButton.layer.cornerRadius = 10
         joinButton.heightAnchor.constraint(equalToConstant: 50).isActive = true
         joinButton.addTarget(self, action: #selector(openMeetHour(sender:)), for: .touchUpInside)
-        stack.addArrangedSubview(joinButton)
+        bottomBar.addArrangedSubview(joinButton)
         spinner.hidesWhenStopped = true
-        stack.addArrangedSubview(spinner)
+        spinner.color = MHColors.primary
+        bottomBar.addArrangedSubview(spinner)
     }
 
     private func card(_ title: String, _ rows: [UIView]) -> UIView {
@@ -235,7 +287,7 @@ class ViewController: UIViewController {
         box.isLayoutMarginsRelativeArrangement = true
         box.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
         box.backgroundColor = MHColors.card
-        box.layer.cornerRadius = 14
+        box.layer.cornerRadius = 16
         box.layer.borderWidth = 1
         box.layer.borderColor = MHColors.border.cgColor
         return box
