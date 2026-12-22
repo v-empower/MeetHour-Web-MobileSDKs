@@ -67,7 +67,6 @@
       <legend>Options</legend>
       <div class="mh-checks">
         {% for v, l in [('ALLOW_GUEST','Guest join'),('ENABLE_LOBBY','Lobby'),('JOIN_ANYTIME','Join anytime')] %}<label class="mh-check"><input type="checkbox" name="options" value="{{ v }}"{% if v in values.options %} checked{% endif %}> {{ l }}</label>{% endfor %}
-        <label class="mh-check"><input type="checkbox" name="enable_visitors_mode" value="1"{% if values.enable_visitors_mode %} checked{% endif %}> Visitors mode</label>
         <label class="mh-check"><input type="checkbox" name="send_calendar_invite" value="1"{% if values.send_calendar_invite %} checked{% endif %}> Send calendar invite</label>
       </div>
       <div class="mh-form-row mh-mt">

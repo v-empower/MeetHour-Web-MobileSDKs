@@ -452,7 +452,6 @@ def meeting_view(page: Page) -> Response:
         ("Share video", flag(settings_, "SHARE_VIDEO", "share_video")),
         ("Guest join", flag(settings_, "ALLOW_GUEST")),
         ("Lobby", flag(settings_, "ENABLE_LOBBY")),
-        ("Visitors mode", flag(settings_, "ENABLE_VISITORS_MODE")),
     ]
     occurrences = [
         {
@@ -499,7 +498,6 @@ def _schedule_fields(form) -> dict[str, Any]:
         "presentation_mode": 1 if form.checked("presentation_mode") else 0,
         "share_audio": 1 if form.checked("share_audio") else 0,
         "share_video": 1 if form.checked("share_video") else 0,
-        "enable_visitors_mode": 1 if form.checked("enable_visitors_mode") else 0,
         "default_recording_storage": form.get("default_recording_storage") or None,
         "send_calendar_invite": 1 if form.checked("send_calendar_invite") else 0,
         "is_show_portal": 1,
@@ -527,7 +525,7 @@ def _schedule_defaults(meeting: dict[str, Any] | None) -> dict[str, Any]:
         "meeting_name": "", "passcode": "", "agenda": "", "meeting_date": now.date().isoformat(),
         "meeting_time": now.strftime("%H:00"), "duration": 60, "timezone": "UTC", "attend": [], "hostusers": [],
         "options": ["WHITE_BOARD", "LIVEPAD"], "presentation_mode": True, "share_audio": True, "share_video": True,
-        "enable_visitors_mode": False, "default_recording_storage": "", "send_calendar_invite": True,
+        "default_recording_storage": "", "send_calendar_invite": True,
         "recurring_type": "", "repeat_interval": 1, "weekly_days": [], "monthly_day": now.day, "end_by": "END_DATETIME",
         "end_date": (now + timedelta(days=30)).date().isoformat(), "end_times": 5,
     }
@@ -550,7 +548,6 @@ def _schedule_defaults(meeting: dict[str, Any] | None) -> dict[str, Any]:
             presentation_mode=flag(settings_, "PRESENTATION_MODE") is not False,
             share_audio=flag(settings_, "SHARE_AUDIO") is not False,
             share_video=flag(settings_, "SHARE_VIDEO") is not False,
-            enable_visitors_mode=bool(flag(settings_, "ENABLE_VISITORS_MODE")),
             recurring_type=str(first(meeting, "recurrence_type", "recurring_type", default="")).lower() if recurring else "",
             repeat_interval=to_int(first(meeting, "repeat_interval", default=1), 1) or 1,
             weekly_days=[to_int(d) for d in str(first(meeting, "weekly_days", default="")).split(",") if d.strip()],
@@ -569,7 +566,7 @@ def _form_values(form) -> dict[str, Any]:
         "duration": to_int(form.get("duration"), 60), "timezone": form.get("timezone"),
         "attend": form.getlist("attend"), "hostusers": form.getlist("hostusers"), "options": form.getlist("options"),
         "presentation_mode": form.checked("presentation_mode"), "share_audio": form.checked("share_audio"),
-        "share_video": form.checked("share_video"), "enable_visitors_mode": form.checked("enable_visitors_mode"),
+        "share_video": form.checked("share_video"),
         "default_recording_storage": form.get("default_recording_storage"),
         "send_calendar_invite": form.checked("send_calendar_invite"), "recurring_type": form.get("recurring_type"),
         "repeat_interval": to_int(form.get("repeat_interval"), 1), "weekly_days": [to_int(d) for d in form.getlist("weekly_days")],
