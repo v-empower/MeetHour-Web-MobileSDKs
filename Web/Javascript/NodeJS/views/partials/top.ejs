@@ -51,6 +51,7 @@
       </div>
 
       <% if (notice) { %><div class="mh-alert mh-alert-success" role="status"><%= notice %></div><% } %>
+      <% if (info) { %><div class="mh-alert mh-alert-info" role="status"><%= info %></div><% } %>
       <% if (problem) { %><div class="mh-alert mh-alert-danger" role="alert"><strong>That did not work</strong><%= problem %></div><% } %>
       <% if (typeof connected !== 'undefined' && !connected) { %>
       <div class="mh-alert mh-alert-warning" role="status">

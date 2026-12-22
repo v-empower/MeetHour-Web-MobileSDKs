@@ -60,6 +60,10 @@ async function recordingTransport(request) {
   }
 }
 
+function hasEndpoint(name) {
+  return Object.prototype.hasOwnProperty.call(ENDPOINTS, name);
+}
+
 function configured() {
   return Boolean(settings.clientId && settings.clientSecret && settings.username && settings.password);
 }
@@ -135,10 +139,10 @@ function connection() {
 
 // Turns any SDK error into { message, errors } for an .mh-alert-danger and field errors.
 function describe(err) {
-  if (err instanceof MeetHourValidationError) return { message: err.message, errors: err.errors || {} };
+  if (err instanceof MeetHourValidationError) return { message: err.message, errors: err.errors || {}, status: 422 };
   if (err instanceof MeetHourApiError) {
     const status = err.status ? ` (HTTP ${err.status})` : '';
-    return { message: err.message + status, errors: err.errors || {} };
+    return { message: err.message + status, errors: err.errors || {}, status: err.status };
   }
   if (err instanceof MeetHourNetworkError) {
     return { message: `Could not reach Meet Hour at ${settings.baseUrl}: ${err.message}`, errors: {} };
@@ -175,6 +179,7 @@ function publicSettings() {
 module.exports = {
   ENDPOINTS,
   MODULE_METHODS,
+  hasEndpoint,
   settings,
   state,
   configured,

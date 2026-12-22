@@ -10,11 +10,11 @@ declare global {
   }
 }
 
-export interface ApiError { message: string; errors?: Record<string, string[] | string>; status?: number; body?: unknown }
+export interface ApiError { message: string; errors?: Record<string, string[] | string>; status?: number; body?: unknown; pending?: boolean }
 
 export function toError(e: unknown): ApiError {
   const err = e as ApiError;
-  return { message: err?.message || String(e), errors: err?.errors || {}, status: err?.status, body: err?.body };
+  return { message: err?.message || String(e), errors: err?.errors || {}, status: err?.status, body: err?.body, pending: err?.pending };
 }
 
 export function useSession() {
@@ -59,9 +59,11 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
 export function useAction(after?: () => void) {
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState('');
+  const [info, setInfo] = useState('');
   const run = useCallback(async (fn: () => Promise<unknown>, done?: string) => {
     setError(null);
     setNotice('');
+    setInfo('');
     try {
       await fn();
       if (done) {
@@ -71,11 +73,13 @@ export function useAction(after?: () => void) {
       after?.();
       return true;
     } catch (e) {
-      setError(toError(e));
+      // A method the SDK doesn't have yet, or a feature not deployed on this API: a notice, not an error.
+      if ((e as ApiError)?.pending) setInfo((e as ApiError).message);
+      else setError(toError(e));
       return false;
     }
   }, [after]);
-  return { run, error, notice, setError };
+  return { run, error, notice, info, setError };
 }
 
 // <form> that collects its values, asks first when `confirm` is set, and calls onValues.
@@ -92,7 +96,7 @@ export function Form(props: { confirm?: string; className?: string; style?: Reac
 
 export function Page(props: {
   title: string; subtitle: string; methods: string[]; headerLink?: [string, string]; needsConnection?: boolean;
-  errors?: (ApiError | null | undefined)[]; notice?: string; children: ReactNode;
+  errors?: (ApiError | null | undefined)[]; notice?: string; infos?: string[]; children: ReactNode;
 }) {
   const s = useSession();
   const error = (props.errors || []).find(Boolean);
@@ -104,6 +108,7 @@ export function Page(props: {
         {props.headerLink && <a className="mh-btn" href={props.headerLink[0]}>{props.headerLink[1]}</a>}
       </div>
       {props.notice && <div className="mh-alert mh-alert-success" role="status">{props.notice}</div>}
+      {(props.infos || []).filter(Boolean).map(m => <div key={m} className="mh-alert mh-alert-info" role="status"><strong>Waiting for the SDK</strong>{m}</div>)}
       {props.needsConnection !== false && !s.token && (
         <div className="mh-alert mh-alert-warning" role="status">
           <strong>Not connected</strong>{s.error || 'Connect through the Node.js backend to load data on this page.'} <a href="#/settings">Open Settings</a>

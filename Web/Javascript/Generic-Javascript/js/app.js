@@ -12,14 +12,29 @@
   var state = { token: null, user: null, error: null, config: null, endpoints: null, calls: [] };
 
   // ---------- backend client ----------
-  function request(method, path, body, token) {
-    var headers = { Accept: 'application/json' };
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+  // Bodies with a File (the webinar banner) go as multipart/form-data, nested fields in bracket notation.
+  function hasFile(body) { return body && typeof body === 'object' && Object.keys(body).some(function (k) { return body[k] instanceof Blob; }); }
+  function toFormData(body) {
+    var fd = new FormData();
+    (function add(prefix, v) {
+      if (v === undefined || v === null) return;
+      if (v instanceof Blob) fd.append(prefix, v, v.name || 'file');
+      else if (Array.isArray(v)) v.forEach(function (x, i) { add(prefix + '[' + i + ']', x); });
+      else if (typeof v === 'object') Object.keys(v).forEach(function (k) { add(prefix ? prefix + '[' + k + ']' : k, v[k]); });
+      else fd.append(prefix, typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
+    })('', body);
+    return fd;
+  }
+  function request(method, path, body, token, asText) {
+    var headers = { Accept: asText ? 'text/csv, application/json' : 'application/json' };
+    var multipart = hasFile(body);
+    if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json';
     if (token) headers.Authorization = 'Bearer ' + token;
-    return fetch(BACKEND + path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body) })
+    return fetch(BACKEND + path, { method: method, headers: headers, body: body === undefined ? undefined : multipart ? toFormData(body) : JSON.stringify(body) })
       .then(function (res) {
         return res.text().then(function (t) {
           var data;
+          if (asText && res.ok) return { status: res.status, data: t };
           try { data = t ? JSON.parse(t) : {}; } catch (e) { data = { message: t }; }
           return { status: res.status, data: data };
         });
@@ -67,15 +82,23 @@
       });
     },
     disconnect: function () { state.token = null; state.user = null; state.error = null; updateBadge(); },
+    has: function (name) { return Boolean(state.endpoints && state.endpoints.endpoints[name]); },
+    pendingMessage: function (name) { return name + " isn't in the Node.js backend's Meet Hour SDK yet. It ships in the next SDK build; reinstall the SDK there and this works without code changes."; },
+    download: function (filename, content, type) {
+      var url = URL.createObjectURL(new Blob([content], { type: type || 'application/octet-stream' }));
+      var a = document.createElement('a');
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    },
     // Calls an SDK endpoint by name through the backend, which runs it with the Meet Hour SDK.
     call: function (name, body) {
       return api.loadEndpoints().then(function (table) {
         var def = table.endpoints[name];
-        if (!def) throw { message: 'Unknown endpoint ' + name };
+        if (!def) throw { pending: true, message: api.pendingMessage(name) };
         var path = def.versioned ? '/v1.2/' + def.path : '/' + def.path.replace(/^api\//, '');
-        var entry = { method: def.http, url: BACKEND + path, body: body || {}, status: 0, response: null };
+        var entry = { method: def.http, url: BACKEND + path, body: hasFile(body) ? '(multipart form data)' : body || {}, status: 0, response: null };
         state.calls.push(entry);
-        return request(def.http, path, body || {}, def.auth ? state.token : null).then(function (r) {
+        return request(def.http, path, body || {}, def.auth ? state.token : null, def.response === 'text').then(function (r) {
           entry.status = r.status;
           entry.response = r.data;
           renderCalls();
@@ -138,6 +161,7 @@
     var h = '<div class="mh-page-header"><div><h1>' + esc(page.title) + '</h1><p>' + esc(page.subtitle) + '</p></div>' +
       (page.headerLink ? '<a class="mh-btn" href="' + page.headerLink[0] + '">' + esc(page.headerLink[1]) + '</a>' : '') + '</div>';
     if (flash && flash.notice) h += '<div class="mh-alert mh-alert-success" role="status">' + esc(flash.notice) + '</div>';
+    if (flash && flash.info) h += '<div class="mh-alert mh-alert-info" role="status">' + esc(flash.info) + '</div>';
     if (!api.connected && !page.noConnectWarning) {
       h += '<div class="mh-alert mh-alert-warning" role="status"><strong>Not connected</strong>' + esc(state.error || 'Connect through the Node.js backend to load data on this page.') + ' <a href="#/settings">Open Settings</a></div>';
     }
@@ -165,7 +189,8 @@
   function collect(form) {
     var out = {};
     new FormData(form).forEach(function (v, k) {
-      if (typeof v !== 'string') return;
+      // A chosen file goes to the action as a File; empty file inputs are left out.
+      if (typeof v !== 'string') { if (v && v.size) out[k] = v; return; }
       if (out[k] === undefined) out[k] = v; else out[k] = [].concat(out[k], v);
     });
     return out;
@@ -190,6 +215,7 @@
       if (res.keep) { render(res); return; }
       load(res);
     }, function (err) {
+      if (err && err.pending) { render({ info: err.message }); return; }
       current.data.error = err && err.message ? err : { message: String(err) };
       render();
     });

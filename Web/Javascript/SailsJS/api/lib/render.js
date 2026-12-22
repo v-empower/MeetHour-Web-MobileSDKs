@@ -20,6 +20,7 @@ async function run(handlerName, ctx, stack) {
   const handler = pages.handlers[handlerName];
   const { result, calls } = await mh.track(() => handler(ctx));
   if (result.redirect) return { redirect: result.redirect };
+  if (result.download) return { download: result.download };
   const meta = pages.PAGES[result.page];
   const q = ctx.query || {};
   return {
@@ -35,6 +36,7 @@ async function run(handlerName, ctx, stack) {
       connection: mh.connection(),
       notice: typeof q.notice === 'string' ? q.notice : '',
       problem: typeof q.problem === 'string' ? q.problem : '',
+      info: typeof q.info === 'string' ? q.info : '',
       methods: pages.METHODS[result.page] || [],
       calls
     }

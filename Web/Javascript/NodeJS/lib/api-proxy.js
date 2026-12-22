@@ -11,6 +11,7 @@
 //   POST /api/v1.2/<path>          -> the same endpoint on Meet Hour, called with the SDK (Bearer token required)
 //   POST /api/v1.3/<path>
 const express = require('express');
+const multer = require('multer');
 const mh = require('./meethour');
 const webhooks = require('./webhooks');
 const u = require('./util');
@@ -77,10 +78,24 @@ function endpointFor(version, path, method) {
   return null;
 }
 
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
+
+// The browser SDK sends uploads (webinar banner, registration media) as multipart/form-data. Nested fields
+// arrive in bracket notation and are parsed back into objects; files become File objects for the SDK.
+function multipart(req, res, next) {
+  if (!req.is('multipart/form-data')) return next();
+  return upload.any()(req, res, err => {
+    if (err) return next(err);
+    for (const f of req.files || []) req.body[f.fieldname] = new File([f.buffer], f.originalname, { type: f.mimetype });
+    return next();
+  });
+}
+
 function router() {
   const r = express.Router();
   r.use(cors);
   r.use(express.json({ limit: '2mb' }));
+  r.use(multipart);
 
   r.get('/config', (req, res) => {
     res.json({
@@ -150,7 +165,10 @@ function router() {
     if (def.auth && !token) return fail(res, 401, 'Missing access token. POST /api/token first.');
     const client = mh.newClient({ accessToken: token || undefined });
     try {
-      return res.json(await client.call(name, req.method === 'GET' ? req.query : req.body || {}));
+      const answer = await client.call(name, req.method === 'GET' ? req.query : req.body || {});
+      // Text answers (exportRegistrants returns CSV) are passed on as they are.
+      if (typeof answer === 'string') return res.type(def.response === 'text' ? 'text/csv' : 'text/plain').send(answer);
+      return res.json(answer);
     } catch (err) {
       return sendError(res, err);
     }

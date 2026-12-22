@@ -12,17 +12,32 @@ jQuery(function ($) {
   var state = { token: null, user: null, error: null, config: null, endpoints: null, calls: [] };
 
   // ---------- backend client ($.ajax, wrapped in native Promises) ----------
-  function request(method, path, body, token) {
+  // Bodies with a File (the webinar banner) go as multipart/form-data, nested fields in bracket notation.
+  function hasFile(body) { return body && typeof body === 'object' && Object.keys(body).some(function (k) { return body[k] instanceof Blob; }); }
+  function toFormData(body) {
+    var fd = new FormData();
+    (function add(prefix, v) {
+      if (v === undefined || v === null) return;
+      if (v instanceof Blob) fd.append(prefix, v, v.name || 'file');
+      else if (Array.isArray(v)) $.each(v, function (i, x) { add(prefix + '[' + i + ']', x); });
+      else if (typeof v === 'object') $.each(v, function (k, x) { add(prefix ? prefix + '[' + k + ']' : k, x); });
+      else fd.append(prefix, typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
+    })('', body);
+    return fd;
+  }
+  function request(method, path, body, token, asText) {
+    var multipart = hasFile(body);
     return new Promise(function (resolve, reject) {
       $.ajax({
         url: BACKEND + path,
         method: method,
-        dataType: 'json',
-        contentType: body === undefined ? undefined : 'application/json',
-        data: body === undefined ? undefined : JSON.stringify(body),
+        dataType: asText ? 'text' : 'json',
+        processData: !multipart,
+        contentType: body === undefined ? undefined : multipart ? false : 'application/json',
+        data: body === undefined ? undefined : multipart ? toFormData(body) : JSON.stringify(body),
         headers: token ? { Authorization: 'Bearer ' + token } : {}
       }).done(function (data, status, xhr) {
-        resolve({ status: xhr.status, data: data || {} });
+        resolve({ status: xhr.status, data: asText ? data : data || {} });
       }).fail(function (xhr) {
         if (xhr.status === 0) {
           reject({ message: 'Could not reach the Node.js backend at ' + BACKEND + '. Start it with npm start in Web/Javascript/NodeJS.', status: 0 });
@@ -59,15 +74,23 @@ jQuery(function ($) {
       });
     },
     disconnect: function () { state.token = null; state.user = null; state.error = null; updateBadge(); },
+    has: function (name) { return Boolean(state.endpoints && state.endpoints.endpoints[name]); },
+    pendingMessage: function (name) { return name + " isn't in the Node.js backend's Meet Hour SDK yet. It ships in the next SDK build; reinstall the SDK there and this works without code changes."; },
+    download: function (filename, content, type) {
+      var url = URL.createObjectURL(new Blob([content], { type: type || 'application/octet-stream' }));
+      $('<a>').attr({ href: url, download: filename }).appendTo('body')[0].click();
+      $('a[download="' + filename + '"]').remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    },
     // Calls an SDK endpoint by name through the backend, which runs it with the Meet Hour SDK.
     call: function (name, body) {
       return api.loadEndpoints().then(function (table) {
         var def = table.endpoints[name];
-        if (!def) throw { message: 'Unknown endpoint ' + name };
+        if (!def) throw { pending: true, message: api.pendingMessage(name) };
         var path = def.versioned ? '/v1.2/' + def.path : '/' + def.path.replace(/^api\//, '');
-        var entry = { method: def.http, url: BACKEND + path, body: body || {}, status: 0, response: null };
+        var entry = { method: def.http, url: BACKEND + path, body: hasFile(body) ? '(multipart form data)' : body || {}, status: 0, response: null };
         state.calls.push(entry);
-        return request(def.http, path, body || {}, def.auth ? state.token : null).then(function (r) {
+        return request(def.http, path, body || {}, def.auth ? state.token : null, def.response === 'text').then(function (r) {
           entry.status = r.status;
           entry.response = r.data;
           renderCalls();
@@ -130,6 +153,7 @@ jQuery(function ($) {
     var h = '<div class="mh-page-header"><div><h1>' + esc(page.title) + '</h1><p>' + esc(page.subtitle) + '</p></div>' +
       (page.headerLink ? '<a class="mh-btn" href="' + page.headerLink[0] + '">' + esc(page.headerLink[1]) + '</a>' : '') + '</div>';
     if (flash && flash.notice) h += '<div class="mh-alert mh-alert-success" role="status">' + esc(flash.notice) + '</div>';
+    if (flash && flash.info) h += '<div class="mh-alert mh-alert-info" role="status">' + esc(flash.info) + '</div>';
     if (!api.connected && !page.noConnectWarning) {
       h += '<div class="mh-alert mh-alert-warning" role="status"><strong>Not connected</strong>' + esc(state.error || 'Connect through the Node.js backend to load data on this page.') + ' <a href="#/settings">Open Settings</a></div>';
     }
@@ -159,6 +183,8 @@ jQuery(function ($) {
     $.each($form.serializeArray(), function (i, f) {
       if (out[f.name] === undefined) out[f.name] = f.value; else out[f.name] = [].concat(out[f.name], f.value);
     });
+    // A chosen file goes to the action as a File; empty file inputs are left out.
+    $form.find('input[type="file"][name]').each(function () { if (this.files && this.files[0]) out[this.name] = this.files[0]; });
     return out;
   }
   $(document).on('submit', '#content form[data-op]', function (e) {
@@ -180,6 +206,7 @@ jQuery(function ($) {
       if (res.keep) { render(res); return; }
       load(res);
     }, function (err) {
+      if (err && err.pending) { render({ info: err.message }); return; }
       current.data.error = err && err.message ? err : { message: String(err) };
       render();
     });

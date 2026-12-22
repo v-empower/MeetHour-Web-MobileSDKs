@@ -2,7 +2,7 @@
 // The backend holds the client secret and password; this app keeps only the access token, in memory.
 // The SDK's MeetHourClient is pointed at the backend, which forwards /api/v1.2/... to Meet Hour.
 import { ENDPOINTS, MeetHourClient, axiosTransport } from 'meet-hour-react-web-sdk';
-import type { MeetHourHttpRequest, MeetHourTransport } from 'meet-hour-react-web-sdk';
+import type { EndpointName, MeetHourHttpRequest, MeetHourTransport } from 'meet-hour-react-web-sdk';
 
 export const BACKEND = String(import.meta.env.VITE_MEETHOUR_BACKEND || 'http://localhost:3000').replace(/\/+$/, '');
 
@@ -36,7 +36,8 @@ export function resetCalls() { calls = []; emit(); }
 
 // Records each request for the "API calls on this page" panel.
 const recording: MeetHourTransport = async (req: MeetHourHttpRequest) => {
-  const entry: Call = { method: req.method, url: req.url, body: req.body ?? req.query ?? {}, status: 0, response: null };
+  const hasFile = req.body && Object.values(req.body).some(v => v instanceof Blob);
+  const entry: Call = { method: req.method, url: req.url, body: hasFile ? '(multipart form data)' : req.body ?? req.query ?? {}, status: 0, response: null };
   calls = [...calls, entry];
   try {
     const res = await axiosTransport(req);
@@ -110,6 +111,29 @@ export async function start() {
     session.error = (e as Error).message;
     emit();
   }
+}
+
+export const hasEndpoint = (name: string) => Object.prototype.hasOwnProperty.call(ENDPOINTS, name);
+export const pendingMessage = (name: string) =>
+  `${name} isn't in the installed Meet Hour SDK yet. It ships in the next SDK build; reinstall the SDK and this works without code changes.`;
+
+/**
+ * Calls an SDK method by name with client.call(). Methods the installed SDK build doesn't have yet (the v1.2
+ * webinar additions) reject with { pending } so the page shows a notice instead of an error.
+ */
+export function sdkCall<T = any>(name: string, body: object): Promise<T> {
+  if (!hasEndpoint(name)) return Promise.reject({ pending: true, message: pendingMessage(name) });
+  return client.call<T>(name as EndpointName, body);
+}
+
+/** Saves text (the registrants CSV) as a file in the browser. */
+export function download(filename: string, content: string, type = 'text/csv') {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function webhookEvents() {

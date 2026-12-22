@@ -5,6 +5,7 @@ require('dotenv').config({ quiet: true });
 
 const path = require('node:path');
 const express = require('express');
+const multer = require('multer');
 const pages = require('./lib/pages');
 const render = require('./lib/render');
 const webhooks = require('./lib/webhooks');
@@ -25,6 +26,15 @@ app.post('/webhooks/meethour', express.raw({ type: () => true, limit: '1mb' }), 
 app.use('/api', apiProxy.router());
 app.use('/assets', express.static(path.join(__dirname, 'public', 'assets'), { maxAge: '1h' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+// Multipart forms (the webinar banner upload). Files stay in memory and go to the SDK as File objects.
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
+app.use((req, res, next) => (req.is('multipart/form-data') ? upload.any()(req, res, next) : next()));
+
+function filesOf(req) {
+  const out = {};
+  for (const f of req.files || []) out[f.fieldname] = { buffer: f.buffer, name: f.originalname, type: f.mimetype };
+  return out;
+}
 
 function adapt(handlerName) {
   return async (req, res, next) => {
@@ -33,9 +43,11 @@ function adapt(handlerName) {
         method: req.method,
         query: req.query,
         body: req.body || {},
+        files: filesOf(req),
         origin: `${req.protocol}://${req.get('host')}`
       }, 'Node.js');
       if (out.redirect) return res.redirect(303, out.redirect);
+      if (out.download) return res.attachment(out.download.filename).type(out.download.type).send(out.download.body);
       return res.render(out.view, out.locals);
     } catch (err) {
       return next(err);

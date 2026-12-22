@@ -777,49 +777,73 @@
 
   function planMessage(err) { return err && /plan|upgrade|webinar.*(not|isn)|not (available|allowed|enabled)|subscription/i.test(err.message || '') ? err.message : null; }
 
+  var W = global.MeetHourWebinar;
+  var WEBINAR_TABS = [['overview', 'Overview'], ['registration', 'Registration'], ['registrants', 'Registrants'], ['payments', 'Payments'], ['people', 'People']];
+  function webinarHash(id, tab) { return '#/webinars?webinar=' + encodeURIComponent(id) + (tab && tab !== 'overview' ? '&tab=' + tab : ''); }
+  // Hidden fields every webinar form carries, so actions know the webinar and the tab to return to.
+  function wHidden(d, tab) { return hidden('webinar', d.id) + hidden('tab', tab); }
+  function opts(list, current) { return list.map(function (o) { var v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(v) + '"' + sel(v, current) + '>' + esc(l) + '</option>'; }).join(''); }
+
   P.webinars = {
     nav: 'Webinars', title: 'Webinars', subtitle: 'Webinars with registration, panelists and an audience.',
-    methods: ['webinars.listWebinars', 'webinars.scheduleWebinar', 'webinars.viewWebinar', 'webinars.deleteWebinar', 'webinars.webinarToken', 'webinars.createRegistrant', 'webinars.listRegistrants'],
+    methods: ['webinars.listWebinars', 'webinars.scheduleWebinar', 'webinars.viewWebinar', 'webinars.deleteWebinar', 'webinars.webinarToken',
+      'webinars.viewRegistration', 'webinars.updateRegistration', 'webinars.uploadRegistrationMedia', 'webinars.createRegistrant', 'webinars.listRegistrants',
+      'webinars.viewRegistrant', 'webinars.resendRegistrantEmail', 'webinars.deleteRegistrants', 'webinars.importRegistrants', 'webinars.exportRegistrants',
+      'webinars.listWebinarPayments', 'webinars.listParticipants', 'webinars.addParticipant', 'webinars.updateParticipant', 'webinars.removeParticipant', 'contacts.listGroups'],
     load: function (api, p) {
-      var d = { room: p.room || '', rows: [], links: [], registrants: [], webinar: null, tz: timezones(null) };
+      var d = { id: p.webinar || p.room || '', tab: WEBINAR_TABS.some(function (t) { return t[0] === p.tab; }) ? p.tab : 'overview', rows: [], links: [], pending: [], tz: timezones(null),
+        registration: null, registrants: [], registrant: null, groups: [], payments: [], participants: [], peopleNotice: '' };
       if (!api.connected) return Promise.resolve(d);
-      return settled(api.call('listWebinars', {})).then(function (l) {
+      // Methods the backend's SDK doesn't have yet answer { pending }: shown as a notice, not an error.
+      function note(r) { if (r.error && r.error.pending) { d.pending.push(r.error.message); r.error = null; } return r; }
+      return api.loadEndpoints().then(function () { return settled(api.call('listWebinars', {})); }).then(function (l) {
         d.plan = planMessage(l.error);
         d.error = d.plan ? null : l.error;
-        d.rows = listFrom(l.data, ['schedules', 'webinars', 'meetings', 'items']);
-        if (!d.room) return d;
-        return Promise.all([settled(api.call('viewWebinar', { room: d.room })), settled(api.call('listRegistrants', { room: d.room, limit: 50, offset: 0 }))].concat(WEBINAR_ROLES.map(function (role) {
-          return settled(api.call('webinarToken', { room: d.room, role: role, name: role === 'visitor' ? 'Audience' : 'Example ' + role }));
-        }))).then(function (r) {
-          var w = objFrom(r[0].data, ['webinar', 'data']);
-          d.error = d.error || firstError(r[0], r[1]);
-          d.webinar = { title: text(first(w, ['title', 'topic'], null)), startAt: text(first(w, ['startAt', 'start_time'], null)), endAt: text(first(w, ['endAt', 'end_time'], null)), timezone: text(w.timezone) };
-          d.registrants = listFrom(r[1].data, ['registrants']);
-          d.links = WEBINAR_ROLES.map(function (role, i) { var t = r[i + 2]; var td = t.data || {}; return { role: role, url: first(td, ['url', 'join_url', 'link'], first(td.data || {}, ['url', 'join_url', 'link'], '')), error: t.error ? t.error.message : '' }; });
-          return d;
+        d.rows = listFrom(l.data, ['schedules', 'webinars', 'meetings', 'items']).map(function (w) {
+          return { id: text(first(w, ['meeting_id', 'room'], null), ''), title: text(first(w, ['title', 'topic'], null)), startAt: text(first(w, ['startAt', 'start_time', 'start_at'], null)), timezone: text(w.timezone, '') };
         });
+        if (!d.id) return d;
+        var room = { room: d.id };
+        return settled(api.call('viewWebinar', room)).then(function (v) {
+          var w = objFrom(v.data, ['webinar', 'data']);
+          d.webinar = { title: text(first(w, ['title', 'topic'], null), 'Webinar ' + d.id), startAt: text(first(w, ['startAt', 'start_time'], null)), endAt: text(first(w, ['endAt', 'end_time'], null)), timezone: text(w.timezone) };
+          d.error = d.error || v.error;
+          if (d.tab === 'overview') {
+            return Promise.all(W.ROLES.map(function (role) { return settled(api.call('webinarToken', { room: d.id, role: role, name: role === 'visitor' ? 'Audience' : 'Example ' + role })); })).then(function (t) {
+              d.links = W.ROLES.map(function (role, i) { var td = t[i].data || {}; return { role: role, url: first(td, ['url', 'join_url', 'link'], first(td.data || {}, ['url', 'join_url', 'link'], '')), error: t[i].error ? t[i].error.message : '' }; });
+            });
+          }
+          if (d.tab === 'registration') return settled(api.call('viewRegistration', room)).then(note).then(function (r) { d.error = d.error || r.error; d.registration = W.registrationValues(r.data || {}); });
+          if (d.tab === 'registrants') {
+            return Promise.all([settled(api.call('listRegistrants', { room: d.id, limit: 100, offset: 0 })), settled(api.call('listGroups', {})),
+              p.registrant ? settled(api.call('viewRegistrant', { room: d.id, registrant_id: num(p.registrant, 0) || p.registrant })).then(note) : Promise.resolve({})]).then(function (r) {
+              d.error = d.error || r[0].error || r[2].error;
+              d.registrants = W.registrantRows(r[0].data);
+              d.groups = listFrom(r[1].data, ['groups', 'contact_groups']);
+              if (r[2].data) { var x = objFrom(r[2].data, ['registrant']); d.registrant = { name: [x.first_name, x.last_name].filter(Boolean).join(' ') || text(x.name), email: text(x.email, ''), joinUrl: text(x.join_url, '') }; }
+              if (!api.has('exportRegistrants')) d.pending.push(api.pendingMessage('exportRegistrants'));
+            });
+          }
+          if (d.tab === 'payments') return settled(api.call('listWebinarPayments', room)).then(note).then(function (r) { d.error = d.error || r.error; d.payments = W.paymentRows(r.data); });
+          if (d.tab === 'people') {
+            return settled(api.call('listParticipants', room)).then(note).then(function (r) {
+              if (W.isNotDeployed(r.error)) d.peopleNotice = W.PEOPLE_NOT_DEPLOYED; else d.error = d.error || r.error;
+              d.participants = W.participantRows(r.data);
+            });
+          }
+          return null;
+        }).then(function () { d.pending = d.pending.filter(function (m, i, a) { return a.indexOf(m) === i; }); return d; });
       });
     },
     render: function (d, p, api) {
       var h = d.plan ? '<div class="mh-alert mh-alert-warning" role="status"><strong>Webinars need the Webinar plan</strong>' + esc(d.plan) + ' <a href="https://meethour.io/pricing" target="_blank" rel="noopener">See plans</a></div>' : '';
-      if (d.webinar) {
-        h += '<section class="mh-card"><div class="mh-card-header"><h2>' + esc(d.webinar.title) + '</h2><a class="mh-btn mh-btn-sm mh-btn-secondary" href="#/webinars">All webinars</a></div>' +
-          kv([['Room', d.room, 'mh-mono'], ['Starts', d.webinar.startAt], ['Ends', d.webinar.endAt], ['Time zone', d.webinar.timezone]]) +
-          '<h3 class="mh-mt">Role links</h3><div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Role</th><th>Link</th><th><span class="mh-sr-only">Copy</span></th></tr></thead><tbody>' + d.links.map(function (l) {
-            return '<tr><td><span class="mh-badge">' + l.role + '</span></td><td>' + (l.url ? '<a class="mh-mono" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.url) + '</a>' : '<span class="mh-muted">' + esc(l.error || 'No link returned') + '</span>') + '</td><td class="mh-actions">' + (l.url ? copyBtn(l.url) : '') + '</td></tr>';
-          }).join('') + '</tbody></table></div><h3 class="mh-mt">Registrants</h3>' +
-          (d.registrants.length ? '<div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Name</th><th>Email</th><th>Registered</th></tr></thead><tbody>' + d.registrants.map(function (r) {
-            return '<tr><td>' + esc([r.first_name, r.last_name].filter(Boolean).join(' ') || text(r.name)) + '</td><td>' + esc(text(r.email, '')) + '</td><td>' + esc(text(first(r, ['registered_at', 'created_at'], null))) + '</td></tr>';
-          }).join('') + '</tbody></table></div>' : '<p class="mh-muted">Nobody has registered yet.</p>') +
-          form('registrant', '<h3>Add registrant</h3><div class="mh-form-row"><div class="mh-field"><label for="r-first">First name</label><input class="mh-input" id="r-first" name="first_name" required></div><div class="mh-field"><label for="r-last">Last name</label><input class="mh-input" id="r-last" name="last_name"></div><div class="mh-field"><label for="r-email">Email</label><input class="mh-input" id="r-email" name="email" type="email" required></div></div><div class="mh-form-actions"><button class="mh-btn">Add registrant</button></div>', { cls: 'mh-form mh-mt' }) +
-          form('deleteWebinar', '<button class="mh-btn mh-btn-danger">Delete webinar</button>', { cls: 'mh-mt', confirm: 'Delete this webinar? Registrants lose their links.' }) + '</section>';
-      }
+      h += d.pending.map(function (m) { return '<div class="mh-alert mh-alert-info" role="status"><strong>Waiting for the SDK</strong>' + esc(m) + '</div>'; }).join('');
+      if (d.id && d.webinar) h += this.webinar(d);
       h += '<section class="mh-card"><div class="mh-card-header"><h2>Webinars</h2></div>';
       if (!api.connected) h += notConnected('your webinars');
       else if (!d.rows.length) h += empty('No webinars yet', d.plan ? '' : 'Schedule one below.');
       else h += '<div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Title</th><th>Starts</th><th><span class="mh-sr-only">Actions</span></th></tr></thead><tbody>' + d.rows.map(function (w) {
-        var room = text(first(w, ['room', 'meeting_id'], null), '');
-        return '<tr><td><strong>' + esc(text(first(w, ['title', 'topic'], null))) + '</strong><br><span class="mh-muted mh-mono">' + esc(room) + '</span></td><td>' + esc(text(first(w, ['startAt', 'start_time', 'start_at'], null))) + ' <span class="mh-muted">' + esc(text(w.timezone, '')) + '</span></td><td class="mh-actions"><a class="mh-btn mh-btn-sm mh-btn-secondary" href="#/webinars?room=' + encodeURIComponent(room) + '">Open</a></td></tr>';
+        return '<tr><td><strong>' + esc(w.title) + '</strong><br><span class="mh-muted mh-mono">' + esc(w.id) + '</span></td><td>' + esc(w.startAt) + ' <span class="mh-muted">' + esc(w.timezone) + '</span></td><td class="mh-actions"><a class="mh-btn mh-btn-sm mh-btn-secondary" href="' + webinarHash(w.id) + '">Open</a></td></tr>';
       }).join('') + '</tbody></table></div>';
       var tz = browserTz();
       h += '</section><section class="mh-card"><div class="mh-card-header"><h2>Schedule a webinar</h2></div>' + form('scheduleWebinar',
@@ -827,25 +851,145 @@
         '<div class="mh-field"><label for="w-start">Starts</label><input class="mh-input" id="w-start" name="start_at" type="datetime-local" required></div><div class="mh-field"><label for="w-end">Ends</label><input class="mh-input" id="w-end" name="end_at" type="datetime-local" required></div>' +
         '<div class="mh-field"><label for="w-tz">Time zone</label><select class="mh-select" id="w-tz" name="timezone">' + d.tz.map(function (z) { return '<option' + sel(z, tz) + '>' + esc(z) + '</option>'; }).join('') + '</select></div></div>' +
         '<label class="mh-check"><input type="checkbox" name="visitors" value="1" checked> Audience (viewers watch, panelists can promote them)</label><fieldset class="mh-fieldset"><legend>People</legend>' +
-        [0, 1, 2].map(function (i) { return '<div class="mh-form-row"><div class="mh-field"><label for="p-name-' + i + '">Name</label><input class="mh-input" id="p-name-' + i + '" name="person_name"></div><div class="mh-field"><label for="p-email-' + i + '">Email</label><input class="mh-input" id="p-email-' + i + '" name="person_email" type="email"></div><div class="mh-field"><label for="p-role-' + i + '">Role</label><select class="mh-select" id="p-role-' + i + '" name="person_role">' + WEBINAR_ROLES.map(function (r) { return '<option' + sel(r, i === 0 ? 'moderator' : 'panelist') + '>' + r + '</option>'; }).join('') + '</select></div></div>'; }).join('') +
-        '</fieldset><div class="mh-field"><label for="w-video">Pre-recorded video URL (optional)</label><input class="mh-input" id="w-video" name="video_url" type="url" placeholder="https://…/video.mp4"></div><div class="mh-form-actions"><button class="mh-btn"' + dis(!api.connected) + '>Schedule webinar</button></div>', { cls: 'mh-form' }) + '</section>';
+        [0, 1, 2].map(function (i) { return '<div class="mh-form-row"><div class="mh-field"><label for="p-name-' + i + '">Name</label><input class="mh-input" id="p-name-' + i + '" name="person_name"></div><div class="mh-field"><label for="p-email-' + i + '">Email</label><input class="mh-input" id="p-email-' + i + '" name="person_email" type="email"></div><div class="mh-field"><label for="p-role-' + i + '">Role</label><select class="mh-select" id="p-role-' + i + '" name="person_role">' + opts(W.ROLES, i === 0 ? 'moderator' : 'panelist') + '</select></div></div>'; }).join('') +
+        '</fieldset><fieldset class="mh-fieldset"><legend>Registration</legend><div class="mh-form-row">' +
+        '<div class="mh-field"><label for="w-reg">Registration</label><select class="mh-select" id="w-reg" name="registration_mode">' + opts([['none', 'No registration'], ['page', 'Meet Hour registration page'], ['external', 'External page']], 'none') + '</select></div>' +
+        '<div class="mh-field"><label for="w-cap">Capacity</label><input class="mh-input" id="w-cap" name="registration_capacity" type="number" min="0" placeholder="No limit"></div>' +
+        '<div class="mh-field"><label for="w-regurl">External URL</label><input class="mh-input" id="w-regurl" name="registration_url" type="url" placeholder="https://…"></div></div></fieldset>' +
+        '<div class="mh-field"><label for="w-video">Pre-recorded video URL (optional)</label><input class="mh-input" id="w-video" name="video_url" type="url" placeholder="https://…/video.mp4"></div>' +
+        '<label class="mh-check"><input type="checkbox" name="notify" value="1"> Notify people (e-mail their role links)</label>' +
+        '<div class="mh-form-actions"><button class="mh-btn"' + dis(!api.connected) + '>Schedule webinar</button></div>', { cls: 'mh-form' }) + '</section>';
       return h;
+    },
+    webinar: function (d) {
+      var base = webinarHash(d.id), h = '<section class="mh-card"><div class="mh-card-header"><h2>' + esc(d.webinar.title) + '</h2><a class="mh-btn mh-btn-sm mh-btn-secondary" href="#/webinars">All webinars</a></div>' +
+        tabs(WEBINAR_TABS.map(function (t) { return [t[0], t[1], webinarHash(d.id, t[0])]; }), d.tab);
+      if (d.tab === 'overview') {
+        h += kv([['Webinar ID', esc(d.id) + copyBtn(d.id), 'mh-mono', true], ['Starts', d.webinar.startAt], ['Ends', d.webinar.endAt], ['Time zone', d.webinar.timezone]]) +
+          '<h3 class="mh-mt">Role links</h3><div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Role</th><th>Link</th><th><span class="mh-sr-only">Copy</span></th></tr></thead><tbody>' + d.links.map(function (l) {
+            return '<tr><td><span class="mh-badge">' + l.role + '</span></td><td>' + (l.url ? '<a class="mh-mono" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.url) + '</a>' : '<span class="mh-muted">' + esc(l.error || 'No link returned') + '</span>') + '</td><td class="mh-actions">' + (l.url ? copyBtn(l.url) : '') + '</td></tr>';
+          }).join('') + '</tbody></table></div>' + form('deleteWebinar', wHidden(d, 'overview') + '<button class="mh-btn mh-btn-danger">Delete webinar</button>', { cls: 'mh-mt', confirm: 'Delete this webinar? Registrants lose their links.' });
+      }
+      if (d.tab === 'registration') {
+        var r = d.registration || W.registrationValues({});
+        var q = '';
+        for (var i = 0; i < W.QUESTION_ROWS; i++) {
+          q += '<div class="mh-form-row"><div class="mh-field"><label for="r-q-' + i + '">Question ' + (i + 1) + '</label><input class="mh-input" id="r-q-' + i + '" name="q_label_' + i + '" value="' + esc(r['q_label_' + i]) + '"></div>' +
+            '<div class="mh-field"><label for="r-qt-' + i + '">Type</label><select class="mh-select" id="r-qt-' + i + '" name="q_type_' + i + '">' + opts(W.QUESTION_TYPES, r['q_type_' + i]) + '</select></div>' +
+            '<div class="mh-field"><label for="r-qo-' + i + '">Options (select)</label><input class="mh-input" id="r-qo-' + i + '" name="q_options_' + i + '" value="' + esc(r['q_options_' + i]) + '" placeholder="Yes, No"></div>' +
+            '<label class="mh-check"><input type="checkbox" name="q_required_' + i + '" value="1"' + chk(r['q_required_' + i]) + '> Required</label></div>';
+        }
+        h += form('saveRegistration', wHidden(d, 'registration') + '<div class="mh-form-row">' +
+          '<div class="mh-field"><label for="r-mode">Registration</label><select class="mh-select" id="r-mode" name="mode">' + opts([['none', 'No registration'], ['page', 'Meet Hour registration page'], ['external', 'External page']], r.mode) + '</select></div>' +
+          '<div class="mh-field"><label for="r-url">External URL</label><input class="mh-input" id="r-url" name="external_url" type="url" value="' + esc(r.external_url) + '" placeholder="https://…"></div>' +
+          '<div class="mh-field"><label for="r-cap">Capacity</label><input class="mh-input" id="r-cap" name="capacity" type="number" min="0" value="' + esc(r.capacity) + '"><span class="mh-hint">Empty for no limit.</span></div>' +
+          '<div class="mh-field"><label for="r-close">Closes at</label><input class="mh-input" id="r-close" name="closes_at" type="datetime-local" value="' + esc(r.closes_at) + '"></div></div>' +
+          '<label class="mh-check"><input type="checkbox" name="open" value="1"' + chk(r.open) + '> Registration open</label>' +
+          '<fieldset class="mh-fieldset"><legend>Fields</legend><div class="mh-form-row">' + W.FIELD_KEYS.map(function (f) {
+            return '<div class="mh-field"><label for="r-f-' + f[0] + '">' + f[1] + '</label><select class="mh-select" id="r-f-' + f[0] + '" name="field_' + f[0] + '">' + opts(['off', 'optional', 'required'], r['field_' + f[0]]) + '</select></div>';
+          }).join('') + '</div></fieldset><fieldset class="mh-fieldset"><legend>Custom questions</legend>' + q + '</fieldset>' +
+          '<div class="mh-field"><label for="r-hl">Highlights (one per line)</label><textarea class="mh-textarea" id="r-hl" name="highlights" rows="3">' + esc(r.highlights) + '</textarea></div>' +
+          '<div class="mh-checks"><label class="mh-check"><input type="checkbox" name="show_speakers" value="1"' + chk(r.show_speakers) + '> Show speakers</label><label class="mh-check"><input type="checkbox" name="show_host" value="1"' + chk(r.show_host) + '> Show host</label><label class="mh-check"><input type="checkbox" name="show_seats_left" value="1"' + chk(r.show_seats_left) + '> Show seats left</label></div>' +
+          '<fieldset class="mh-fieldset"><legend>Price</legend><label class="mh-check"><input type="checkbox" name="free" value="1"' + chk(r.free) + '> Free</label><div class="mh-form-row mh-mt">' +
+          '<div class="mh-field"><label for="r-amt">Amount</label><input class="mh-input" id="r-amt" name="price_amount" type="number" min="0" step="0.01" value="' + esc(r.price_amount) + '"></div>' +
+          '<div class="mh-field"><label for="r-cur">Currency</label><select class="mh-select" id="r-cur" name="price_currency">' + opts(['usd', 'eur', 'gbp', 'inr', 'aud', 'cad'].map(function (c) { return [c, c.toUpperCase()]; }), r.price_currency) + '</select></div></div></fieldset>' +
+          '<fieldset class="mh-fieldset"><legend>Reminders</legend><div class="mh-checks">' + W.REMINDERS.map(function (m) { return '<label class="mh-check"><input type="checkbox" name="reminder" value="' + m[0] + '"' + chk(r.reminders.indexOf(m[0]) !== -1) + '> ' + m[1] + '</label>'; }).join('') + '</div></fieldset>' +
+          '<fieldset class="mh-fieldset"><legend>Banner</legend>' + (r.banner_url ? '<p><img src="' + esc(r.banner_url) + '" alt="Current banner" style="max-width:100%;max-height:160px;border-radius:8px"></p><label class="mh-check"><input type="checkbox" name="remove_banner" value="1"> Remove the banner</label>' : '') +
+          '<div class="mh-field mh-mt"><label for="r-banner">Upload a banner</label><input class="mh-input" id="r-banner" name="banner" type="file" accept="image/*"></div></fieldset>' +
+          '<div class="mh-form-actions"><button class="mh-btn">Save registration</button></div>', { cls: 'mh-form' });
+      }
+      if (d.tab === 'registrants') {
+        h += '<div class="mh-row mh-between mh-mb"><span class="mh-muted">' + d.registrants.length + ' registrant(s)</span>' + form('exportRegistrants', wHidden(d, 'registrants') + '<button class="mh-btn mh-btn-secondary mh-btn-sm">Export CSV</button>') + '</div>';
+        if (d.registrant) h += '<div class="mh-card"><div class="mh-card-header"><h3>' + esc(d.registrant.name) + '</h3><a class="mh-btn mh-btn-sm mh-btn-secondary" href="' + webinarHash(d.id, 'registrants') + '">Close</a></div>' +
+          kv([['Email', d.registrant.email], ['Join link', d.registrant.joinUrl ? '<a class="mh-mono" href="' + esc(d.registrant.joinUrl) + '" target="_blank" rel="noopener">' + esc(d.registrant.joinUrl) + '</a>' + copyBtn(d.registrant.joinUrl) : '—', '', true]]) + '</div>';
+        if (!d.registrants.length) h += empty('Nobody has registered yet', 'Add registrants below, or import a list.');
+        else {
+          h += form('bulkDelete', wHidden(d, 'registrants') + '<div class="mh-table-wrap"><table class="mh-table"><thead><tr><th><span class="mh-sr-only">Select</span></th><th>Name</th><th>Email</th><th>Registered</th><th><span class="mh-sr-only">Actions</span></th></tr></thead><tbody>' + d.registrants.map(function (x) {
+            return '<tr><td><input type="checkbox" name="registrant_ids" value="' + esc(x.id) + '" aria-label="Select ' + esc(x.name) + '"></td><td>' + esc(x.name) + '</td><td>' + esc(x.email) + '</td><td>' + esc(x.at) + '</td><td class="mh-actions">' +
+              '<a class="mh-btn mh-btn-sm mh-btn-secondary" href="' + webinarHash(d.id, 'registrants') + '&registrant=' + encodeURIComponent(x.id) + '">View</a> <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-submit="resend-' + esc(x.id) + '">Resend e-mail</button> <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-submit="del-reg-' + esc(x.id) + '">Delete</button></td></tr>';
+          }).join('') + '</tbody></table></div><div class="mh-form-actions"><button class="mh-btn mh-btn-sm mh-btn-danger">Delete selected</button></div>', { confirm: 'Delete the selected registrants? They lose their join links.' }) +
+            d.registrants.map(function (x) {
+              return form('resendRegistrant', wHidden(d, 'registrants') + hidden('registrant_id', x.id), { cls: 'mh-hidden' }).replace('<form ', '<form id="resend-' + esc(x.id) + '" ') +
+                form('deleteRegistrant', wHidden(d, 'registrants') + hidden('registrant_id', x.id), { cls: 'mh-hidden', confirm: 'Delete ' + x.name + '? They lose their join link.' }).replace('<form ', '<form id="del-reg-' + esc(x.id) + '" ');
+            }).join('');
+        }
+        h += '<div class="mh-grid mh-grid-2 mh-mt">' + form('registrant', wHidden(d, 'registrants') + '<h3>Add registrant</h3><div class="mh-form-row"><div class="mh-field"><label for="a-first">First name</label><input class="mh-input" id="a-first" name="first_name" required></div><div class="mh-field"><label for="a-last">Last name</label><input class="mh-input" id="a-last" name="last_name"></div></div><div class="mh-field"><label for="a-email">Email</label><input class="mh-input" id="a-email" name="email" type="email" required></div><div class="mh-form-actions"><button class="mh-btn">Add registrant</button></div>', { cls: 'mh-form mh-card' }) +
+          form('importRegistrants', wHidden(d, 'registrants') + '<h3>Import</h3><div class="mh-field"><label for="imp-csv">CSV or pasted rows</label><textarea class="mh-textarea mh-mono" id="imp-csv" name="csv" rows="4" placeholder="email,first_name,last_name&#10;ada@example.com,Ada,Lovelace"></textarea><span class="mh-hint">Or pick a file: <input type="file" accept=".csv,text/csv" data-csv-into="imp-csv" aria-label="CSV file"></span></div>' +
+            '<div class="mh-field"><label for="imp-group">Or a contact group</label><select class="mh-select" id="imp-group" name="contact_group_id"><option value="">None</option>' + d.groups.map(function (g) { return '<option value="' + esc(g.id) + '">' + esc(text(g.name)) + '</option>'; }).join('') + '</select></div><div class="mh-form-actions"><button class="mh-btn">Import</button></div>', { cls: 'mh-form mh-card' }) + '</div>';
+      }
+      if (d.tab === 'payments') {
+        h += d.payments.length ? '<div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Name</th><th>Email</th><th>Amount</th><th>Gateway</th><th>Status</th><th>Paid at</th></tr></thead><tbody>' + d.payments.map(function (x) {
+          return '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.email) + '</td><td>' + esc(x.amount) + '</td><td>' + esc(x.gateway) + '</td><td><span class="mh-badge">' + esc(x.status) + '</span></td><td>' + esc(x.paidAt) + '</td></tr>';
+        }).join('') + '</tbody></table></div>' : empty('No payments', 'Free webinars have no payments. Paid registrations appear here.');
+      }
+      if (d.tab === 'people') {
+        if (d.peopleNotice) h += '<div class="mh-alert mh-alert-info" role="status"><strong>Not deployed yet</strong>' + esc(d.peopleNotice) + '</div>';
+        else {
+          h += d.participants.length ? '<div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Name</th><th>Email</th><th>Role and destination</th><th>Join link</th><th><span class="mh-sr-only">Actions</span></th></tr></thead><tbody>' + d.participants.map(function (x) {
+            return '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.email) + '</td><td>' + form('updateParticipant', wHidden(d, 'people') + hidden('participant_id', x.id) +
+              '<label class="mh-sr-only" for="pr-' + esc(x.id) + '">Role</label><select class="mh-select" id="pr-' + esc(x.id) + '" name="role">' + opts(W.ROLES, x.role) + '</select>' +
+              '<label class="mh-sr-only" for="pd-' + esc(x.id) + '">Destination</label><select class="mh-select" id="pd-' + esc(x.id) + '" name="initial_destination">' + opts(['main', 'backstage'], x.destination) + '</select><button class="mh-btn mh-btn-sm mh-btn-secondary">Change</button>', { cls: 'mh-row' }) + '</td>' +
+              '<td>' + (x.joinUrl ? '<button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="' + esc(x.joinUrl) + '">Copy link</button>' : '—') + '</td><td class="mh-actions">' +
+              form('removeParticipant', wHidden(d, 'people') + hidden('participant_id', x.id) + '<button class="mh-btn mh-btn-sm mh-btn-ghost">Remove</button>', { confirm: 'Remove ' + x.name + ' from this webinar? They are told by e-mail.' }) + '</td></tr>';
+          }).join('') + '</tbody></table></div>' : empty('No people yet', 'Add moderators, panelists, presenters and participants.');
+          h += form('addParticipant', wHidden(d, 'people') + '<h3>Add a person</h3><div class="mh-form-row"><div class="mh-field"><label for="np-name">Name</label><input class="mh-input" id="np-name" name="name" required></div><div class="mh-field"><label for="np-email">Email</label><input class="mh-input" id="np-email" name="email" type="email"></div>' +
+            '<div class="mh-field"><label for="np-role">Role</label><select class="mh-select" id="np-role" name="role">' + opts(W.ROLES, 'panelist') + '</select></div><div class="mh-field"><label for="np-dest">Starts in</label><select class="mh-select" id="np-dest" name="initial_destination">' + opts(['main', 'backstage'], 'main') + '</select></div></div>' +
+            '<label class="mh-check"><input type="checkbox" name="notify" value="1" checked> E-mail them their link</label><div class="mh-form-actions"><button class="mh-btn">Add person</button></div>', { cls: 'mh-form mh-mt' });
+        }
+      }
+      return h + '</section>';
     },
     actions: {
       scheduleWebinar: function (api, f) {
         var names = arr(f.person_name), emails = arr(f.person_email), roles = arr(f.person_role), people = [];
         names.forEach(function (n, i) { if (n || emails[i]) people.push({ name: n, email: emails[i] || '', role: roles[i] || 'participant' }); });
-        var body = { title: f.title, topic: f.title, startAt: f.start_at, endAt: f.end_at, timezone: f.timezone || 'UTC', setup: { visitors: bool(f.visitors) }, people: people };
+        var body = Object.assign({ title: f.title, topic: f.title, startAt: f.start_at, endAt: f.end_at, timezone: f.timezone || 'UTC', setup: { visitors: bool(f.visitors) }, people: people }, W.scheduleRegistration(f));
         if (f.video_url) { body.videoSource = 'url'; body.videoUrl = f.video_url; }
         return api.call('scheduleWebinar', body).then(function (r) {
-          var room = first(r, ['room'], first((r && r.data) || {}, ['room', 'meeting_id'], ''));
-          return { notice: 'Webinar scheduled.', go: room ? '#/webinars?room=' + encodeURIComponent(room) : '#/webinars' };
+          var id = first(r, ['room', 'meeting_id'], first((r && r.data) || {}, ['room', 'meeting_id'], ''));
+          return { notice: 'Webinar scheduled.', go: id ? webinarHash(id) : '#/webinars' };
         });
       },
-      deleteWebinar: function (api, f, p) { return api.call('deleteWebinar', { room: p.room }).then(function () { return { notice: 'Webinar deleted.', go: '#/webinars' }; }); },
-      registrant: function (api, f, p) { return api.call('createRegistrant', { room: p.room, first_name: f.first_name, last_name: f.last_name, email: f.email }).then(function () { return { notice: 'Registrant added.' }; }); }
+      deleteWebinar: function (api, f) { return api.call('deleteWebinar', { room: f.webinar }).then(function () { return { notice: 'Webinar deleted.', go: '#/webinars' }; }); },
+      saveRegistration: function (api, f) {
+        var body = Object.assign({ room: f.webinar }, W.registrationBody(f));
+        // A chosen banner is a File: the client sends the request as multipart/form-data.
+        if (f.banner && f.banner.size) body.banner = f.banner;
+        return api.call('updateRegistration', body).then(function () { return { notice: 'Registration saved.' }; });
+      },
+      registrant: function (api, f) { return api.call('createRegistrant', { room: f.webinar, first_name: f.first_name, last_name: f.last_name, email: f.email }).then(function () { return { notice: 'Registrant added.' }; }); },
+      resendRegistrant: function (api, f) { return api.call('resendRegistrantEmail', { room: f.webinar, registrant_id: num(f.registrant_id, 0) || f.registrant_id }).then(function () { return { notice: 'Registration e-mail sent again.' }; }); },
+      deleteRegistrant: function (api, f) { return api.call('deleteRegistrants', { room: f.webinar, registrant_id: num(f.registrant_id, 0) || f.registrant_id }).then(function () { return { notice: 'Registrant deleted.' }; }); },
+      bulkDelete: function (api, f) {
+        var ids = arr(f.registrant_ids).map(function (x) { return num(x, 0) || x; }).filter(Boolean);
+        if (!ids.length) return Promise.reject({ message: 'Select at least one registrant.' });
+        return api.call('deleteRegistrants', { room: f.webinar, registrant_ids: ids }).then(function () { return { notice: ids.length + ' registrant(s) deleted.' }; });
+      },
+      importRegistrants: function (api, f) {
+        var body = { room: f.webinar }, rows = W.parseRegistrantsCsv(f.csv);
+        if (rows.length) body.registrants = rows;
+        if (f.contact_group_id) body.contact_group_id = num(f.contact_group_id, 0) || f.contact_group_id;
+        if (!rows.length && !f.contact_group_id) return Promise.reject({ message: 'Paste rows with an email column, or choose a contact group.' });
+        return api.call('importRegistrants', body).then(function (r) { return { notice: W.importSummary(r) }; });
+      },
+      exportRegistrants: function (api, f) {
+        // The SDK returns the CSV as text; the browser saves it as a .csv file.
+        return api.call('exportRegistrants', { room: f.webinar }).then(function (csv) {
+          api.download('webinar-' + f.webinar + '-registrants.csv', String(csv || ''), 'text/csv');
+          return { notice: 'Registrants exported.', keep: true };
+        });
+      },
+      addParticipant: function (api, f) { return people(api.call('addParticipant', Object.assign({ room: f.webinar }, W.participantBody(f))), 'Person added.'); },
+      updateParticipant: function (api, f) {
+        return people(api.call('updateParticipant', { room: f.webinar, participant_id: num(f.participant_id, 0) || f.participant_id, role: f.role, initial_destination: f.initial_destination === 'backstage' ? 'backstage' : 'main' }), 'Person updated.');
+      },
+      removeParticipant: function (api, f) { return people(api.call('removeParticipant', { room: f.webinar, participant_id: num(f.participant_id, 0) || f.participant_id, notify: 1 }), 'Person removed.'); }
     }
   };
+  // People actions: a 404 means portal PR #1581 isn't deployed; show the notice, not an error.
+  function people(promise, done) {
+    return promise.then(function () { return { notice: done }; }, function (e) { if (W.isNotDeployed(e)) throw { pending: true, message: W.PEOPLE_NOT_DEPLOYED }; throw e; });
+  }
 
   P.subscription = {
     nav: 'Subscription', title: 'Subscription', subtitle: 'Your plan, licences and billing.',

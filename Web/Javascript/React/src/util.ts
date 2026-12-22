@@ -136,7 +136,8 @@ export function parseMaybeJson(v: any): any {
 export function formValues(form: HTMLFormElement, submitter?: HTMLElement | null): Record<string, any> {
   const out: Record<string, any> = {};
   new FormData(form).forEach((v, k) => {
-    if (typeof v !== 'string') return;
+    // A chosen file is passed on as a File; empty file inputs are left out.
+    if (typeof v !== 'string') { if (v.size) out[k] = v; return; }
     out[k] = out[k] === undefined ? v : [].concat(out[k], v as any);
   });
   const s = submitter as HTMLButtonElement | null;

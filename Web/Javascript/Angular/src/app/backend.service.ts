@@ -3,7 +3,8 @@
 // The SDK's MeetHourApiService is pointed at the backend, which forwards /api/v1.2/... to Meet Hour.
 import { HttpClient, HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { MeetHourApiService } from 'angular-meethour';
+import { ENDPOINTS, MeetHourApiService } from 'angular-meethour';
+import type { EndpointName } from 'angular-meethour';
 import { firstValueFrom, tap } from 'rxjs';
 
 /** The token backend: the Node.js example (Web/Javascript/NodeJS). Change it if yours runs elsewhere. */
@@ -17,7 +18,7 @@ export const calls = signal<Call[]>([]);
 
 export const recordCalls: HttpInterceptorFn = (req, next) => {
   if (!/\/api\/v1\.\d\//.test(req.url)) return next(req);
-  const entry: Call = { method: req.method, url: req.urlWithParams, body: req.body ?? {}, status: 0, response: null };
+  const entry: Call = { method: req.method, url: req.urlWithParams, body: req.body instanceof FormData ? '(multipart form data)' : req.body ?? {}, status: 0, response: null };
   calls.update(c => [...c, entry]);
   const done = () => calls.update(c => [...c]);
   return next(req).pipe(tap({
@@ -88,6 +89,33 @@ export class Backend {
     } catch (e) {
       this.error.set((e as Error).message);
     }
+  }
+
+  hasEndpoint(name: string): boolean {
+    return Object.prototype.hasOwnProperty.call(ENDPOINTS, name);
+  }
+
+  pendingMessage(name: string): string {
+    return `${name} isn't in the installed Meet Hour SDK yet. It ships in the next SDK build; reinstall the SDK and this works without code changes.`;
+  }
+
+  /**
+   * Calls an SDK method by name with api.call(). Methods the installed SDK build doesn't have yet (the v1.2
+   * webinar additions) reject with { pending } so the page shows a notice instead of an error.
+   */
+  sdkCall<T = any>(name: string, body: object): Promise<T> {
+    if (!this.hasEndpoint(name)) return Promise.reject({ pending: true, message: this.pendingMessage(name) });
+    return firstValueFrom(this.api.call<T>(name as EndpointName, body));
+  }
+
+  /** Saves text (the registrants CSV) as a file in the browser. */
+  download(filename: string, content: string, type = 'text/csv') {
+    const url = URL.createObjectURL(new Blob([content], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   webhookEvents() {

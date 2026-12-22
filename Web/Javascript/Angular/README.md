@@ -25,7 +25,7 @@ npm install
 npm start              # http://localhost:4200
 ```
 
-`npm run build` builds to `dist/` with strict template checks.
+`npm run build` builds to `dist/` with strict template checks. `npm test` checks the webinar request bodies and answer parsing (`src/app/webinar.ts`) and that the Webinars page calls every webinar SDK method.
 
 > **SDK version.** Until the v1.2 SDK release is on npm, `package.json` installs it from `vendor/angular-meethour-1.1.0.tgz`, a pack of
 > the SDK's `feat/v1.2-full-coverage` branch (https://github.com/v-empower/MeetHour-Angular-SDK/pull/1, commit `c640a7e`). After the release, replace that line with
@@ -52,6 +52,8 @@ credentials, every page still opens and says it is not connected.
 
 ## Pages
 
+> **Webinar registration, registrants, payments and people** use SDK methods that arrive in the next SDK build (`viewRegistration` … `removeParticipant`). Until the installed SDK has them, those tabs show a "Waiting for the SDK" notice instead of an error; after reinstalling the SDK they work without code changes. The People tab also needs portal PR #1581 on the API; until it's deployed the API answers 404 and the tab says so.
+
 | Page | What you can do | SDK calls |
 |---|---|---|
 | Home | Connection status, stats, next steps | `account.getUserDetails, account.getDashboard` |
@@ -64,7 +66,7 @@ credentials, every page still opens and says it is not connected.
 | Recordings | List, play, download, delete; default storage | `recordings.listRecordings, getRecording, deleteRecording, storage.saveDefaultStorage` |
 | Transcriptions | Quota, list, transcript viewer | `recordings.getTranscriptionQuota, listTranscriptions, viewTranscription` |
 | Analytics | Date range, usage tiles, per-meeting analytics (v1.2 and v1.3), feedback | `analytics.usageAnalytics, listAnalytics, meetingAnalytics, meetingAnalyticsV13, meetingFeedback` |
-| Webinars | List, schedule, role links, registrants; plan notice when the plan lacks webinars | `webinars.listWebinars, scheduleWebinar, viewWebinar, deleteWebinar, webinarToken, createRegistrant, listRegistrants` |
+| Webinars | List; schedule with audience, people, registration (none / page / external, capacity) and "Notify people"; a webinar opens in tabs: **Overview** (role links), **Registration** (mode, capacity, closes at, fields, questions, highlights, price, reminders, banner upload), **Registrants** (view, resend, delete, bulk delete, add, import CSV or a contact group, export CSV), **Payments**, **People** (add, change role and destination, remove; shows a notice until portal PR #1581 is deployed); plan notice when the plan lacks webinars | `webinars.listWebinars, scheduleWebinar, viewWebinar, deleteWebinar, webinarToken, viewRegistration, updateRegistration, uploadRegistrationMedia, createRegistrant, listRegistrants, viewRegistrant, resendRegistrantEmail, deleteRegistrants, importRegistrants, exportRegistrants, listWebinarPayments, listParticipants, addParticipant, updateParticipant, removeParticipant` |
 | Subscription | Plan, features, licences; pause, resume, cancel, switch (each asks first) | `subscriptions.mySubscription, listUserSubscriptions, refundPreview, updateLicenceQuantity, pauseSubscription, resumeSubscription, cancelSubscription, cancelScheduledChange, switchSubscription, account.getCurrentSubscriptionFeatures` |
 | Notifications | Inbox with unread badges, mark read, settings | `notifications.notificationCentre, markNotificationsRead, saveNotificationSettings` |
 | Webhooks | Receiver URL (on the Node.js example) and the events it received and verified | `webhooks.verifySignature, parseEvent` |

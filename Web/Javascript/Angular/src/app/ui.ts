@@ -12,11 +12,11 @@ declare global {
   }
 }
 
-export interface ApiError { message: string; errors?: Record<string, string[] | string>; status?: number; body?: unknown }
+export interface ApiError { message: string; errors?: Record<string, string[] | string>; status?: number; body?: unknown; pending?: boolean }
 
 export function toError(e: unknown): ApiError {
   const err = e as ApiError;
-  return { message: err?.message || String(e), errors: err?.errors || {}, status: err?.status, body: err?.body };
+  return { message: err?.message || String(e), errors: err?.errors || {}, status: err?.status, body: err?.body, pending: err?.pending };
 }
 
 export function settled<T>(p: Promise<T>): Promise<{ data?: T; error?: ApiError }> {
@@ -31,6 +31,7 @@ export function settled<T>(p: Promise<T>): Promise<{ data?: T; error?: ApiError 
       @if (headerLink(); as l) { <a class="mh-btn" [href]="l[0]">{{ l[1] }}</a> }
     </div>
     @if (notice()) { <div class="mh-alert mh-alert-success" role="status">{{ notice() }}</div> }
+    @for (m of infos(); track m) { @if (m) { <div class="mh-alert mh-alert-info" role="status"><strong>Waiting for the SDK</strong>{{ m }}</div> } }
     @if (needsConnection() && !backend.token()) {
       <div class="mh-alert mh-alert-warning" role="status"><strong>Not connected</strong>{{ backend.error() || 'Connect through the Node.js backend to load data on this page.' }} <a href="#/settings">Open Settings</a></div>
     }
@@ -57,6 +58,7 @@ export class PageFrame {
   needsConnection = input(true);
   error = input<ApiError | null | undefined>(null);
   notice = input('');
+  infos = input<string[]>([]);
   json = (v: unknown) => JSON.stringify(v, null, 2);
   constructor() {
     effect(() => { document.title = `${this.title()} · Meet Hour · Angular`; });
@@ -110,6 +112,7 @@ export abstract class PageBase<T = any> {
   readonly data = signal<T | null>(null);
   readonly error = signal<ApiError | null>(null);
   readonly notice = signal('');
+  readonly info = signal('');
   readonly loading = signal(true);
   params: Record<string, string> = {};
 
@@ -151,6 +154,7 @@ export abstract class PageBase<T = any> {
     if (opts.confirm && !(await window.MH.confirm(opts.confirm))) return false;
     this.error.set(null);
     this.notice.set('');
+    this.info.set('');
     try {
       await fn();
       if (done) {
@@ -160,7 +164,9 @@ export abstract class PageBase<T = any> {
       if (opts.reload !== false) await this.load();
       return true;
     } catch (e) {
-      this.error.set(toError(e));
+      // A method the SDK doesn't have yet, or a feature not deployed on this API: a notice, not an error.
+      if ((e as ApiError)?.pending) this.info.set((e as ApiError).message);
+      else this.error.set(toError(e));
       return false;
     }
   }

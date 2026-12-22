@@ -1,12 +1,20 @@
 <%- include('partials/top') %>
+<% const enc = encodeURIComponent; const base = '/webinars?webinar=' + enc(id); %>
 <% if (planMessage) { %>
 <div class="mh-alert mh-alert-warning" role="status"><strong>Webinars need the Webinar plan</strong><%= planMessage %> <a href="https://meethour.io/pricing" target="_blank" rel="noopener">See plans</a></div>
 <% } %>
-<% if (webinar) { %>
+<% pending.forEach(function (p) { %><div class="mh-alert mh-alert-info" role="status"><strong>Waiting for the SDK</strong><%= p %></div><% }) %>
+
+<% if (id && webinar) { %>
 <section class="mh-card">
   <div class="mh-card-header"><h2><%= webinar.title %></h2><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/webinars">All webinars</a></div>
+  <div class="mh-tabs" role="tablist">
+    <% tabs.forEach(function (t) { %><a role="tab" href="<%= base %><%= t[0] === 'overview' ? '' : '&tab=' + t[0] %>" aria-selected="<%= tab === t[0] ? 'true' : 'false' %>"><%= t[1] %></a><% }) %>
+  </div>
+
+  <% if (tab === 'overview') { %>
   <dl class="mh-kv">
-    <dt>Room</dt><dd class="mh-mono"><%= webinar.room %></dd>
+    <dt>Webinar ID</dt><dd class="mh-mono"><%= id %> <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="<%= id %>">Copy</button></dd>
     <dt>Starts</dt><dd><%= webinar.startAt %></dd><dt>Ends</dt><dd><%= webinar.endAt %></dd><dt>Time zone</dt><dd><%= webinar.timezone %></dd>
   </dl>
   <h3 class="mh-mt">Role links</h3>
@@ -20,29 +28,181 @@
     <% }) %>
     </tbody>
   </table></div>
-  <h3 class="mh-mt">Registrants</h3>
-  <% if (!registrants.length) { %><p class="mh-muted">Nobody has registered yet.</p><% } else { %>
+  <form method="post" action="/webinars" data-mh-confirm="Delete this webinar? Registrants lose their links." class="mh-mt">
+    <input type="hidden" name="op" value="delete"><input type="hidden" name="webinar" value="<%= id %>">
+    <button class="mh-btn mh-btn-danger">Delete webinar</button>
+  </form>
+  <% } %>
+
+  <% if (tab === 'registration') { const r = registration || w.registrationValues({}); %>
+  <form class="mh-form" method="post" action="/webinars" enctype="multipart/form-data">
+    <input type="hidden" name="op" value="registration"><input type="hidden" name="webinar" value="<%= id %>"><input type="hidden" name="tab" value="registration">
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="r-mode">Registration</label>
+        <select class="mh-select" id="r-mode" name="mode">
+          <% [['none', 'No registration'], ['page', 'Meet Hour registration page'], ['external', 'External page']].forEach(function (m) { %><option value="<%= m[0] %>"<%= r.mode === m[0] ? ' selected' : '' %>><%= m[1] %></option><% }) %>
+        </select>
+      </div>
+      <div class="mh-field"><label for="r-url">External URL</label><input class="mh-input" id="r-url" name="external_url" type="url" value="<%= r.external_url %>" placeholder="https://…"></div>
+      <div class="mh-field"><label for="r-cap">Capacity</label><input class="mh-input" id="r-cap" name="capacity" type="number" min="0" value="<%= r.capacity %>"><span class="mh-hint">Empty for no limit.</span></div>
+      <div class="mh-field"><label for="r-close">Closes at</label><input class="mh-input" id="r-close" name="closes_at" type="datetime-local" value="<%= r.closes_at %>"></div>
+    </div>
+    <label class="mh-check"><input type="checkbox" name="open" value="1"<%= r.open ? ' checked' : '' %>> Registration open</label>
+    <fieldset class="mh-fieldset"><legend>Fields</legend>
+      <div class="mh-form-row">
+        <% w.FIELD_KEYS.forEach(function (f) { %>
+        <div class="mh-field"><label for="r-f-<%= f[0] %>"><%= f[1] %></label>
+          <select class="mh-select" id="r-f-<%= f[0] %>" name="field_<%= f[0] %>"><% ['off', 'optional', 'required'].forEach(function (o) { %><option<%= r['field_' + f[0]] === o ? ' selected' : '' %>><%= o %></option><% }) %></select>
+        </div>
+        <% }) %>
+      </div>
+    </fieldset>
+    <fieldset class="mh-fieldset"><legend>Custom questions</legend>
+      <% for (let i = 0; i < w.QUESTION_ROWS; i++) { %>
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="r-q-<%= i %>">Question <%= i + 1 %></label><input class="mh-input" id="r-q-<%= i %>" name="q_label_<%= i %>" value="<%= r['q_label_' + i] %>"></div>
+        <div class="mh-field"><label for="r-qt-<%= i %>">Type</label><select class="mh-select" id="r-qt-<%= i %>" name="q_type_<%= i %>"><% w.QUESTION_TYPES.forEach(function (t) { %><option<%= r['q_type_' + i] === t ? ' selected' : '' %>><%= t %></option><% }) %></select></div>
+        <div class="mh-field"><label for="r-qo-<%= i %>">Options (select)</label><input class="mh-input" id="r-qo-<%= i %>" name="q_options_<%= i %>" value="<%= r['q_options_' + i] %>" placeholder="Yes, No"></div>
+        <label class="mh-check"><input type="checkbox" name="q_required_<%= i %>" value="1"<%= r['q_required_' + i] ? ' checked' : '' %>> Required</label>
+      </div>
+      <% } %>
+    </fieldset>
+    <div class="mh-field"><label for="r-hl">Highlights (one per line)</label><textarea class="mh-textarea" id="r-hl" name="highlights" rows="3"><%= r.highlights %></textarea></div>
+    <div class="mh-checks">
+      <label class="mh-check"><input type="checkbox" name="show_speakers" value="1"<%= r.show_speakers ? ' checked' : '' %>> Show speakers</label>
+      <label class="mh-check"><input type="checkbox" name="show_host" value="1"<%= r.show_host ? ' checked' : '' %>> Show host</label>
+      <label class="mh-check"><input type="checkbox" name="show_seats_left" value="1"<%= r.show_seats_left ? ' checked' : '' %>> Show seats left</label>
+    </div>
+    <fieldset class="mh-fieldset"><legend>Price</legend>
+      <label class="mh-check"><input type="checkbox" name="free" value="1"<%= r.free ? ' checked' : '' %>> Free</label>
+      <div class="mh-form-row mh-mt">
+        <div class="mh-field"><label for="r-amt">Amount</label><input class="mh-input" id="r-amt" name="price_amount" type="number" min="0" step="0.01" value="<%= r.price_amount %>"></div>
+        <div class="mh-field"><label for="r-cur">Currency</label><select class="mh-select" id="r-cur" name="price_currency"><% ['usd', 'eur', 'gbp', 'inr', 'aud', 'cad'].forEach(function (c) { %><option value="<%= c %>"<%= r.price_currency === c ? ' selected' : '' %>><%= c.toUpperCase() %></option><% }) %></select></div>
+      </div>
+    </fieldset>
+    <fieldset class="mh-fieldset"><legend>Reminders</legend>
+      <div class="mh-checks"><% w.REMINDERS.forEach(function (m) { %><label class="mh-check"><input type="checkbox" name="reminder" value="<%= m[0] %>"<%= r.reminders.indexOf(m[0]) !== -1 ? ' checked' : '' %>> <%= m[1] %></label><% }) %></div>
+    </fieldset>
+    <fieldset class="mh-fieldset"><legend>Banner</legend>
+      <% if (r.banner_url) { %><p><img src="<%= r.banner_url %>" alt="Current banner" style="max-width:100%;max-height:160px;border-radius:8px"></p>
+      <label class="mh-check"><input type="checkbox" name="remove_banner" value="1"> Remove the banner</label><% } %>
+      <div class="mh-field mh-mt"><label for="r-banner">Upload a banner</label><input class="mh-input" id="r-banner" name="banner" type="file" accept="image/*"></div>
+    </fieldset>
+    <div class="mh-form-actions"><button class="mh-btn">Save registration</button></div>
+  </form>
+  <% } %>
+
+  <% if (tab === 'registrants') { %>
+  <div class="mh-row mh-between mh-mb">
+    <span class="mh-muted"><%= registrants.length %> registrant(s)</span>
+    <form method="post" action="/webinars"><input type="hidden" name="op" value="export"><input type="hidden" name="webinar" value="<%= id %>"><input type="hidden" name="tab" value="registrants">
+      <button class="mh-btn mh-btn-secondary mh-btn-sm">Export CSV</button></form>
+  </div>
+  <% if (registrant) { %>
+  <div class="mh-card"><div class="mh-card-header"><h3><%= registrant.name %></h3><a class="mh-btn mh-btn-sm mh-btn-secondary" href="<%= base %>&tab=registrants">Close</a></div>
+    <dl class="mh-kv"><dt>Email</dt><dd><%= registrant.email %></dd><dt>Join link</dt><dd><% if (registrant.joinUrl) { %><a href="<%= registrant.joinUrl %>" target="_blank" rel="noopener" class="mh-mono"><%= registrant.joinUrl %></a> <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="<%= registrant.joinUrl %>">Copy</button><% } else { %>—<% } %></dd></dl>
+  </div>
+  <% } %>
+  <% if (!registrants.length) { %><%- include('partials/empty', { heading: 'Nobody has registered yet', text: 'Add registrants below, or import a list.' }) %>
+  <% } else { %>
+  <form method="post" action="/webinars" id="bulk-registrants" data-mh-confirm="Delete the selected registrants? They lose their join links.">
+    <input type="hidden" name="op" value="bulkDelete"><input type="hidden" name="webinar" value="<%= id %>"><input type="hidden" name="tab" value="registrants">
+    <div class="mh-table-wrap"><table class="mh-table">
+      <thead><tr><th><span class="mh-sr-only">Select</span></th><th>Name</th><th>Email</th><th>Registered</th><th><span class="mh-sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      <% registrants.forEach(function (x) { %>
+        <tr><td><input type="checkbox" name="registrant_ids" value="<%= x.id %>" aria-label="Select <%= x.name %>"></td><td><%= x.name %></td><td><%= x.email %></td><td><%= x.at %></td>
+          <td class="mh-actions">
+            <a class="mh-btn mh-btn-sm mh-btn-secondary" href="<%= base %>&tab=registrants&registrant=<%= enc(x.id) %>">View</a>
+            <button type="submit" form="resend-<%= x.id %>" class="mh-btn mh-btn-sm mh-btn-ghost">Resend e-mail</button>
+            <button type="submit" form="del-reg-<%= x.id %>" class="mh-btn mh-btn-sm mh-btn-ghost">Delete</button>
+          </td></tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <div class="mh-form-actions"><button class="mh-btn mh-btn-sm mh-btn-danger">Delete selected</button></div>
+  </form>
+  <% registrants.forEach(function (x) { %>
+  <form id="resend-<%= x.id %>" method="post" action="/webinars" class="mh-hidden"><input type="hidden" name="op" value="resend"><input type="hidden" name="webinar" value="<%= id %>"><input type="hidden" name="tab" value="registrants"><input type="hidden" name="registrant_id" value="<%= x.id %>"></form>
+  <form id="del-reg-<%= x.id %>" method="post" action="/webinars" class="mh-hidden" data-mh-confirm="Delete <%= x.name %>? They lose their join link."><input type="hidden" name="op" value="deleteRegistrant"><input type="hidden" name="webinar" value="<%= id %>"><input type="hidden" name="tab" value="registrants"><input type="hidden" name="registrant_id" value="<%= x.id %>"></form>
+  <% }) %>
+  <% } %>
+  <div class="mh-grid mh-grid-2 mh-mt">
+    <form class="mh-form mh-card" method="post" action="/webinars">
+      <h3>Add registrant</h3>
+      <input type="hidden" name="op" value="registrant"><input type="hidden" name="webinar" value="<%= id %>"><input type="hidden" name="tab" value="registrants">
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="a-first">First name</label><input class="mh-input" id="a-first" name="first_name" required></div>
+        <div class="mh-field"><label for="a-last">Last name</label><input class="mh-input" id="a-last" name="last_name"></div>
+      </div>
+      <div class="mh-field"><label for="a-email">Email</label><input class="mh-input" id="a-email" name="email" type="email" required></div>
+      <div class="mh-form-actions"><button class="mh-btn">Add registrant</button></div>
+    </form>
+    <form class="mh-form mh-card" method="post" action="/webinars">
+      <h3>Import</h3>
+      <input type="hidden" name="op" value="import"><input type="hidden" name="webinar" value="<%= id %>"><input type="hidden" name="tab" value="registrants">
+      <div class="mh-field"><label for="imp-csv">CSV or pasted rows</label>
+        <textarea class="mh-textarea mh-mono" id="imp-csv" name="csv" rows="4" placeholder="email,first_name,last_name&#10;ada@example.com,Ada,Lovelace"></textarea>
+        <span class="mh-hint">Or pick a file: <input type="file" accept=".csv,text/csv" data-mh-csv-into="imp-csv" aria-label="CSV file"></span>
+      </div>
+      <div class="mh-field"><label for="imp-group">Or a contact group</label>
+        <select class="mh-select" id="imp-group" name="contact_group_id"><option value="">None</option><% groups.forEach(function (g) { %><option value="<%= g.id %>"><%= g.name %></option><% }) %></select>
+      </div>
+      <div class="mh-form-actions"><button class="mh-btn">Import</button></div>
+    </form>
+  </div>
+  <% } %>
+
+  <% if (tab === 'payments') { %>
+  <% if (!payments.length) { %><%- include('partials/empty', { heading: 'No payments', text: 'Free webinars have no payments. Paid registrations appear here.' }) %>
+  <% } else { %>
   <div class="mh-table-wrap"><table class="mh-table">
-    <thead><tr><th>Name</th><th>Email</th><th>Registered</th></tr></thead>
-    <tbody><% registrants.forEach(function (r) { %><tr><td><%= r.name %></td><td><%= r.email %></td><td><%= r.at %></td></tr><% }) %></tbody>
+    <thead><tr><th>Name</th><th>Email</th><th>Amount</th><th>Gateway</th><th>Status</th><th>Paid at</th></tr></thead>
+    <tbody><% payments.forEach(function (p) { %><tr><td><%= p.name %></td><td><%= p.email %></td><td><%= p.amount %></td><td><%= p.gateway %></td><td><span class="mh-badge"><%= p.status %></span></td><td><%= p.paidAt %></td></tr><% }) %></tbody>
+  </table></div>
+  <% } %>
+  <% } %>
+
+  <% if (tab === 'people') { %>
+  <% if (peopleNotice) { %><div class="mh-alert mh-alert-info" role="status"><strong>Not deployed yet</strong><%= peopleNotice %></div><% } else { %>
+  <% if (!participants.length) { %><%- include('partials/empty', { heading: 'No people yet', text: 'Add moderators, panelists, presenters and participants.' }) %>
+  <% } else { %>
+  <div class="mh-table-wrap"><table class="mh-table">
+    <thead><tr><th>Name</th><th>Email</th><th>Role and destination</th><th>Join link</th><th><span class="mh-sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    <% participants.forEach(function (p) { %>
+      <tr><td><%= p.name %></td><td><%= p.email %></td>
+        <td><form class="mh-row" method="post" action="/webinars">
+          <input type="hidden" name="op" value="updateParticipant"><input type="hidden" name="webinar" value="<%= id %>"><input type="hidden" name="tab" value="people"><input type="hidden" name="participant_id" value="<%= p.id %>">
+          <label class="mh-sr-only" for="pr-<%= p.id %>">Role</label><select class="mh-select" id="pr-<%= p.id %>" name="role"><% roles.forEach(function (r) { %><option<%= r === p.role ? ' selected' : '' %>><%= r %></option><% }) %></select>
+          <label class="mh-sr-only" for="pd-<%= p.id %>">Destination</label><select class="mh-select" id="pd-<%= p.id %>" name="initial_destination"><% ['main', 'backstage'].forEach(function (d) { %><option<%= d === p.destination ? ' selected' : '' %>><%= d %></option><% }) %></select>
+          <button class="mh-btn mh-btn-sm mh-btn-secondary">Change</button>
+        </form></td>
+        <td><% if (p.joinUrl) { %><button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="<%= p.joinUrl %>">Copy link</button><% } else { %>—<% } %></td>
+        <td class="mh-actions"><form method="post" action="/webinars" data-mh-confirm="Remove <%= p.name %> from this webinar? They are told by e-mail.">
+          <input type="hidden" name="op" value="removeParticipant"><input type="hidden" name="webinar" value="<%= id %>"><input type="hidden" name="tab" value="people"><input type="hidden" name="participant_id" value="<%= p.id %>">
+          <button class="mh-btn mh-btn-sm mh-btn-ghost">Remove</button></form></td></tr>
+    <% }) %>
+    </tbody>
   </table></div>
   <% } %>
   <form class="mh-form mh-mt" method="post" action="/webinars">
-    <h3>Add registrant</h3>
-    <input type="hidden" name="op" value="registrant"><input type="hidden" name="room" value="<%= webinar.room %>">
+    <h3>Add a person</h3>
+    <input type="hidden" name="op" value="addParticipant"><input type="hidden" name="webinar" value="<%= id %>"><input type="hidden" name="tab" value="people">
     <div class="mh-form-row">
-      <div class="mh-field"><label for="r-first">First name</label><input class="mh-input" id="r-first" name="first_name" required></div>
-      <div class="mh-field"><label for="r-last">Last name</label><input class="mh-input" id="r-last" name="last_name"></div>
-      <div class="mh-field"><label for="r-email">Email</label><input class="mh-input" id="r-email" name="email" type="email" required></div>
+      <div class="mh-field"><label for="np-name">Name</label><input class="mh-input" id="np-name" name="name" required></div>
+      <div class="mh-field"><label for="np-email">Email</label><input class="mh-input" id="np-email" name="email" type="email"></div>
+      <div class="mh-field"><label for="np-role">Role</label><select class="mh-select" id="np-role" name="role"><% roles.forEach(function (r) { %><option<%= r === 'panelist' ? ' selected' : '' %>><%= r %></option><% }) %></select></div>
+      <div class="mh-field"><label for="np-dest">Starts in</label><select class="mh-select" id="np-dest" name="initial_destination"><option value="main">main</option><option value="backstage">backstage</option></select></div>
     </div>
-    <div class="mh-form-actions"><button class="mh-btn">Add registrant</button></div>
+    <label class="mh-check"><input type="checkbox" name="notify" value="1" checked> E-mail them their link</label>
+    <div class="mh-form-actions"><button class="mh-btn">Add person</button></div>
   </form>
-  <form method="post" action="/webinars" data-mh-confirm="Delete this webinar? Registrants lose their links." class="mh-mt">
-    <input type="hidden" name="op" value="delete"><input type="hidden" name="room" value="<%= webinar.room %>">
-    <button class="mh-btn mh-btn-danger">Delete webinar</button>
-  </form>
+  <% } %>
+  <% } %>
 </section>
 <% } %>
+
 <section class="mh-card">
   <div class="mh-card-header"><h2>Webinars</h2></div>
   <% if (!connected) { %><%- include('partials/empty', { heading: 'Connect to see your webinars' }) %>
@@ -50,8 +210,8 @@
   <% } else { %>
   <div class="mh-table-wrap"><table class="mh-table">
     <thead><tr><th>Title</th><th>Starts</th><th><span class="mh-sr-only">Actions</span></th></tr></thead>
-    <tbody><% rows.forEach(function (w) { %><tr><td><strong><%= w.title %></strong><br><span class="mh-muted mh-mono"><%= w.room %></span></td><td><%= w.startAt %> <span class="mh-muted"><%= w.timezone %></span></td>
-      <td class="mh-actions"><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/webinars?room=<%= encodeURIComponent(w.room) %>">Open</a></td></tr><% }) %></tbody>
+    <tbody><% rows.forEach(function (r) { %><tr><td><strong><%= r.title %></strong><br><span class="mh-muted mh-mono"><%= r.id %></span></td><td><%= r.startAt %> <span class="mh-muted"><%= r.timezone %></span></td>
+      <td class="mh-actions"><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/webinars?webinar=<%= enc(r.id) %>">Open</a></td></tr><% }) %></tbody>
   </table></div>
   <% } %>
 </section>
@@ -76,7 +236,16 @@
       </div>
       <% }) %>
     </fieldset>
+    <fieldset class="mh-fieldset">
+      <legend>Registration</legend>
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="w-reg">Registration</label><select class="mh-select" id="w-reg" name="registration_mode"><option value="none">No registration</option><option value="page">Meet Hour registration page</option><option value="external">External page</option></select></div>
+        <div class="mh-field"><label for="w-cap">Capacity</label><input class="mh-input" id="w-cap" name="registration_capacity" type="number" min="0" placeholder="No limit"></div>
+        <div class="mh-field"><label for="w-regurl">External URL</label><input class="mh-input" id="w-regurl" name="registration_url" type="url" placeholder="https://…"></div>
+      </div>
+    </fieldset>
     <div class="mh-field"><label for="w-video">Pre-recorded video URL (optional)</label><input class="mh-input" id="w-video" name="video_url" type="url" placeholder="https://…/video.mp4"></div>
+    <label class="mh-check"><input type="checkbox" name="notify" value="1"> Notify people (e-mail their role links)</label>
     <div class="mh-form-actions"><button class="mh-btn"<%= connected ? '' : ' disabled' %>>Schedule webinar</button></div>
   </form>
 </section>
