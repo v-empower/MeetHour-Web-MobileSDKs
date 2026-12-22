@@ -53,6 +53,7 @@ SDK comes from Packagist (`^1.2`). To fetch the plugin again: `docker compose ru
 | `MEETHOUR_CLIENT_ID`, `MEETHOUR_CLIENT_SECRET` | – | From **Developers** in the [portal](https://portal.meethour.io/customer/developers). Saved as the plugin's settings. |
 | `MEETHOUR_USERNAME`, `MEETHOUR_PASSWORD` | – | Your Meet Hour account (Developer plan or higher). `setup` signs in once and saves the access token. |
 | `MEETHOUR_API_KEY` | – | API key for the embedded conference. |
+| `MEETHOUR_BASE_URL` | production | Another Meet Hour API, for example a local copy at `http://host.docker.internal:8800`. `docker-compose.yml` defines the plugin's `MEETHOUR_BASE_URL` constant from it (through `WORDPRESS_CONFIG_EXTRA`) in both the site and WP-CLI. |
 | `MEETHOUR_DEMO_MEETING_ID` | – | Meeting shown on the Meeting page. |
 | `MEETHOUR_DEMO_WEBINAR_ROOM` | – | Webinar shown on the Webinar page (Webinar plan). |
 | `MEETHOUR_DEMO_RECORDING_POST_ID` | – | Post ID of a recording on wp-admin > Meet Hour > Recordings. |

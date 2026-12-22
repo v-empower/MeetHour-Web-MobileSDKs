@@ -46,6 +46,12 @@ services:
       WORDPRESS_DB_USER: wordpress
       WORDPRESS_DB_PASSWORD: wordpress
       WORDPRESS_DB_NAME: wordpress
+      # Optional: another Meet Hour API (for example a local copy). Empty means https://api.meethour.io.
+      MEETHOUR_BASE_URL: ${MEETHOUR_BASE_URL:-}
+      WORDPRESS_CONFIG_EXTRA: &config_extra |
+        if (getenv('MEETHOUR_BASE_URL')) { define('MEETHOUR_BASE_URL', getenv('MEETHOUR_BASE_URL')); }
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - wordpress:/var/www/html
       - plugin:/var/www/html/wp-content/plugins/meethour
@@ -58,15 +64,28 @@ services:
     user: "33:33"
     depends_on:
       - wordpress
-    env_file:
-      - path: .env
-        required: false
     environment:
       WORDPRESS_DB_HOST: db
       WORDPRESS_DB_USER: wordpress
       WORDPRESS_DB_PASSWORD: wordpress
       WORDPRESS_DB_NAME: wordpress
+      # wp-config.php reads MEETHOUR_BASE_URL with getenv(), so WP-CLI needs it too.
+      MEETHOUR_BASE_URL: ${MEETHOUR_BASE_URL:-}
+      WORDPRESS_CONFIG_EXTRA: *config_extra
       WP_URL: http://localhost:${WP_PORT:-8080}
+      WP_ADMIN_USER: ${WP_ADMIN_USER:-admin}
+      WP_ADMIN_PASSWORD: ${WP_ADMIN_PASSWORD:-admin}
+      WP_ADMIN_EMAIL: ${WP_ADMIN_EMAIL:-admin@example.com}
+      MEETHOUR_CLIENT_ID: ${MEETHOUR_CLIENT_ID:-}
+      MEETHOUR_CLIENT_SECRET: ${MEETHOUR_CLIENT_SECRET:-}
+      MEETHOUR_USERNAME: ${MEETHOUR_USERNAME:-}
+      MEETHOUR_PASSWORD: ${MEETHOUR_PASSWORD:-}
+      MEETHOUR_API_KEY: ${MEETHOUR_API_KEY:-}
+      MEETHOUR_DEMO_MEETING_ID: ${MEETHOUR_DEMO_MEETING_ID:-}
+      MEETHOUR_DEMO_WEBINAR_ROOM: ${MEETHOUR_DEMO_WEBINAR_ROOM:-}
+      MEETHOUR_DEMO_RECORDING_POST_ID: ${MEETHOUR_DEMO_RECORDING_POST_ID:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - wordpress:/var/www/html
       - plugin:/var/www/html/wp-content/plugins/meethour
