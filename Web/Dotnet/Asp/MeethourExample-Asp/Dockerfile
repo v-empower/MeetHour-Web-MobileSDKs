@@ -8,5 +8,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /out .
 ENV ASPNETCORE_URLS=http://+:8080
+# The .NET images ship an unprivileged 'app' user (APP_UID); port 8080 needs no root.
+USER $APP_UID
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "MeethourExample-Asp.dll"]
