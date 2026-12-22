@@ -315,8 +315,9 @@ final class App
         if ($r->isPost()) {
             $meetingId = $r->str('meeting_id');
             switch ($r->str('action')) {
-                case 'cancel':
-                    $this->flash($this->api->call('meetings.cancelMeeting', ['meeting_id' => $meetingId]), 'Meeting cancelled', 'The meeting could not be cancelled');
+                case 'decline':
+                    // cancelMeeting is the invitee's "decline": the API refuses it (403) for the meeting's organizer.
+                    $this->flash($this->api->call('meetings.cancelMeeting', ['meeting_id' => $meetingId]), 'Meeting declined', 'The meeting could not be declined');
                     break;
                 case 'delete':
                     $this->flash($this->api->call('meetings.deleteMeeting', ['meeting_id' => $meetingId]), 'Meeting deleted', 'The meeting could not be deleted');
@@ -338,6 +339,7 @@ final class App
             'result' => $result,
             'rows' => $result->rows(['meetings', 'data.meetings', 'data']),
             'totalPages' => $this->totalPages($result),
+            'userId' => $result->ok() ? $this->api->userId() : 0,
             'actions' => '<a class="mh-btn" href="' . $this->view->e($this->view->url('schedule')) . '">Schedule a meeting</a>',
         ]];
     }
@@ -366,8 +368,16 @@ final class App
                 case 'delete_occurrence':
                     $this->flash($this->api->call('meetings.deleteOccurrence', ['meeting_id' => $meetingId, 'occurrence_id' => $occurrence]), 'Occurrence deleted', 'The occurrence could not be deleted');
                     break;
-                case 'cancel':
-                    $this->flash($this->api->call('meetings.cancelMeeting', ['meeting_id' => $meetingId]), 'Meeting cancelled', 'The meeting could not be cancelled');
+                case 'decline':
+                    // The invitee's decline; the API refuses it (403) for the meeting's organizer.
+                    $this->flash($this->api->call('meetings.cancelMeeting', ['meeting_id' => $meetingId]), 'Meeting declined', 'The meeting could not be declined');
+                    break;
+                case 'archive':
+                    $result = $this->api->call('meetings.archiveMeeting', ['id' => $r->int('id'), 'meeting_id' => $meetingId]);
+                    $this->flash($result, 'Meeting archived', 'The meeting could not be archived');
+                    if ($result->ok()) {
+                        return $this->back('meetings', ['tab' => 'archived']);
+                    }
                     break;
                 case 'delete':
                     $result = $this->api->call('meetings.deleteMeeting', ['meeting_id' => $meetingId]);
@@ -393,8 +403,20 @@ final class App
             'attendees' => $result->rows(['meeting_attendees', 'meeting.meeting_attendees']),
             'hosts' => $result->rows(['meeting.hosts', 'hosts']),
             'occurrences' => $result->rows(['occurrences', 'meeting.occurrences']),
+            'isOrganizer' => self::isOrganizer($meeting, $result->ok() ? $this->api->userId() : 0),
             'title' => isset($meeting['topic']) && $meeting['topic'] !== '' ? (string) $meeting['topic'] : 'Meeting details',
         ]];
+    }
+
+    /**
+     * Whether the signed-in user organizes $meeting (its user_id). When the user's ID is unknown, the meeting is
+     * treated as theirs, since the lists show the meetings they own.
+     *
+     * @param array<string, mixed> $meeting
+     */
+    public static function isOrganizer(array $meeting, int $userId): bool
+    {
+        return $userId === 0 || !isset($meeting['user_id']) || (int) $meeting['user_id'] === $userId;
     }
 
     /** @return array{0: string, 1: array<string, mixed>}|Response */
@@ -530,11 +552,16 @@ final class App
         $start = isset($m['meeting_at']) ? strtotime((string) $m['meeting_at']) : (isset($m['start_time']) ? strtotime((string) $m['start_time']) : false);
         $options = [];
         foreach (['ALLOW_GUEST', 'ENABLE_LOBBY', 'JOIN_ANYTIME', 'WHITE_BOARD', 'LIVEPAD'] as $key) {
-            if (!isset($settings[$key]) || (string) $settings[$key] === '1') {
+            if (isset($settings[$key]) && (string) $settings[$key] === '1') {
                 $options[] = $key;
             }
         }
-        $duration = isset($m['duration']) && is_numeric($m['duration']) ? (int) round((float) $m['duration'] * 60) : 60;
+        $duration = 60;
+        if (isset($m['duration']) && preg_match('/^(\d+):(\d{1,2})/', (string) $m['duration'], $d)) {
+            $duration = (int) $d[1] * 60 + (int) $d[2]; // "H:M", as the API sends it
+        } elseif (isset($m['duration']) && is_numeric($m['duration'])) {
+            $duration = (int) round((float) $m['duration'] * 60);
+        }
 
         return [
             'meeting_name' => isset($m['topic']) ? $m['topic'] : '',
@@ -704,7 +731,8 @@ final class App
                 ? $this->api->call('contacts.searchContacts', ['search_string' => $search])
                 : $this->api->call('contacts.listContacts', ['limit' => self::PER_PAGE, 'page' => $page]);
             $vars['result'] = $result;
-            $vars['rows'] = $result->rows(['contacts', 'data.contacts', 'data']);
+            // listContacts answers with "contacts", searchContacts with "usercontacts".
+            $vars['rows'] = $result->rows(['contacts', 'usercontacts', 'data.contacts', 'data']);
             $vars['totalPages'] = $search !== '' ? 1 : $this->totalPages($result);
             foreach ($vars['rows'] as $row) {
                 if (isset($row['id']) && (int) $row['id'] === $r->int('edit')) {
@@ -1009,7 +1037,7 @@ final class App
 
         return ['webinars', [
             'result' => $list,
-            'rows' => $list->rows(['webinars', 'data.webinars', 'data']),
+            'rows' => $list->rows(['schedules', 'webinars', 'data.webinars', 'data']),
             'planMissing' => $list->isPlanMissing(),
             'timezones' => $timezones->rows(['timezones', 'data']),
         ]];
@@ -1043,7 +1071,8 @@ final class App
 
         $view = $this->api->call('webinars.viewWebinar', ['room' => $room]);
         $links = [];
-        if ($view->ok()) {
+        // webinarToken works for any room you own, so the links are shown even if viewWebinar fails.
+        if ($view->ok() || $view->kind === Result::API_ERROR) {
             foreach (['moderator', 'panelist', 'presenter', 'participant', 'visitor'] as $role) {
                 $token = $this->api->call('webinars.webinarToken', ['room' => $room, 'role' => $role, 'name' => ucfirst($role)]);
                 $links[$role] = $token->ok() ? (string) $token->get('joinURL', $token->get('mainJoinURL', '')) : '';

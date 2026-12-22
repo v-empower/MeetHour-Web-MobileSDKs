@@ -133,11 +133,18 @@ final class View
     }
 
     /**
+     * A meeting setting as On/Off. $default is what a missing key means: Presentation mode, Share audio and Share
+     * video are on unless set to 0; Whiteboard, LivePad and the other options are off unless set to 1.
+     *
      * @param mixed $value
      */
-    public function onOff($value): string
+    public function onOff($value, bool $default = false): string
     {
-        return $value === null || $value === '' || (string) $value === '1' || $value === true ? 'On' : 'Off';
+        if ($value === null || $value === '') {
+            return $default ? 'On' : 'Off';
+        }
+
+        return (string) $value === '1' || $value === true ? 'On' : 'Off';
     }
 
     /**
@@ -168,6 +175,30 @@ final class View
         }
 
         return $this->pick($person, ['name', 'email'], $default);
+    }
+
+    /**
+     * A meeting duration as "1 h 30 min". The API sends "H:M" ("1:30"), or a number of hours.
+     *
+     * @param mixed $value
+     */
+    public function duration($value): string
+    {
+        $value = is_scalar($value) ? trim((string) $value) : '';
+        if ($value === '') {
+            return '—';
+        }
+        if (preg_match('/^(\d+):(\d{1,2})/', $value, $m)) {
+            $h = (int) $m[1];
+            $min = (int) $m[2];
+        } elseif (is_numeric($value)) {
+            $h = (int) floor((float) $value);
+            $min = (int) round(((float) $value - $h) * 60);
+        } else {
+            return $value;
+        }
+
+        return trim(($h > 0 ? $h . ' h ' : '') . ($min > 0 || $h === 0 ? $min . ' min' : ''));
     }
 
     /**

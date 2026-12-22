@@ -3,7 +3,7 @@
  * @var string $meetingId @var \MeetHour\Example\Result $result @var array<string, mixed> $meeting
  * @var array<string, mixed> $settings @var array<string, mixed> $organizer
  * @var array<int, array<string, mixed>> $attendees @var array<int, array<string, mixed>> $hosts
- * @var array<int, array<string, mixed>> $occurrences
+ * @var array<int, array<string, mixed>> $occurrences @var bool $isOrganizer
  */
 $tz = $this->pick($meeting, ['timezone'], 'UTC');
 $recurring = (string) $this->pick($meeting, ['is_recurring'], '0') === '1';
@@ -25,24 +25,31 @@ $self = $this->url('meeting', ['meeting_id' => $meetingId]);
     <dt>Passcode</dt><dd class="mh-mono"><?= $this->e($this->pick($meeting, ['passcode', 'pcode'])) ?></dd>
     <dt>Starts</dt><dd><?= $this->e($this->pick($meeting, ['start_time', 'meeting_at'])) ?></dd>
     <dt>Time zone</dt><dd><?= $this->e($tz) ?></dd>
-    <dt>Duration</dt><dd><?= $this->e($this->pick($meeting, ['duration'])) ?> h</dd>
+    <dt>Duration</dt><dd><?= $this->e($this->duration($this->pick($meeting, ['duration'], ''))) ?></dd>
     <dt>Agenda</dt><dd><?= $this->e($this->pick($meeting, ['agenda'])) ?></dd>
     <dt>Organizer</dt><dd><?= $this->e($this->pick($organizer, ['email', 'name'])) ?></dd>
     <?php foreach (['WHITE_BOARD' => 'Whiteboard', 'LIVEPAD' => 'LivePad', 'PRESENTATION_MODE' => 'Presentation mode', 'SHARE_AUDIO' => 'Share audio', 'SHARE_VIDEO' => 'Share video'] as $key => $label): ?>
-      <dt><?= $this->e($label) ?></dt><dd><?= $this->onOff(isset($settings[$key]) ? $settings[$key] : null) ?></dd>
+      <dt><?= $this->e($label) ?></dt><dd><?= $this->onOff(isset($settings[$key]) ? $settings[$key] : null, in_array($key, ['PRESENTATION_MODE', 'SHARE_AUDIO', 'SHARE_VIDEO'], true)) ?></dd>
     <?php endforeach; ?>
   </dl>
   <div class="mh-form-actions mh-mt">
     <a class="mh-btn" href="<?= $this->e($this->url('join', ['meeting_id' => $meetingId, 'pcode' => $this->pick($meeting, ['pcode'], '')])) ?>">Join</a>
-    <a class="mh-btn mh-btn-secondary" href="<?= $this->e($this->url('schedule', ['meeting_id' => $meetingId])) ?>">Edit</a>
-    <form method="post" action="<?= $this->e($self) ?>" data-mh-confirm="Cancel this meeting? Attendees are notified.">
-      <?= $this->csrf() ?><input type="hidden" name="action" value="cancel">
-      <button type="submit" class="mh-btn mh-btn-ghost">Cancel meeting</button>
-    </form>
-    <form method="post" action="<?= $this->e($self) ?>" data-mh-confirm="Delete <?= $this->e($meetingId) ?> and all its occurrences? This cannot be undone.">
-      <?= $this->csrf() ?><input type="hidden" name="action" value="delete">
-      <button type="submit" class="mh-btn mh-btn-danger">Delete</button>
-    </form>
+    <?php if ($isOrganizer): ?>
+      <a class="mh-btn mh-btn-secondary" href="<?= $this->e($this->url('schedule', ['meeting_id' => $meetingId])) ?>">Edit</a>
+      <form method="post" action="<?= $this->e($self) ?>" data-mh-confirm="Archive <?= $this->e($meetingId) ?>? It moves to the Archived tab.">
+        <?= $this->csrf() ?><input type="hidden" name="action" value="archive"><input type="hidden" name="id" value="<?= $this->e($this->pick($meeting, ['id'], '0')) ?>">
+        <button type="submit" class="mh-btn mh-btn-ghost">Archive</button>
+      </form>
+      <form method="post" action="<?= $this->e($self) ?>" data-mh-confirm="Delete <?= $this->e($meetingId) ?> and all its occurrences? This cannot be undone.">
+        <?= $this->csrf() ?><input type="hidden" name="action" value="delete">
+        <button type="submit" class="mh-btn mh-btn-danger">Delete</button>
+      </form>
+    <?php else: ?>
+      <form method="post" action="<?= $this->e($self) ?>" data-mh-confirm="Decline this meeting? The organizer is told you won't attend.">
+        <?= $this->csrf() ?><input type="hidden" name="action" value="decline">
+        <button type="submit" class="mh-btn mh-btn-ghost">Decline</button>
+      </form>
+    <?php endif; ?>
   </div>
 </section>
 
@@ -65,7 +72,7 @@ $self = $this->url('meeting', ['meeting_id' => $meetingId]);
   <?php endif; ?>
 </section>
 
-<?php if ($recurring || $occurrences !== []): ?>
+<?php if ($isOrganizer && ($recurring || $occurrences !== [])): ?>
 <section class="mh-card">
   <div class="mh-card-header"><h2>Occurrences</h2><span class="mh-muted">Change or remove one date without touching the rest.</span></div>
   <?php if ($occurrences === []): ?>

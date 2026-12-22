@@ -1,7 +1,7 @@
 <?php
 /**
  * @var array<string, array{0: string, 1: string}> $tabs @var string $tab @var int $page @var int $totalPages
- * @var \MeetHour\Example\Result $result @var array<int, array<string, mixed>> $rows
+ * @var \MeetHour\Example\Result $result @var array<int, array<string, mixed>> $rows @var int $userId
  */
 $empty = [
     'upcoming' => ['No upcoming meetings', 'Meetings you schedule appear here.'],
@@ -34,28 +34,31 @@ $empty = [
           <tr>
             <td><strong><?= $this->e($this->pick($m, ['topic', 'meeting_name'], 'Untitled meeting')) ?></strong><br><span class="mh-muted mh-mono"><?= $this->e($id) ?></span></td>
             <td><?= $this->e($this->pick($m, ['meeting_at', 'start_time', 'meeting_date'])) ?><br><span class="mh-muted"><?= $this->e($this->pick($m, ['timezone'], '')) ?></span></td>
-            <td><?= $duration !== '' ? $this->e($duration) . ' h' : '—' ?></td>
+            <td><?= $this->e($this->duration($duration)) ?></td>
             <td><?= $recurring ? '<span class="mh-badge">' . $this->e(ucfirst($this->pick($m, ['recurring_type', 'recurrence_type'], 'Recurring'))) . '</span>' : '<span class="mh-badge mh-badge-muted">Once</span>' ?></td>
             <td class="mh-actions">
               <a class="mh-btn mh-btn-sm" href="<?= $this->e($this->url('join', ['meeting_id' => $id, 'pcode' => $this->pick($m, ['pcode'], '')])) ?>">Join</a>
               <a class="mh-btn mh-btn-sm mh-btn-secondary" href="<?= $this->e($this->url('meeting', ['meeting_id' => $id])) ?>">View</a>
-              <?php if ($tab === 'upcoming'): ?>
-                <a class="mh-btn mh-btn-sm mh-btn-secondary" href="<?= $this->e($this->url('schedule', ['meeting_id' => $id])) ?>">Edit</a>
-                <form method="post" action="<?= $this->e($this->url('meetings', ['tab' => $tab])) ?>" data-mh-confirm="Cancel this meeting? Attendees are notified." style="display:inline">
-                  <?= $this->csrf() ?><input type="hidden" name="action" value="cancel"><input type="hidden" name="meeting_id" value="<?= $this->e($id) ?>">
-                  <button type="submit" class="mh-btn mh-btn-sm mh-btn-ghost">Cancel</button>
+              <?php if (\MeetHour\Example\App::isOrganizer($m, $userId)): ?>
+                <?php if ($tab === 'upcoming'): ?>
+                  <a class="mh-btn mh-btn-sm mh-btn-secondary" href="<?= $this->e($this->url('schedule', ['meeting_id' => $id])) ?>">Edit</a>
+                <?php endif; ?>
+                <?php if ($tab !== 'archived'): ?>
+                  <form method="post" action="<?= $this->e($this->url('meetings', ['tab' => $tab])) ?>" data-mh-confirm="Archive <?= $this->e($id) ?>? It moves to the Archived tab." style="display:inline">
+                    <?= $this->csrf() ?><input type="hidden" name="action" value="archive"><input type="hidden" name="meeting_id" value="<?= $this->e($id) ?>"><input type="hidden" name="id" value="<?= $this->e($this->pick($m, ['id'], '0')) ?>">
+                    <button type="submit" class="mh-btn mh-btn-sm mh-btn-ghost">Archive</button>
+                  </form>
+                <?php endif; ?>
+                <form method="post" action="<?= $this->e($this->url('meetings', ['tab' => $tab])) ?>" data-mh-confirm="Delete <?= $this->e($id) ?> and all its occurrences? This cannot be undone." style="display:inline">
+                  <?= $this->csrf() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="meeting_id" value="<?= $this->e($id) ?>">
+                  <button type="submit" class="mh-btn mh-btn-sm mh-btn-ghost">Delete</button>
+                </form>
+              <?php elseif ($tab === 'upcoming'): ?>
+                <form method="post" action="<?= $this->e($this->url('meetings', ['tab' => $tab])) ?>" data-mh-confirm="Decline this meeting? The organizer is told you won't attend." style="display:inline">
+                  <?= $this->csrf() ?><input type="hidden" name="action" value="decline"><input type="hidden" name="meeting_id" value="<?= $this->e($id) ?>">
+                  <button type="submit" class="mh-btn mh-btn-sm mh-btn-ghost">Decline</button>
                 </form>
               <?php endif; ?>
-              <?php if ($tab === 'completed' || $tab === 'missed'): ?>
-                <form method="post" action="<?= $this->e($this->url('meetings', ['tab' => $tab])) ?>" style="display:inline">
-                  <?= $this->csrf() ?><input type="hidden" name="action" value="archive"><input type="hidden" name="meeting_id" value="<?= $this->e($id) ?>"><input type="hidden" name="id" value="<?= $this->e($this->pick($m, ['id'], '0')) ?>">
-                  <button type="submit" class="mh-btn mh-btn-sm mh-btn-ghost">Archive</button>
-                </form>
-              <?php endif; ?>
-              <form method="post" action="<?= $this->e($this->url('meetings', ['tab' => $tab])) ?>" data-mh-confirm="Delete <?= $this->e($id) ?> and all its occurrences? This cannot be undone." style="display:inline">
-                <?= $this->csrf() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="meeting_id" value="<?= $this->e($id) ?>">
-                <button type="submit" class="mh-btn mh-btn-sm mh-btn-ghost">Delete</button>
-              </form>
             </td>
           </tr>
         <?php endforeach; ?>

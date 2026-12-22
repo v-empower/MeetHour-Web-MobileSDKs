@@ -62,7 +62,7 @@ session on the server. Values saved on the Settings page override `.env` for tha
 |---|---|---|
 | Home | `/` | `account.getUserDetails`, `account.getDashboard` |
 | Settings | `/settings` | `auth.login`, `auth.refreshToken` |
-| Meetings | `/meetings`, `/meeting?meeting_id=` | `meetings.upcomingMeetings`, `completedMeetings`, `missedMeetings`, `archivedMeetings`, `viewMeeting`, `cancelMeeting`, `deleteMeeting`, `archiveMeeting`, `updateOccurrence`, `deleteOccurrence` |
+| Meetings | `/meetings`, `/meeting?meeting_id=` | `meetings.upcomingMeetings`, `completedMeetings`, `missedMeetings`, `archivedMeetings`, `viewMeeting`, `archiveMeeting`, `deleteMeeting`, `updateOccurrence`, `deleteOccurrence` (organizers); `cancelMeeting` = Decline (invitees only: the API answers 403 to the organizer) |
 | Schedule | `/schedule`, `/schedule?meeting_id=` | `utility.getTimezones`, `contacts.listContacts`, `meetings.scheduleMeeting`, `meetings.editMeeting` |
 | Join | `/join?meeting_id=` | `meetings.viewMeeting`, `meetings.generateJwt`, conference via the JavaScript SDK |
 | Contacts | `/contacts` | `contacts.listContacts`, `searchContacts`, `addContact`, `editContact`, `deleteContact`, `listGroups`, `addGroup`, `editGroup`, `deleteGroup`, `listGroupContacts`, `addContactsToGroup`, `removeContactsFromGroup`, `importGroupContacts` |

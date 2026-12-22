@@ -91,6 +91,27 @@ final class Api
         return (string) $this->store->get('account_email', '');
     }
 
+    /**
+     * The signed-in user's ID (account.getUserDetailsFromToken), to tell the meetings they organize (archive,
+     * delete) from the ones they were invited to (decline). 0 when it can't be read.
+     */
+    public function userId(): int
+    {
+        if (!$this->isConnected()) {
+            return 0;
+        }
+        $id = (int) $this->store->get('user_id', 0);
+        if ($id === 0) {
+            $me = $this->call('account.getUserDetailsFromToken');
+            $id = (int) $me->get('success.id', $me->get('data.id', $me->get('user.id', 0)));
+            if ($id > 0) {
+                $this->store->set('user_id', $id);
+            }
+        }
+
+        return $id;
+    }
+
     public function config(): Config
     {
         return $this->config;
@@ -121,6 +142,7 @@ final class Api
             $this->store->set('refresh_token', (string) $result->get('refresh_token', ''));
             $this->store->set('expires_at', time() + (int) $result->get('expires_in', 0));
             $this->store->set('account_email', $c['username']);
+            $this->store->forget('user_id');
         }
 
         return $result;
@@ -156,7 +178,7 @@ final class Api
 
     public function disconnect(): void
     {
-        foreach (['access_token', 'refresh_token', 'expires_at', 'account_email', 'settings'] as $key) {
+        foreach (['access_token', 'refresh_token', 'expires_at', 'account_email', 'user_id', 'settings'] as $key) {
             $this->store->forget($key);
         }
         $this->store->set('auto_connect_tried', true);

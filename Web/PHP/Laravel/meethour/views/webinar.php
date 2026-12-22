@@ -25,6 +25,9 @@ $self = $this->url('webinar', ['room' => $room]);
   </div>
 </section>
 
+<?php endif; ?>
+
+<?php if (array_filter($links)): ?>
 <section class="mh-card">
   <div class="mh-card-header"><h2>Role links</h2><span class="mh-muted">One join link per role, from webinarToken. Treat them like passwords.</span></div>
   <div class="mh-table-wrap"><table class="mh-table">
