@@ -167,6 +167,7 @@ fieldset.mh-fieldset legend { padding: 0 .4rem; font-weight: 600; font-size: .85
 .mh-alert-success { background: var(--mh-success-soft); border-color: transparent; }
 .mh-alert-warning { background: var(--mh-warning-soft); border-color: transparent; }
 .mh-alert-danger { background: var(--mh-danger-soft); border-color: transparent; }
+.mh-alert-info { background: var(--mh-primary-soft); border-color: transparent; }
 .mh-alert strong { display: block; margin-bottom: .15rem; }
 
 /* ---------- Empty, loading, code, modal, toast ---------- */
