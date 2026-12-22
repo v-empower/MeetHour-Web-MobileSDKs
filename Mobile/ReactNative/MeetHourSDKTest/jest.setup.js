@@ -1,4 +1,3 @@
-/* eslint-env jest */
 /* Mocks for native modules the screens import. The Meet Hour API and token backend are faked in each test. */
 jest.mock('@react-native-async-storage/async-storage', () => {
   const store = new Map();
