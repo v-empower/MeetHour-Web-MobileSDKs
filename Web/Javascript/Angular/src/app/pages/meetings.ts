@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { MeetHourMeeting } from 'angular-meethour';
 
 import { PageBase, SHARED, settled } from '../ui';
-import { arr, bool, browserTz, contactName, first, listFrom, meetingRow, num, objFrom, parseMaybeJson, text, timezones, to12h, toDmy, yesNo } from '../util';
+import { TOOL_KEYS, arr, bool, browserTz, contactName, first, listFrom, meetingRow, minutesOf, num, objFrom, recurrenceValues, setting, text, timezones, to12h, toDmy, yesNo } from '../util';
 
 const LISTS: Record<string, 'upcomingMeetings' | 'completedMeetings' | 'missedMeetings' | 'archivedMeetings'> = {
   upcoming: 'upcomingMeetings', completed: 'completedMeetings', missed: 'missedMeetings', archived: 'archivedMeetings'
@@ -15,7 +15,7 @@ const enc = encodeURIComponent;
   imports: [SHARED],
   template: `
     <mh-page title="Meetings" subtitle="Upcoming, past, missed and archived meetings." [headerLink]="['#/schedule', 'Schedule a meeting']" [error]="error()" [notice]="notice()"
-      [methods]="['meetings.upcomingMeetings', 'meetings.completedMeetings', 'meetings.missedMeetings', 'meetings.archivedMeetings', 'meetings.cancelMeeting', 'meetings.deleteMeeting', 'meetings.archiveMeeting']">
+      [methods]="['meetings.upcomingMeetings', 'meetings.completedMeetings', 'meetings.missedMeetings', 'meetings.archivedMeetings', 'meetings.archiveMeeting', 'meetings.deleteMeeting', 'meetings.cancelMeeting (Decline, invitees only)']">
       <section class="mh-card">
         <div class="mh-tabs" role="tablist">
           @for (t of tabs; track t[0]) { <a role="tab" [href]="'#/meetings?tab=' + t[0]" [attr.aria-selected]="tab === t[0]">{{ t[1] }}</a> }
@@ -31,16 +31,17 @@ const enc = encodeURIComponent;
                   <td><strong>{{ m.topic }}</strong><br><span class="mh-muted mh-mono">{{ m.meetingId }}</span></td>
                   <td>{{ m.starts }}@if (m.timezone) {<br><span class="mh-muted">{{ m.timezone }}</span>}</td>
                   <td>{{ m.duration }}</td>
-                  <td>@if (m.recurring) {<span class="mh-badge">{{ m.recurring }}</span>} @else {<span class="mh-badge mh-badge-muted">One-time</span>}</td>
+                  <td>@if (!m.organizer) {<span class="mh-badge mh-badge-muted">Invited</span> }@if (m.recurring) {<span class="mh-badge">{{ m.recurring }}</span>} @else {<span class="mh-badge mh-badge-muted">One-time</span>}</td>
                   <td class="mh-actions">
                     <a class="mh-btn mh-btn-sm mh-btn-secondary" [href]="'#/meeting?meeting_id=' + enc(m.meetingId)">View</a>
-                    @if (tab === 'upcoming') {
-                      <a class="mh-btn mh-btn-sm" [href]="'#/join?meeting_id=' + enc(m.meetingId)">Join</a>
-                      <a class="mh-btn mh-btn-sm mh-btn-secondary" [href]="'#/schedule?meeting_id=' + enc(m.meetingId)">Edit</a>
-                      <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" (click)="cancel(m)">Cancel</button>
+                    @if (tab === 'upcoming') { <a class="mh-btn mh-btn-sm" [href]="'#/join?meeting_id=' + enc(m.meetingId)">Join</a> }
+                    @if (m.organizer) {
+                      @if (tab === 'upcoming') { <a class="mh-btn mh-btn-sm mh-btn-secondary" [href]="'#/schedule?meeting_id=' + enc(m.meetingId)">Edit</a> }
+                      @if (tab !== 'archived') { <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" (click)="archive(m)">Archive</button> }
+                      <button type="button" class="mh-btn mh-btn-sm mh-btn-danger" (click)="remove(m)">Delete</button>
+                    } @else if (tab === 'upcoming') {
+                      <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" (click)="decline(m)">Decline</button>
                     }
-                    @if (tab !== 'archived') { <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" (click)="archive(m)">Archive</button> }
-                    <button type="button" class="mh-btn mh-btn-sm mh-btn-danger" (click)="remove(m)">Delete</button>
                   </td>
                 </tr>
               }
@@ -61,30 +62,24 @@ export class MeetingsPage extends PageBase<{ rows: Row[]; total: number }> {
     const r: any = await this.backend.call(this.api.meetings[LISTS[this.tab]]({ limit: 10, page: this.page }));
     return { rows: listFrom(r, ['meetings', 'archived_meetings']).map(meetingRow), total: Math.max(1, num(first(r, ['total_pages'], first(r.data || {}, ['total_pages'], 1)), 1)) };
   }
-  cancel(m: Row) { this.run(() => this.backend.call(this.api.meetings.cancelMeeting({ meeting_id: m.meetingId })), 'Meeting cancelled.', { confirm: `Cancel "${m.topic}"? Attendees are notified.` }); }
-  archive(m: Row) { this.run(() => this.backend.call(this.api.meetings.archiveMeeting({ id: num(m.id) || m.id, meeting_id: m.meetingId })), 'Meeting archived.', { confirm: `Archive "${m.topic}"?` }); }
-  remove(m: Row) { this.run(() => this.backend.call(this.api.meetings.deleteMeeting({ meeting_id: m.meetingId })), 'Meeting deleted.', { confirm: `Delete "${m.topic}" (${m.meetingId}) and all its occurrences? This cannot be undone.` }); }
+  // cancelMeeting is the invitee's decline: the API answers 403 to the organizer.
+  decline(m: Row) { this.run(() => this.backend.call(this.api.meetings.cancelMeeting({ meeting_id: m.meetingId })), 'Meeting declined.', { confirm: `Decline "${m.topic}"? The organizer is told you won't attend.` }); }
+  archive(m: Row) { this.run(() => this.backend.call(this.api.meetings.archiveMeeting({ id: num(m.id) || m.id, meeting_id: m.meetingId })), 'Meeting archived.', { confirm: `Archive "${m.topic}"? It moves to the Archived tab.` }); }
+  remove(m: Row) { this.run(() => this.backend.call(this.api.meetings.deleteMeeting({ meeting_id: m.meetingId })), 'Meeting deleted.', { confirm: `Delete "${m.topic}" (${m.meetingId}) and all its occurrences? This can't be undone.` }); }
 }
 
-function tools(m: any): [string, string][] {
-  const st = parseMaybeJson(m.settings || m.meeting_settings);
-  const options = arr(st.options || m.options).map(String);
-  const opt = (k: string) => (options.length ? options.includes(k) : st[k]);
-  const flag = (k: string) => (st[k] !== undefined ? st[k] : m[k]);
-  return [['Whiteboard', opt('WHITE_BOARD')], ['LivePad', opt('LIVEPAD')], ['Presentation mode', flag('presentation_mode')], ['Share audio', flag('share_audio')],
-    ['Share video', flag('share_video')], ['Guest join', opt('ALLOW_GUEST')], ['Lobby', opt('ENABLE_LOBBY')], ['Join anytime', opt('JOIN_ANYTIME')]].map(([k, v]) => [k, yesNo(v)] as [string, string]);
-}
+const tools = (m: any): [string, string][] => TOOL_KEYS.map(([label, key]) => [label, yesNo(setting(m, key))]);
 
 @Component({
   selector: 'app-meeting',
   imports: [SHARED],
   template: `
     <mh-page title="Meeting details" subtitle="What the meeting is, who is invited, and its occurrences." [error]="error()" [notice]="notice()"
-      [methods]="['meetings.viewMeeting', 'meetings.cancelMeeting', 'meetings.deleteMeeting', 'meetings.updateOccurrence', 'meetings.deleteOccurrence']">
+      [methods]="['meetings.viewMeeting', 'meetings.archiveMeeting', 'meetings.deleteMeeting', 'meetings.cancelMeeting (Decline, invitees only)', 'meetings.updateOccurrence', 'meetings.deleteOccurrence']">
       @if (data(); as d) {
         <section class="mh-card">
           <div class="mh-card-header"><h2>{{ d.row.topic }}</h2>
-            <span class="mh-btn-group"><a class="mh-btn mh-btn-sm" [href]="'#/join?meeting_id=' + enc(id)">Join</a><a class="mh-btn mh-btn-sm mh-btn-secondary" [href]="'#/schedule?meeting_id=' + enc(id)">Edit</a></span>
+            <span class="mh-btn-group"><a class="mh-btn mh-btn-sm" [href]="'#/join?meeting_id=' + enc(id)">Join</a>@if (d.row.organizer) {<a class="mh-btn mh-btn-sm mh-btn-secondary" [href]="'#/schedule?meeting_id=' + enc(id)">Edit</a>}</span>
           </div>
           <dl class="mh-kv">
             <dt>Topic</dt><dd>{{ d.row.topic }}</dd>
@@ -95,8 +90,12 @@ function tools(m: any): [string, string][] {
             @for (t of d.tools; track t[0]) { <dt>{{ t[0] }}</dt><dd>{{ t[1] }}</dd> }
           </dl>
           <div class="mh-form-actions mh-mt">
-            <button type="button" class="mh-btn mh-btn-secondary" (click)="cancel()">Cancel meeting</button>
-            <button type="button" class="mh-btn mh-btn-danger" (click)="remove()">Delete meeting</button>
+            @if (d.row.organizer) {
+              <button type="button" class="mh-btn mh-btn-secondary" (click)="archive()">Archive meeting</button>
+              <button type="button" class="mh-btn mh-btn-danger" (click)="remove()">Delete meeting</button>
+            } @else {
+              <button type="button" class="mh-btn mh-btn-secondary" (click)="decline()">Decline</button>
+            }
           </div>
         </section>
         <section class="mh-card">
@@ -106,7 +105,7 @@ function tools(m: any): [string, string][] {
               <tbody>@for (a of d.attendees; track $index) {<tr><td>{{ a.name }}</td><td>{{ a.email }}</td><td>{{ a.role }}</td></tr>}</tbody></table></div>
           }
         </section>
-        @if (d.row.recurring || d.occurrences.length > 1) {
+        @if (d.row.organizer && (d.row.recurring || d.occurrences.length > 1)) {
           <section class="mh-card">
             <div class="mh-card-header"><h2>Occurrences</h2><span class="mh-muted">Change or remove one date of the series.</span></div>
             @if (!d.occurrences.length) { <p class="mh-muted">No occurrences left.</p> }
@@ -141,15 +140,18 @@ export class MeetingPage extends PageBase<any> {
     const r: any = await this.backend.call(this.api.meetings.viewMeeting({ meeting_id: this.id }));
     const m = objFrom(r, ['meeting']);
     return {
-      row: meetingRow(m), passcode: text(m.passcode || m.pcode), timezone: text(m.timezone, 'UTC'), agenda: text(m.agenda || m.meeting_agenda), tools: tools(m),
+      row: meetingRow(m), passcode: text(m.passcode), timezone: text(m.timezone, 'UTC'), agenda: text(m.agenda || m.meeting_agenda), tools: tools(m),
       link: text(m.joinURL || m.join_url || m.meeting_link, ''),
       occurrences: listFrom(r, ['occurrences']).map(o => ({ id: first(o, ['occurrence_id', 'id'], ''), at: text(first(o, ['meeting_at', 'start_time'], null)) })),
       attendees: listFrom(r, ['meeting_attendees']).map(a => ({ name: contactName(a), email: text(a.email), role: bool(a.is_host) ? 'Moderator' : 'Participant' }))
     };
   }
-  cancel() { this.run(() => this.backend.call(this.api.meetings.cancelMeeting({ meeting_id: this.id })), 'Meeting cancelled.', { confirm: 'Cancel this meeting? Attendees are notified.' }); }
+  decline() { this.run(() => this.backend.call(this.api.meetings.cancelMeeting({ meeting_id: this.id })), 'Meeting declined.', { confirm: "Decline this meeting? The organizer is told you won't attend." }); }
+  async archive() {
+    if (await this.run(() => this.backend.call(this.api.meetings.archiveMeeting({ id: num(this.data()?.row.id) || this.data()?.row.id, meeting_id: this.id })), 'Meeting archived.', { confirm: 'Archive this meeting? It moves to the Archived tab.', reload: false })) this.go('#/meetings?tab=archived');
+  }
   async remove() {
-    if (await this.run(() => this.backend.call(this.api.meetings.deleteMeeting({ meeting_id: this.id })), 'Meeting deleted.', { confirm: `Delete ${this.id} and all its occurrences? This cannot be undone.`, reload: false })) this.go('#/meetings');
+    if (await this.run(() => this.backend.call(this.api.meetings.deleteMeeting({ meeting_id: this.id })), 'Meeting deleted.', { confirm: `Delete ${this.id} and all its occurrences? This can't be undone.`, reload: false })) this.go('#/meetings');
   }
   updateOccurrence(e: Event, oid: any) {
     const v = this.values(e);
@@ -167,11 +169,13 @@ function defaults(m?: any) {
   const d = { meeting_name: '', passcode: String(Math.floor(100000 + Math.random() * 900000)), agenda: '', date: `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`,
     time: `${pad(t.getHours())}:00`, duration: '60', timezone: browserTz(), options: ['ALLOW_GUEST', 'JOIN_ANYTIME', 'WHITE_BOARD', 'LIVEPAD'] as string[],
     presentation_mode: true, share_audio: true, share_video: true };
-  if (!m) return d;
-  const st = parseMaybeJson(m.settings || m.meeting_settings);
-  return { ...d, meeting_name: text(m.topic || m.meeting_name, ''), passcode: text(m.passcode || m.pcode, ''), agenda: text(m.agenda, ''), timezone: text(m.timezone, d.timezone),
-    options: arr(st.options || m.options).map(String), presentation_mode: st.presentation_mode === undefined || bool(st.presentation_mode),
-    share_audio: st.share_audio === undefined || bool(st.share_audio), share_video: st.share_video === undefined || bool(st.share_video) };
+  if (!m) return { ...d, ...recurrenceValues({}) };
+  const on = (k: string) => { const v = setting(m, k); return v === undefined || bool(v); };
+  const [date = d.date, time = d.time] = String(m.start_time || '').split(' ');
+  return { ...d, meeting_name: text(m.topic || m.meeting_name, ''), passcode: text(m.passcode, ''), agenda: text(m.agenda, ''), timezone: text(m.timezone, d.timezone),
+    date, time: time.slice(0, 5), duration: String(minutesOf(m) || 60),
+    options: ['ALLOW_GUEST', 'ENABLE_LOBBY', 'JOIN_ANYTIME', 'WHITE_BOARD', 'LIVEPAD'].filter(k => bool(setting(m, k))),
+    presentation_mode: on('PRESENTATION_MODE'), share_audio: on('SHARE_AUDIO'), share_video: on('SHARE_VIDEO'), ...recurrenceValues(m) };
 }
 
 function scheduleBody(f: Record<string, any>) {
@@ -241,15 +245,15 @@ function scheduleBody(f: Record<string, any>) {
             <fieldset class="mh-fieldset"><legend>Repeat</legend>
               <div class="mh-form-row">
                 <div class="mh-field"><label for="f-rep">Repeats</label><select class="mh-select" id="f-rep" name="recurring_type" (change)="rec.set($any($event.target).value)">
-                  <option value="none">Does not repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></div>
+                  @for (r of repeats; track r[0]) { <option [value]="r[0]" [selected]="r[0] === rec()">{{ r[1] }}</option> }</select></div>
                 @if (rec() !== 'none') {
-                  <div class="mh-field"><label for="f-int">Every</label><input class="mh-input" id="f-int" name="repeat_interval" type="number" min="1" max="15" value="1"></div>
-                  <div class="mh-field"><label for="f-endby">Ends</label><select class="mh-select" id="f-endby" name="end_by" (change)="endBy.set($any($event.target).value)"><option value="date">On a date</option><option value="count">After a number of times</option></select></div>
-                  @if (endBy() === 'date') { <div class="mh-field"><label for="f-end">End date</label><input class="mh-input" id="f-end" name="end_date" type="date"></div> }
-                  @else { <div class="mh-field"><label for="f-times">Times</label><input class="mh-input" id="f-times" name="end_times" type="number" min="1" max="60" value="5"></div> }
+                  <div class="mh-field"><label for="f-int">Every</label><input class="mh-input" id="f-int" name="repeat_interval" type="number" min="1" max="15" [value]="d.values.repeat_interval"></div>
+                  <div class="mh-field"><label for="f-endby">Ends</label><select class="mh-select" id="f-endby" name="end_by" (change)="endBy.set($any($event.target).value)"><option value="date" [selected]="endBy() === 'date'">On a date</option><option value="count" [selected]="endBy() === 'count'">After a number of times</option></select></div>
+                  @if (endBy() === 'date') { <div class="mh-field"><label for="f-end">End date</label><input class="mh-input" id="f-end" name="end_date" type="date" [value]="d.values.end_date"></div> }
+                  @else { <div class="mh-field"><label for="f-times">Times</label><input class="mh-input" id="f-times" name="end_times" type="number" min="1" max="60" [value]="d.values.end_times"></div> }
                 }
               </div>
-              @if (rec() === 'weekly') { <div class="mh-checks mh-mt">@for (w of weekdays; track $index) {<label class="mh-check"><input type="checkbox" name="weekdays" [value]="$index + 1"> {{ w }}</label>}</div> }
+              @if (rec() === 'weekly') { <div class="mh-checks mh-mt">@for (w of weekdays; track $index) {<label class="mh-check"><input type="checkbox" name="weekdays" [value]="$index + 1" [checked]="d.values.weekdays.includes('' + ($index + 1))"> {{ w }}</label>}</div> }
               <p class="mh-hint mh-mt">Weekdays apply to weekly meetings. Monthly meetings repeat on the same day of the month.</p>
             </fieldset>
             <fieldset class="mh-fieldset"><legend>Options</legend>
@@ -283,6 +287,7 @@ export class SchedulePage extends PageBase<any> {
   endBy = signal('date');
   created = signal<null | { name: string; meetingId: string; passcode: string; joinUrl: string }>(null);
   weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  repeats = [['none', 'Does not repeat'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']];
   durations = [['15', '15 min'], ['30', '30 min'], ['45', '45 min'], ['60', '1 h'], ['90', '1 h 30 min'], ['120', '2 h'], ['180', '3 h']];
   meetingOptions = [['ALLOW_GUEST', 'Guest join'], ['ENABLE_LOBBY', 'Lobby'], ['JOIN_ANYTIME', 'Join anytime']];
   get editId() { return this.params['meeting_id'] || ''; }
@@ -292,6 +297,9 @@ export class SchedulePage extends PageBase<any> {
       this.editId ? settled(this.backend.call(this.api.meetings.viewMeeting({ meeting_id: this.editId }))) : Promise.resolve({ data: undefined, error: undefined })]);
     if (view.error) this.error.set(view.error);
     const values = defaults(view.data ? objFrom(view.data, ['meeting']) : undefined);
+    // Editing a series starts from its saved recurrence.
+    this.rec.set(values.recurring_type);
+    this.endBy.set(values.end_by);
     const zones = timezones(tz.data);
     return { tz: zones.includes(values.timezone) ? zones : [values.timezone, ...zones], values,
       contacts: listFrom(cs.data, ['contacts']).map(c => ({ id: c.id, label: contactName(c) + (c.email ? ` · ${c.email}` : '') })) };
@@ -374,7 +382,7 @@ export class JoinPage extends PageBase<{ apiKey: string; meeting: Row | null; at
     this.run(async () => {
       const as = (f['as'] || 'guest') as JoinAs;
       if (!this.data()?.apiKey) throw new Error('Set MEETHOUR_API_KEY in the Node.js example to load the conference script.');
-      const conf = { roomName: id, pcode: this.data()?.meeting?.passcode || '', name: f['name'] || '', as, jwt: '' };
+      const conf = { roomName: id, pcode: this.data()?.meeting?.pcode || '', name: f['name'] || '', as, jwt: '' };
       if (as !== 'guest') {
         if (!this.backend.token()) throw new Error('Joining with a token needs a connection. Join as a guest, or connect in Settings.');
         const body: Record<string, any> = { meeting_id: id };

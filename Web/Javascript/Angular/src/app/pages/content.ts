@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 
 import { PageBase, SHARED, settled } from '../ui';
-import { first, listFrom, num, objFrom, text } from '../util';
+import { first, listFrom, num, objFrom, planMessage, text } from '../util';
 
 const none = () => Promise.resolve({ data: undefined, error: undefined });
 
@@ -116,7 +116,7 @@ export class TranscriptionsPage extends PageBase<any> {
         : [{ who: '', at: '', text: text(first(t, ['transcript', 'text', 'content'], null), 'No transcript text.') }];
     }
     return {
-      quota: [['Used', text(first(q, ['used_minutes', 'used', 'consumed'], null), '0')], ['Quota', text(first(q, ['total_minutes', 'total', 'quota', 'limit'], null))], ['Remaining', text(first(q, ['remaining_minutes', 'remaining', 'balance'], null))]],
+      quota: [['Used', text(first(q, ['used_min', 'used_minutes', 'used'], null), '0')], ['Quota', text(first(q, ['max_transcription_min', 'total_minutes', 'total'], null))], ['Remaining', text(first(q, ['remaining_min', 'remaining_minutes', 'remaining'], null))]],
       rows: listFrom(list.data, ['transcriptions']).map(t => ({ id: first(t, ['transcription_id', 'id'], ''), meeting: text(first(t, ['topic', 'meeting_name', 'meeting_id'], null)), date: text(first(t, ['created_at', 'date'], null)), language: text(t.language) })),
       transcript
     };
@@ -129,6 +129,7 @@ export class TranscriptionsPage extends PageBase<any> {
   template: `
     <mh-page title="Analytics" subtitle="How your meetings are used." [error]="error()"
       [methods]="['analytics.usageAnalytics', 'analytics.listAnalytics', 'analytics.meetingAnalytics', 'analytics.meetingAnalyticsV13', 'analytics.meetingFeedback']">
+      @for (m of data()?.plans || []; track m) { <div class="mh-alert mh-alert-warning" role="status"><strong>Not in your plan</strong>{{ m }} <a href="https://meethour.io/pricing" target="_blank" rel="noopener">See plans</a></div> }
       <section class="mh-card">
         <form class="mh-row" (submit)="range($event)">
           <label for="a-from">From</label><input class="mh-input" id="a-from" name="from" type="date" [value]="from">
@@ -186,12 +187,14 @@ export class AnalyticsPage extends PageBase<any> {
       settled(this.backend.call(a.meetingFeedback({ from_date: this.from, to_date: this.to, limit: 20, page: 1 }))),
       mid ? settled(this.backend.call(a.meetingAnalytics({ meeting_id: mid }))) : none(), mid ? settled(this.backend.call(a.meetingAnalyticsV13({ meeting_id: mid }))) : none()
     ]);
-    const err = usage.error || list.error || feedback.error;
+    // Usage analytics and feedback need a higher plan: show the API's message as a notice, not an error.
+    const err = [usage.error, list.error, feedback.error].find(e => e && !planMessage(e));
     if (err) this.error.set(err);
     const u = objFrom(usage.data, ['usage', 'data']);
     return {
+      plans: [usage.error, feedback.error].filter(e => planMessage(e)).map(e => e!.message),
       stats: [['Meetings', num(first(u, ['total_meetings', 'meetings', 'meetings_count'], 0))], ['Minutes', num(first(u, ['total_minutes', 'minutes', 'meeting_minutes'], 0))], ['Participants', num(first(u, ['total_participants', 'participants', 'participants_count'], 0))]],
-      rows: listFrom(list.data, ['analytics', 'meetings']).map(x => ({ meetingId: text(x.meeting_id, ''), topic: text(first(x, ['topic', 'meeting_name'], null)), date: text(first(x, ['meeting_date', 'start_time', 'date'], null)),
+      rows: listFrom(list.data, ['meeting_analytics', 'analytics', 'meetings']).map(x => ({ meetingId: text(x.meeting_id, ''), topic: text(first(x, ['topic', 'meeting_name'], null)), date: text(first(x, ['meeting_date', 'start_time', 'date'], null)),
         participants: text(first(x, ['participants', 'participants_count', 'total_participants'], null)), minutes: text(first(x, ['duration', 'minutes'], null)) })),
       feedback: listFrom(feedback.data, ['feedback', 'ratings']).map(f => ({ meeting: text(first(f, ['topic', 'meeting_id'], null)), rating: text(f.rating), comment: text(first(f, ['comment', 'comments'], null)), who: text(first(f, ['name', 'participant', 'email'], null)) })),
       detail: mid ? { v12: v12.data || v12.error, v13: v13.data || v13.error } : null

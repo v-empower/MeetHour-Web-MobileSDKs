@@ -1,6 +1,6 @@
 import { client } from '../backend';
 import { Empty, Form, Loading, NotConnected, Page, Pager, Stats, settled, useAction, useLoad, useSession } from '../ui';
-import { first, listFrom, num, objFrom, text } from '../util';
+import { first, listFrom, num, objFrom, planMessage, text } from '../util';
 
 const RECORDING_LISTS = ['meethour_recordings', 'dropbox_recordings', 'onedrive_recordings', 'custom_recordings', 'recordings'];
 
@@ -87,7 +87,7 @@ export function Transcriptions({ params }: { params: Record<string, string> }) {
         : [{ who: '', at: '', text: text(first(t, ['transcript', 'text', 'content'], null), 'No transcript text.') }];
     }
     return { error: quota.error || list.error || one.error, rows: listFrom(list.data, ['transcriptions']), transcript,
-      quota: [['Used', text(first(q, ['used_minutes', 'used', 'consumed'], null), '0')], ['Quota', text(first(q, ['total_minutes', 'total', 'quota', 'limit'], null))], ['Remaining', text(first(q, ['remaining_minutes', 'remaining', 'balance'], null))]] as [string, string][] };
+      quota: [['Used', text(first(q, ['used_min', 'used_minutes', 'used'], null), '0')], ['Quota', text(first(q, ['max_transcription_min', 'total_minutes', 'total'], null))], ['Remaining', text(first(q, ['remaining_min', 'remaining_minutes', 'remaining'], null))]] as [string, string][] };
   }, [s.token, params.transcription_id]);
   return (
     <Page title="Transcriptions" subtitle="Meeting transcripts and your transcription quota." errors={[error, data?.error]}
@@ -130,16 +130,19 @@ export function Analytics({ params }: { params: Record<string, string> }) {
     ]);
     const u = objFrom(usage.data, ['usage', 'data']);
     return {
-      error: usage.error || list.error || feedback.error,
+      // Usage analytics and feedback need a higher plan: show the API's message as a notice, not an error.
+      plans: [usage.error, feedback.error].filter(e => planMessage(e)).map(e => e!.message),
+      error: [usage.error, list.error, feedback.error].find(e => e && !planMessage(e)),
       stats: [['Meetings', num(first(u, ['total_meetings', 'meetings', 'meetings_count'], 0))], ['Minutes', num(first(u, ['total_minutes', 'minutes', 'meeting_minutes'], 0))],
         ['Participants', num(first(u, ['total_participants', 'participants', 'participants_count'], 0))]] as [string, number][],
-      rows: listFrom(list.data, ['analytics', 'meetings']), feedback: listFrom(feedback.data, ['feedback', 'ratings']),
+      rows: listFrom(list.data, ['meeting_analytics', 'analytics', 'meetings']), feedback: listFrom(feedback.data, ['feedback', 'ratings']),
       detail: params.meeting_id ? { v12: v12.data || v12.error, v13: v13.data || v13.error } : null
     };
   }, [s.token, from, to, params.meeting_id]);
   return (
     <Page title="Analytics" subtitle="How your meetings are used." errors={[error, data?.error]}
       methods={['analytics.usageAnalytics', 'analytics.listAnalytics', 'analytics.meetingAnalytics', 'analytics.meetingAnalyticsV13', 'analytics.meetingFeedback']}>
+      {data?.plans.map(m => <div key={m} className="mh-alert mh-alert-warning" role="status"><strong>Not in your plan</strong>{m} <a href="https://meethour.io/pricing" target="_blank" rel="noopener">See plans</a></div>)}
       <section className="mh-card">
         <Form className="mh-row" onValues={v => { window.location.hash = `#/analytics?from=${v.from}&to=${v.to}`; }}>
           <label htmlFor="a-from">From</label><input className="mh-input" id="a-from" name="from" type="date" defaultValue={from} />

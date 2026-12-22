@@ -29,8 +29,8 @@ const METHODS = {
   home: ['account.getUserDetails', 'account.getDashboard'],
   settings: ['auth.login', 'auth.refreshToken'],
   meetings: ['meetings.upcomingMeetings', 'meetings.completedMeetings', 'meetings.missedMeetings', 'meetings.archivedMeetings',
-    'meetings.cancelMeeting', 'meetings.deleteMeeting', 'meetings.archiveMeeting'],
-  meeting: ['meetings.viewMeeting', 'meetings.cancelMeeting', 'meetings.deleteMeeting', 'meetings.updateOccurrence', 'meetings.deleteOccurrence'],
+    'meetings.archiveMeeting', 'meetings.deleteMeeting', 'meetings.cancelMeeting (Decline, invitees only)'],
+  meeting: ['meetings.viewMeeting', 'meetings.archiveMeeting', 'meetings.deleteMeeting', 'meetings.cancelMeeting (Decline, invitees only)', 'meetings.updateOccurrence', 'meetings.deleteOccurrence'],
   schedule: ['utility.getTimezones', 'contacts.listContacts', 'meetings.scheduleMeeting', 'meetings.editMeeting', 'meetings.viewMeeting'],
   join: ['meetings.viewMeeting', 'meetings.generateJwt'],
   contacts: ['contacts.listContacts', 'contacts.searchContacts', 'contacts.addContact', 'contacts.editContact', 'contacts.deleteContact',
@@ -113,8 +113,13 @@ function meetingRow(m) {
     starts: u.text(u.first(m, ['meeting_at', 'start_time', 'meeting_date'], null)),
     timezone: u.text(m.timezone, ''),
     duration: u.duration(m),
-    recurring: u.bool(m.is_recurring) ? u.text(m.recurrence_type || m.recurring_type, 'Recurring') : '',
-    pcode: u.first(m, ['pcode', 'passcode'], '')
+    recurring: u.recurrence(m),
+    passcode: u.first(m, ['passcode'], ''),
+    // pcode is the conference's passcode hash (also in joinURL), not the passcode people type.
+    pcode: u.first(m, ['pcode'], ''),
+    // is_editable is 1 when the signed-in user organizes the meeting. Organizers edit, archive and delete;
+    // invitees can only decline (cancelMeeting answers 403 to the organizer).
+    organizer: m.is_editable === undefined || m.is_editable === null ? true : u.bool(m.is_editable)
   };
 }
 
@@ -127,21 +132,23 @@ function parseMaybeJson(value) {
   }
 }
 
-function meetingTools(meeting) {
+// meeting.settings holds upper-case keys (WHITE_BOARD, PRESENTATION_MODE, ...): an object in viewMeeting,
+// a JSON string in the lists.
+function setting(meeting, key) {
   const settings = parseMaybeJson(meeting.settings || meeting.meeting_settings);
+  for (const k of [key, key.toLowerCase()]) {
+    if (settings[k] !== undefined && settings[k] !== null) return settings[k];
+    if (meeting[k] !== undefined && meeting[k] !== null) return meeting[k];
+  }
   const options = u.arr(settings.options || meeting.options).map(String);
-  const has = key => (options.length ? options.includes(key) : undefined);
-  const flag = key => (settings[key] !== undefined ? settings[key] : meeting[key]);
-  return [
-    ['Whiteboard', has('WHITE_BOARD') === undefined ? flag('WHITE_BOARD') : has('WHITE_BOARD')],
-    ['LivePad', has('LIVEPAD') === undefined ? flag('LIVEPAD') : has('LIVEPAD')],
-    ['Presentation mode', flag('presentation_mode')],
-    ['Share audio', flag('share_audio')],
-    ['Share video', flag('share_video')],
-    ['Guest join', has('ALLOW_GUEST')],
-    ['Lobby', has('ENABLE_LOBBY')],
-    ['Join anytime', has('JOIN_ANYTIME')]
-  ].map(([label, value]) => [label, u.yesNo(value)]);
+  return options.length ? options.includes(key) : undefined;
+}
+
+const TOOL_KEYS = [['Whiteboard', 'WHITE_BOARD'], ['LivePad', 'LIVEPAD'], ['Presentation mode', 'PRESENTATION_MODE'], ['Share audio', 'SHARE_AUDIO'],
+  ['Share video', 'SHARE_VIDEO'], ['Guest join', 'ALLOW_GUEST'], ['Lobby', 'ENABLE_LOBBY'], ['Join anytime', 'JOIN_ANYTIME']];
+
+function meetingTools(meeting) {
+  return TOOL_KEYS.map(([label, key]) => [label, u.yesNo(setting(meeting, key))]);
 }
 
 // ---------- Home ----------
@@ -202,12 +209,12 @@ async function meetingAction(ctx) {
   const b = ctx.body || {};
   const ret = b.return_to && b.return_to.startsWith('/') ? b.return_to : '/meetings';
   let r;
-  if (b.op === 'cancel') r = await attempt('cancelMeeting', { meeting_id: b.meeting_id });
+  if (b.op === 'decline') r = await attempt('cancelMeeting', { meeting_id: b.meeting_id });
   else if (b.op === 'delete') r = await attempt('deleteMeeting', { meeting_id: b.meeting_id });
   else if (b.op === 'archive') r = await attempt('archiveMeeting', { id: u.num(b.id, 0) || b.id, meeting_id: b.meeting_id });
   else return back(ret, 'Unknown action.', 'danger');
   if (r.error) return back(ret, r.error.message, 'danger');
-  const done = { cancel: 'Meeting cancelled.', delete: 'Meeting deleted.', archive: 'Meeting archived.' }[b.op];
+  const done = { decline: 'Meeting declined.', delete: 'Meeting deleted.', archive: 'Meeting archived.' }[b.op];
   return back(b.op === 'delete' ? '/meetings' : ret, done);
 }
 
@@ -223,13 +230,15 @@ async function meeting(ctx) {
       locals.meeting = m;
       const row = meetingRow(m);
       locals.kv = [
-        ['Topic', row.topic], ['Meeting ID', u.text(m.meeting_id || id)], ['Passcode', u.text(m.passcode || m.pcode)],
+        ['Topic', row.topic], ['Meeting ID', u.text(m.meeting_id || id)], ['Passcode', u.text(m.passcode)],
         ['Starts', row.starts], ['Time zone', u.text(m.timezone)], ['Duration', row.duration],
         ['Agenda', u.text(m.agenda || m.meeting_agenda)], ['Recurring', row.recurring || 'No'],
         ['Join link', u.text(m.joinURL || m.join_url || m.meeting_link, '')]
       ];
       locals.tools = meetingTools(m);
       locals.recurring = Boolean(row.recurring);
+      locals.organizer = row.organizer;
+      locals.meetingRowId = row.id;
       locals.timezone = u.text(m.timezone, 'UTC');
       locals.occurrences = u.listFrom(r.data, ['occurrences']).map(o => ({
         id: u.first(o, ['occurrence_id', 'id'], ''), at: u.text(u.first(o, ['meeting_at', 'start_time'], null))
@@ -319,17 +328,22 @@ function scheduleDefaults(meetingObj) {
   };
   if (!meetingObj) return defaults;
   const m = meetingObj;
-  const settingsObj = parseMaybeJson(m.settings || m.meeting_settings);
+  const on = key => { const v = setting(m, key); return v === undefined ? true : u.bool(v); };
+  const [date = defaults.date, time = defaults.time] = String(m.start_time || '').split(' ');
   return {
     ...defaults,
     meeting_name: u.text(m.topic || m.meeting_name, ''),
-    passcode: u.text(m.passcode || m.pcode, ''),
+    passcode: u.text(m.passcode, ''),
     agenda: u.text(m.agenda, ''),
+    date,
+    time: time.slice(0, 5),
+    duration: u.minutesOf(m) || 60,
     timezone: u.text(m.timezone, 'UTC'),
-    options: u.arr(settingsObj.options || m.options).map(String),
-    presentation_mode: settingsObj.presentation_mode !== undefined ? u.bool(settingsObj.presentation_mode) : true,
-    share_audio: settingsObj.share_audio !== undefined ? u.bool(settingsObj.share_audio) : true,
-    share_video: settingsObj.share_video !== undefined ? u.bool(settingsObj.share_video) : true
+    options: ['ALLOW_GUEST', 'ENABLE_LOBBY', 'JOIN_ANYTIME', 'WHITE_BOARD', 'LIVEPAD'].filter(k => u.bool(setting(m, k))),
+    presentation_mode: on('PRESENTATION_MODE'),
+    share_audio: on('SHARE_AUDIO'),
+    share_video: on('SHARE_VIDEO'),
+    ...u.recurrenceValues(m)
   };
 }
 
@@ -370,7 +384,7 @@ async function schedule(ctx) {
         edited: Boolean(editId),
         name: u.text(d.topic || d.meeting_name || body.meeting_name),
         meetingId: u.text(d.meeting_id || editId),
-        passcode: u.text(d.passcode || d.pcode || body.passcode),
+        passcode: u.text(d.passcode || body.passcode),
         joinUrl: u.text(d.joinURL || d.join_url || d.meeting_link, '')
       };
     }
@@ -391,7 +405,6 @@ async function join(ctx) {
     if (v.error) locals.error = v.error;
     else {
       locals.meeting = meetingRow(u.objFrom(v.data, ['meeting']));
-      locals.meeting.passcode = u.first(u.objFrom(v.data, ['meeting']), ['passcode', 'pcode'], '');
       locals.attendees = u.listFrom(v.data, ['meeting_attendees']).map(a => ({ id: u.first(a, ['contact_id', 'id'], ''), name: contactName(a) }));
     }
   }
@@ -400,7 +413,7 @@ async function join(ctx) {
       locals.error = { message: 'Add MEETHOUR_API_KEY (Settings > API key) to load the conference script.', errors: {} };
       return view('join', 'join', locals);
     }
-    const conference = { roomName: meetingId, pcode: (locals.meeting && locals.meeting.passcode) || b.pcode || '', jwt: '', name: b.name || '' };
+    const conference = { roomName: meetingId, pcode: (locals.meeting && locals.meeting.pcode) || b.pcode || '', jwt: '', name: b.name || '' };
     if (locals.as === 'moderator' || locals.as === 'participant') {
       if (!connected) {
         locals.error = { message: 'Joining with a token needs a connection. Join as a guest, or connect in Settings.', errors: {} };
@@ -432,7 +445,7 @@ async function contacts(ctx) {
     if (locals.search) {
       const r = await attempt('searchContacts', { search_string: locals.search });
       locals.error = r.error || null;
-      locals.contacts = u.listFrom(r.data, ['contacts', 'data']);
+      locals.contacts = u.listFrom(r.data, ['usercontacts', 'contacts', 'data']);
     } else {
       const r = await attempt('listContacts', { limit: 20, page: pageNo, exclude_hosts: 0 });
       locals.error = r.error || null;
@@ -473,7 +486,7 @@ async function contactsAction(ctx) {
     deleteGroup: ['deleteGroup', { group_id: groupId }, 'Group deleted.'],
     addToGroup: ['addContactsToGroup', { group_id: groupId, contact_id: ids }, `${ids.length} contact(s) added to the group.`],
     removeFromGroup: ['removeContactsFromGroup', { group_id: groupId, contact_id: ids }, `${ids.length} contact(s) removed from the group.`],
-    import: ['importGroupContacts', { group_id: groupId, csv: b.csv, contacts: parseCsv(b.csv) }, 'Contacts imported.']
+    import: ['importGroupContacts', { group_id: groupId, contacts: parseCsv(b.csv) }, 'Contacts imported.']
   };
   const c = calls[b.op];
   if (!c) return back(ret, 'Unknown action.', 'danger');
@@ -489,7 +502,7 @@ function parseCsv(csv) {
   if (!lines.length) return [];
   const head = lines[0].split(',').map(h => h.trim().toLowerCase());
   const hasHeader = head.includes('email');
-  const cols = hasHeader ? head : ['firstname', 'lastname', 'email', 'phone'];
+  const cols = (hasHeader ? head : ['first_name', 'last_name', 'email']).map(h => ({ firstname: 'first_name', lastname: 'last_name' })[h] || h);
   return (hasHeader ? lines.slice(1) : lines).map(line => {
     const cells = line.split(',').map(s => s.trim());
     const row = {};
@@ -609,9 +622,9 @@ async function transcriptions(ctx) {
     const qr = await attempt('getTranscriptionQuota', {});
     const qd = u.objFrom(qr.data, ['quota', 'data']);
     locals.quota = {
-      used: u.text(u.first(qd, ['used_minutes', 'used', 'consumed'], null), '0'),
-      total: u.text(u.first(qd, ['total_minutes', 'total', 'quota', 'limit'], null)),
-      remaining: u.text(u.first(qd, ['remaining_minutes', 'remaining', 'balance'], null))
+      used: u.text(u.first(qd, ['used_min', 'used_minutes', 'used'], null), '0'),
+      total: u.text(u.first(qd, ['max_transcription_min', 'total_minutes', 'total'], null)),
+      remaining: u.text(u.first(qd, ['remaining_min', 'remaining_minutes', 'remaining'], null))
     };
     const l = await attempt('listTranscriptions', { limit: 20, page: 1 });
     locals.error = qr.error || l.error || null;
@@ -642,7 +655,7 @@ async function analytics(ctx) {
   const from = q.from || new Date(today.getTime() - 30 * 86400000).toISOString().slice(0, 10);
   const to = q.to || today.toISOString().slice(0, 10);
   const connected = Boolean(await mh.ensureConnected());
-  const locals = { connected, from, to, stats: null, rows: [], feedback: [], detail: null, error: null };
+  const locals = { connected, from, to, stats: null, rows: [], feedback: [], detail: null, error: null, planNotes: [] };
   if (connected) {
     const us = await attempt('usageAnalytics', { from_date: from, to_date: to });
     const d = u.objFrom(us.data, ['usage', 'data']);
@@ -652,7 +665,7 @@ async function analytics(ctx) {
       participants: u.num(u.first(d, ['total_participants', 'participants', 'participants_count'], 0))
     };
     const la = await attempt('listAnalytics', { limit: 20, page: 1 });
-    locals.rows = u.listFrom(la.data, ['analytics', 'meetings']).map(x => ({
+    locals.rows = u.listFrom(la.data, ['meeting_analytics', 'analytics', 'meetings']).map(x => ({
       meetingId: u.text(x.meeting_id, ''), topic: u.text(u.first(x, ['topic', 'meeting_name'], null)),
       date: u.text(u.first(x, ['meeting_date', 'start_time', 'date'], null)), participants: u.text(u.first(x, ['participants', 'participants_count', 'total_participants'], null)),
       minutes: u.text(u.first(x, ['duration', 'minutes'], null))
@@ -662,7 +675,9 @@ async function analytics(ctx) {
       meeting: u.text(u.first(x, ['topic', 'meeting_id'], null)), rating: u.text(x.rating), comment: u.text(u.first(x, ['comment', 'comments'], null), ''),
       who: u.text(u.first(x, ['name', 'participant', 'email'], null), '')
     }));
-    locals.error = us.error || la.error || fb.error || null;
+    // Usage analytics and feedback need a higher plan: show the API's message as a notice, not an error.
+    locals.planNotes = [us.error, fb.error].filter(isPlanMessage).map(e => e.message);
+    locals.error = [us.error, la.error, fb.error].find(e => e && !isPlanMessage(e)) || null;
     if (q.meeting_id) {
       const ma = await attempt('meetingAnalytics', { meeting_id: q.meeting_id });
       const m13 = await attempt('meetingAnalyticsV13', { meeting_id: q.meeting_id });
@@ -686,7 +701,7 @@ async function webinars(ctx) {
     const l = await attempt('listWebinars', {});
     if (l.error && isPlanMessage(l.error)) locals.planMessage = l.error.message;
     else locals.error = l.error || null;
-    locals.rows = u.listFrom(l.data, ['webinars', 'meetings', 'items']).map(w => ({
+    locals.rows = u.listFrom(l.data, ['schedules', 'webinars', 'meetings', 'items']).map(w => ({
       room: u.text(u.first(w, ['room', 'meeting_id'], null), ''), title: u.text(u.first(w, ['title', 'topic'], null)),
       startAt: u.text(u.first(w, ['startAt', 'start_time', 'start_at'], null)), timezone: u.text(w.timezone, '')
     }));

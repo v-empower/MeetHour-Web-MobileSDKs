@@ -66,17 +66,64 @@ export function timezones(resp: any): string[] {
 export const contactName = (c: any) =>
   [first(c, ['firstname', 'first_name'], ''), first(c, ['lastname', 'last_name'], '')].join(' ').trim() || text(c?.email);
 
+// Minutes of a meeting: duration_hr/duration_min, or "H:M" in `duration` (what the list and view endpoints return).
+export function minutesOf(m: any): number {
+  const hm = /^(\d+):(\d+)$/.exec(String(first(m, ['duration'], '')));
+  if (hm) return Number(hm[1]) * 60 + Number(hm[2]);
+  return num(first(m, ['duration_hr'], 0)) * 60 + num(first(m, ['duration_min'], 0));
+}
+
+// Lists return recurrence_type as 1/2/3, view and schedule as "Daily"/"Weekly"/"Monthly".
+export function recurrence(m: any): string {
+  if (!bool(m.is_recurring)) return '';
+  const t = m.recurrence_type || m.recurring_type;
+  return ({ 1: 'Daily', 2: 'Weekly', 3: 'Monthly' } as Record<string, string>)[t] || text(t, 'Recurring');
+}
+
+// Recurrence of a saved meeting as form values, so editing a series keeps it a series.
+export function recurrenceValues(m: any) {
+  const type = recurrence(m).toLowerCase();
+  if (!['daily', 'weekly', 'monthly'].includes(type)) return { recurring_type: 'none', repeat_interval: 1, weekdays: [] as string[], end_by: 'date', end_date: '', end_times: 5 };
+  const endDate = String(m.end_date_time || '').slice(0, 10);
+  const byDate = String(m.end_by || '').toUpperCase() === 'END_DATETIME' || (!m.end_times && !!endDate);
+  return {
+    recurring_type: type, repeat_interval: num(m.repeat_interval, 1) || 1,
+    weekdays: String(m.weekly_days || '').split(',').map(s => s.trim()).filter(Boolean),
+    end_by: byDate ? 'date' : 'count', end_date: endDate, end_times: num(m.end_times, 0) || num(m.total_occurrences, 5) || 5
+  };
+}
+
+// meeting.settings holds upper-case keys (WHITE_BOARD, PRESENTATION_MODE, ...): an object in viewMeeting,
+// a JSON string in the lists.
+export function setting(m: any, key: string): any {
+  const st = parseMaybeJson(m.settings || m.meeting_settings);
+  for (const k of [key, key.toLowerCase()]) {
+    if (st[k] !== undefined && st[k] !== null) return st[k];
+    if (m[k] !== undefined && m[k] !== null) return m[k];
+  }
+  const options = arr(st.options || m.options).map(String);
+  return options.length ? options.includes(key) : undefined;
+}
+
+export const TOOL_KEYS: [string, string][] = [['Whiteboard', 'WHITE_BOARD'], ['LivePad', 'LIVEPAD'], ['Presentation mode', 'PRESENTATION_MODE'], ['Share audio', 'SHARE_AUDIO'],
+  ['Share video', 'SHARE_VIDEO'], ['Guest join', 'ALLOW_GUEST'], ['Lobby', 'ENABLE_LOBBY'], ['Join anytime', 'JOIN_ANYTIME']];
+
 export function meetingRow(m: any) {
-  const h = num(m.duration_hr), mi = num(m.duration_min);
+  const total = minutesOf(m);
   return {
     id: first(m, ['id'], ''),
     meetingId: String(first(m, ['meeting_id'], '')),
     topic: text(first(m, ['topic', 'meeting_name', 'title'], null), 'Untitled meeting'),
     starts: text(first(m, ['meeting_at', 'start_time', 'meeting_date'], null)),
     timezone: text(m.timezone, ''),
-    duration: h || mi ? `${h ? h + ' h ' : ''}${mi ? mi + ' min' : ''}`.trim() : text(m.duration),
-    recurring: bool(m.is_recurring) ? text(m.recurrence_type || m.recurring_type, 'Recurring') : '',
-    passcode: String(first(m, ['passcode', 'pcode'], ''))
+    duration: total ? `${Math.floor(total / 60) ? Math.floor(total / 60) + ' h ' : ''}${total % 60 ? (total % 60) + ' min' : ''}`.trim() : text(m.duration),
+    recurring: recurrence(m),
+    passcode: String(first(m, ['passcode'], '')),
+    // pcode is the conference's passcode hash (also in joinURL), not the passcode people type.
+    pcode: String(first(m, ['pcode'], '')),
+    // is_editable is 1 when the signed-in user organizes the meeting. Organizers edit, archive and delete;
+    // invitees can only decline (cancelMeeting answers 403 to the organizer).
+    organizer: m.is_editable === undefined || m.is_editable === null ? true : bool(m.is_editable)
   };
 }
 

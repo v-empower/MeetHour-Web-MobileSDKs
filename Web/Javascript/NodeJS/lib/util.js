@@ -46,11 +46,42 @@ function yesNo(value) {
   return value === true || value === 1 || value === '1' || value === 'on' ? 'On' : 'Off';
 }
 
+// Minutes of a meeting: duration_hr/duration_min, or "H:M" in `duration` (what the list and view endpoints return).
+function minutesOf(meeting) {
+  const hm = /^(\d+):(\d+)$/.exec(String(first(meeting, ['duration'], '')));
+  if (hm) return Number(hm[1]) * 60 + Number(hm[2]);
+  return num(first(meeting, ['duration_hr'], 0)) * 60 + num(first(meeting, ['duration_min'], 0));
+}
+
 function duration(meeting) {
-  const h = num(first(meeting, ['duration_hr'], 0));
-  const m = num(first(meeting, ['duration_min'], 0));
-  if (h || m) return `${h ? h + ' h ' : ''}${m ? m + ' min' : ''}`.trim();
-  return text(first(meeting, ['duration'], null));
+  const total = minutesOf(meeting);
+  if (!total) return text(first(meeting, ['duration'], null));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return `${h ? h + ' h ' : ''}${m ? m + ' min' : ''}`.trim();
+}
+
+// Lists return recurrence_type as 1/2/3, view and schedule as "Daily"/"Weekly"/"Monthly".
+function recurrence(meeting) {
+  if (!bool(meeting.is_recurring)) return '';
+  const t = meeting.recurrence_type || meeting.recurring_type;
+  return { 1: 'Daily', 2: 'Weekly', 3: 'Monthly' }[t] || text(t, 'Recurring');
+}
+
+// Recurrence of a saved meeting as form values, so editing a series keeps it a series.
+function recurrenceValues(meeting) {
+  const type = recurrence(meeting).toLowerCase();
+  if (!['daily', 'weekly', 'monthly'].includes(type)) return { recurring_type: 'none' };
+  const endDate = String(meeting.end_date_time || '').slice(0, 10);
+  const byDate = String(meeting.end_by || '').toUpperCase() === 'END_DATETIME' || (!meeting.end_times && endDate);
+  return {
+    recurring_type: type,
+    repeat_interval: num(meeting.repeat_interval, 1) || 1,
+    weekdays: String(meeting.weekly_days || '').split(',').map(s => s.trim()).filter(Boolean),
+    end_by: byDate ? 'date' : 'count',
+    end_date: endDate,
+    end_times: num(meeting.end_times, 0) || num(meeting.total_occurrences, 5) || 5
+  };
 }
 
 function bool(value) {
@@ -77,4 +108,4 @@ function arr(value) {
   return Array.isArray(value) ? value : [value];
 }
 
-module.exports = { listFrom, objFrom, text, num, first, yesNo, duration, bool, to12h, toDmy, arr };
+module.exports = { listFrom, objFrom, text, num, first, yesNo, duration, minutesOf, recurrence, recurrenceValues, bool, to12h, toDmy, arr };

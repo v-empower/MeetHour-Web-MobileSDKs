@@ -1,9 +1,9 @@
 import { MeetHourMeeting } from 'meet-hour-react-web-sdk';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { client, loadConfig } from '../backend';
 import { Copy, Empty, Form, Kv, Loading, NotConnected, Page, Pager, Tabs, fieldError, settled, useAction, useLoad, useSession } from '../ui';
-import { arr, bool, browserTz, contactName, first, listFrom, meetingRow, num, objFrom, parseMaybeJson, text, timezones, to12h, toDmy, yesNo } from '../util';
+import { TOOL_KEYS, arr, bool, browserTz, contactName, first, listFrom, meetingRow, minutesOf, num, objFrom, recurrenceValues, setting, text, timezones, to12h, toDmy, yesNo } from '../util';
 
 const LISTS: Record<string, 'upcomingMeetings' | 'completedMeetings' | 'missedMeetings' | 'archivedMeetings'> = {
   upcoming: 'upcomingMeetings', completed: 'completedMeetings', missed: 'missedMeetings', archived: 'archivedMeetings'
@@ -21,7 +21,7 @@ export function Meetings({ params }: { params: Record<string, string> }) {
   const act = useAction(reload);
   return (
     <Page title="Meetings" subtitle="Upcoming, past, missed and archived meetings." headerLink={['#/schedule', 'Schedule a meeting']}
-      methods={['meetings.upcomingMeetings', 'meetings.completedMeetings', 'meetings.missedMeetings', 'meetings.archivedMeetings', 'meetings.cancelMeeting', 'meetings.deleteMeeting', 'meetings.archiveMeeting']}
+      methods={['meetings.upcomingMeetings', 'meetings.completedMeetings', 'meetings.missedMeetings', 'meetings.archivedMeetings', 'meetings.archiveMeeting', 'meetings.deleteMeeting', 'meetings.cancelMeeting (Decline, invitees only)']}
       errors={[act.error, error]} notice={act.notice}>
       <section className="mh-card">
         <Tabs current={tab} items={[['upcoming', 'Upcoming', '#/meetings?tab=upcoming'], ['completed', 'Completed', '#/meetings?tab=completed'], ['missed', 'Missed', '#/meetings?tab=missed'], ['archived', 'Archived', '#/meetings?tab=archived']]} />
@@ -35,16 +35,17 @@ export function Meetings({ params }: { params: Record<string, string> }) {
                   <td><strong>{m.topic}</strong><br /><span className="mh-muted mh-mono">{m.meetingId}</span></td>
                   <td>{m.starts}{m.timezone && <><br /><span className="mh-muted">{m.timezone}</span></>}</td>
                   <td>{m.duration}</td>
-                  <td>{m.recurring ? <span className="mh-badge">{m.recurring}</span> : <span className="mh-badge mh-badge-muted">One-time</span>}</td>
+                  <td>{!m.organizer && <><span className="mh-badge mh-badge-muted">Invited</span>{' '}</>}{m.recurring ? <span className="mh-badge">{m.recurring}</span> : <span className="mh-badge mh-badge-muted">One-time</span>}</td>
                   <td className="mh-actions">
                     <a className="mh-btn mh-btn-sm mh-btn-secondary" href={`#/meeting?meeting_id=${id}`}>View</a>{' '}
-                    {tab === 'upcoming' && <>
-                      <a className="mh-btn mh-btn-sm" href={`#/join?meeting_id=${id}`}>Join</a>{' '}
-                      <a className="mh-btn mh-btn-sm mh-btn-secondary" href={`#/schedule?meeting_id=${id}`}>Edit</a>{' '}
-                      <Form style={{ display: 'inline' }} confirm={`Cancel "${m.topic}"? Attendees are notified.`} onValues={() => act.run(() => client.meetings.cancelMeeting({ meeting_id: m.meetingId }), 'Meeting cancelled.')}><button className="mh-btn mh-btn-sm mh-btn-ghost">Cancel</button></Form>
-                    </>}
-                    {tab !== 'archived' && <Form style={{ display: 'inline' }} confirm={`Archive "${m.topic}"?`} onValues={() => act.run(() => client.meetings.archiveMeeting({ id: num(m.id) || m.id, meeting_id: m.meetingId }), 'Meeting archived.')}><button className="mh-btn mh-btn-sm mh-btn-ghost">Archive</button></Form>}
-                    <Form style={{ display: 'inline' }} confirm={`Delete "${m.topic}" (${m.meetingId}) and all its occurrences? This cannot be undone.`} onValues={() => act.run(() => client.meetings.deleteMeeting({ meeting_id: m.meetingId }), 'Meeting deleted.')}><button className="mh-btn mh-btn-sm mh-btn-danger">Delete</button></Form>
+                    {tab === 'upcoming' && <><a className="mh-btn mh-btn-sm" href={`#/join?meeting_id=${id}`}>Join</a>{' '}</>}
+                    {m.organizer ? <>
+                      {tab === 'upcoming' && <><a className="mh-btn mh-btn-sm mh-btn-secondary" href={`#/schedule?meeting_id=${id}`}>Edit</a>{' '}</>}
+                      {tab !== 'archived' && <Form style={{ display: 'inline' }} confirm={`Archive "${m.topic}"? It moves to the Archived tab.`} onValues={() => act.run(() => client.meetings.archiveMeeting({ id: num(m.id) || m.id, meeting_id: m.meetingId }), 'Meeting archived.')}><button className="mh-btn mh-btn-sm mh-btn-ghost">Archive</button></Form>}
+                      <Form style={{ display: 'inline' }} confirm={`Delete "${m.topic}" (${m.meetingId}) and all its occurrences? This can't be undone.`} onValues={() => act.run(() => client.meetings.deleteMeeting({ meeting_id: m.meetingId }), 'Meeting deleted.')}><button className="mh-btn mh-btn-sm mh-btn-danger">Delete</button></Form>
+                    </> : tab === 'upcoming' && (
+                      <Form style={{ display: 'inline' }} confirm={`Decline "${m.topic}"? The organizer is told you won't attend.`} onValues={() => act.run(() => client.meetings.cancelMeeting({ meeting_id: m.meetingId }), 'Meeting declined.')}><button className="mh-btn mh-btn-sm mh-btn-ghost">Decline</button></Form>
+                    )}
                   </td>
                 </tr>
               );
@@ -57,14 +58,7 @@ export function Meetings({ params }: { params: Record<string, string> }) {
   );
 }
 
-function tools(m: any): [string, string][] {
-  const st = parseMaybeJson(m.settings || m.meeting_settings);
-  const options = arr(st.options || m.options).map(String);
-  const opt = (k: string) => (options.length ? options.includes(k) : st[k]);
-  const flag = (k: string) => (st[k] !== undefined ? st[k] : m[k]);
-  return [['Whiteboard', opt('WHITE_BOARD')], ['LivePad', opt('LIVEPAD')], ['Presentation mode', flag('presentation_mode')], ['Share audio', flag('share_audio')],
-    ['Share video', flag('share_video')], ['Guest join', opt('ALLOW_GUEST')], ['Lobby', opt('ENABLE_LOBBY')], ['Join anytime', opt('JOIN_ANYTIME')]].map(([k, v]) => [k, yesNo(v)] as [string, string]);
-}
+const tools = (m: any): [string, string][] => TOOL_KEYS.map(([label, key]) => [label, yesNo(setting(m, key))]);
 
 export function MeetingDetails({ params }: { params: Record<string, string> }) {
   const s = useSession();
@@ -80,20 +74,22 @@ export function MeetingDetails({ params }: { params: Record<string, string> }) {
   const link = m ? text(m.joinURL || m.join_url || m.meeting_link, '') : '';
   return (
     <Page title="Meeting details" subtitle="What the meeting is, who is invited, and its occurrences." errors={[act.error, error]} notice={act.notice}
-      methods={['meetings.viewMeeting', 'meetings.cancelMeeting', 'meetings.deleteMeeting', 'meetings.updateOccurrence', 'meetings.deleteOccurrence']}>
+      methods={['meetings.viewMeeting', 'meetings.archiveMeeting', 'meetings.deleteMeeting', 'meetings.cancelMeeting (Decline, invitees only)', 'meetings.updateOccurrence', 'meetings.deleteOccurrence']}>
       {loading && s.token && id ? <Loading /> : !m || !row ? (
         <section className="mh-card">{s.token ? <><Empty heading="Meeting not loaded" text="Open a meeting from the Meetings page." /><a className="mh-btn mh-btn-secondary" href="#/meetings">Back to meetings</a></> : <NotConnected what="this meeting" />}</section>
       ) : <>
         <section className="mh-card">
           <div className="mh-card-header"><h2>{row.topic}</h2>
-            <span className="mh-btn-group"><a className="mh-btn mh-btn-sm" href={`#/join?meeting_id=${encodeURIComponent(id)}`}>Join</a><a className="mh-btn mh-btn-sm mh-btn-secondary" href={`#/schedule?meeting_id=${encodeURIComponent(id)}`}>Edit</a></span>
+            <span className="mh-btn-group"><a className="mh-btn mh-btn-sm" href={`#/join?meeting_id=${encodeURIComponent(id)}`}>Join</a>{row.organizer && <a className="mh-btn mh-btn-sm mh-btn-secondary" href={`#/schedule?meeting_id=${encodeURIComponent(id)}`}>Edit</a>}</span>
           </div>
-          <Kv rows={[['Topic', row.topic], ['Meeting ID', <>{id}<Copy value={id} /></>, 'mh-mono'], ['Passcode', text(m.passcode || m.pcode)], ['Starts', row.starts], ['Time zone', text(m.timezone)],
+          <Kv rows={[['Topic', row.topic], ['Meeting ID', <>{id}<Copy value={id} /></>, 'mh-mono'], ['Passcode', text(m.passcode)], ['Starts', row.starts], ['Time zone', text(m.timezone)],
             ['Duration', row.duration], ['Agenda', text(m.agenda || m.meeting_agenda)], ['Recurring', row.recurring || 'No'],
             ['Join link', link ? <><a href={link} target="_blank" rel="noopener">{link}</a><Copy value={link} /></> : '—'], ...tools(m)]} />
           <div className="mh-form-actions mh-mt">
-            <Form confirm="Cancel this meeting? Attendees are notified." onValues={() => act.run(() => client.meetings.cancelMeeting({ meeting_id: id }), 'Meeting cancelled.')}><button className="mh-btn mh-btn-secondary">Cancel meeting</button></Form>
-            <Form confirm={`Delete ${id} and all its occurrences? This cannot be undone.`} onValues={async () => { if (await act.run(() => client.meetings.deleteMeeting({ meeting_id: id }), 'Meeting deleted.')) deleted(); }}><button className="mh-btn mh-btn-danger">Delete meeting</button></Form>
+            {row.organizer ? <>
+              <Form confirm="Archive this meeting? It moves to the Archived tab." onValues={async () => { if (await act.run(() => client.meetings.archiveMeeting({ id: num(m.id) || m.id, meeting_id: id }), 'Meeting archived.')) window.location.hash = '#/meetings?tab=archived'; }}><button className="mh-btn mh-btn-secondary">Archive meeting</button></Form>
+              <Form confirm={`Delete ${id} and all its occurrences? This can't be undone.`} onValues={async () => { if (await act.run(() => client.meetings.deleteMeeting({ meeting_id: id }), 'Meeting deleted.')) deleted(); }}><button className="mh-btn mh-btn-danger">Delete meeting</button></Form>
+            </> : <Form confirm="Decline this meeting? The organizer is told you won't attend." onValues={() => act.run(() => client.meetings.cancelMeeting({ meeting_id: id }), 'Meeting declined.')}><button className="mh-btn mh-btn-secondary">Decline</button></Form>}
           </div>
         </section>
         <section className="mh-card">
@@ -103,7 +99,7 @@ export function MeetingDetails({ params }: { params: Record<string, string> }) {
               <tbody>{data!.attendees.map((a, i) => <tr key={i}><td>{contactName(a)}</td><td>{text(a.email)}</td><td>{bool(a.is_host) ? 'Moderator' : 'Participant'}</td></tr>)}</tbody></table></div>
           )}
         </section>
-        {(row.recurring || data!.occurrences.length > 1) && (
+        {row.organizer && (row.recurring || data!.occurrences.length > 1) && (
           <section className="mh-card">
             <div className="mh-card-header"><h2>Occurrences</h2><span className="mh-muted">Change or remove one date of the series.</span></div>
             {!data!.occurrences.length && <p className="mh-muted">No occurrences left.</p>}
@@ -143,11 +139,13 @@ function defaults(m?: any) {
     time: `${pad(t.getHours())}:00`, duration: '60', timezone: browserTz(), options: ['ALLOW_GUEST', 'JOIN_ANYTIME', 'WHITE_BOARD', 'LIVEPAD'],
     presentation_mode: true, share_audio: true, share_video: true
   };
-  if (!m) return d;
-  const st = parseMaybeJson(m.settings || m.meeting_settings);
-  return { ...d, meeting_name: text(m.topic || m.meeting_name, ''), passcode: text(m.passcode || m.pcode, ''), agenda: text(m.agenda, ''), timezone: text(m.timezone, d.timezone),
-    options: arr(st.options || m.options).map(String), presentation_mode: st.presentation_mode === undefined || bool(st.presentation_mode),
-    share_audio: st.share_audio === undefined || bool(st.share_audio), share_video: st.share_video === undefined || bool(st.share_video) };
+  if (!m) return { ...d, ...recurrenceValues({}) };
+  const on = (k: string) => { const v = setting(m, k); return v === undefined || bool(v); };
+  const [date = d.date, time = d.time] = String(m.start_time || '').split(' ');
+  return { ...d, meeting_name: text(m.topic || m.meeting_name, ''), passcode: text(m.passcode, ''), agenda: text(m.agenda, ''), timezone: text(m.timezone, d.timezone),
+    date, time: time.slice(0, 5), duration: String(minutesOf(m) || 60),
+    options: ['ALLOW_GUEST', 'ENABLE_LOBBY', 'JOIN_ANYTIME', 'WHITE_BOARD', 'LIVEPAD'].filter(k => bool(setting(m, k))),
+    presentation_mode: on('PRESENTATION_MODE'), share_audio: on('SHARE_AUDIO'), share_video: on('SHARE_VIDEO'), ...recurrenceValues(m) };
 }
 
 function scheduleBody(f: Record<string, any>) {
@@ -184,6 +182,8 @@ export function Schedule({ params }: { params: Record<string, string> }) {
     return { tz: timezones(tz.data), contacts: listFrom(cs.data, ['contacts']), values: defaults(view.data ? objFrom(view.data, ['meeting']) : undefined) };
   }, [s.token, editId]);
   const act = useAction();
+  // Editing a series starts from its saved recurrence.
+  useEffect(() => { if (data) { setRec(data.values.recurring_type); setEndBy(data.values.end_by); } }, [data]);
   if (!data) return <Page title="Schedule" subtitle="Create a meeting now, or schedule one for later." methods={[]} errors={[error]}><Loading /></Page>;
   const v = data.values;
   const tz = data.tz.includes(v.timezone) ? data.tz : [v.timezone, ...data.tz];
@@ -238,13 +238,13 @@ export function Schedule({ params }: { params: Record<string, string> }) {
               <div className="mh-field"><label htmlFor="f-rep">Repeats</label><select className="mh-select" id="f-rep" name="recurring_type" value={rec} onChange={e => setRec(e.target.value)}>
                 <option value="none">Does not repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></div>
               {rec !== 'none' && <>
-                <div className="mh-field"><label htmlFor="f-int">Every</label><input className="mh-input" id="f-int" name="repeat_interval" type="number" min={1} max={15} defaultValue={1} /></div>
+                <div className="mh-field"><label htmlFor="f-int">Every</label><input className="mh-input" id="f-int" name="repeat_interval" type="number" min={1} max={15} defaultValue={v.repeat_interval} /></div>
                 <div className="mh-field"><label htmlFor="f-endby">Ends</label><select className="mh-select" id="f-endby" name="end_by" value={endBy} onChange={e => setEndBy(e.target.value)}><option value="date">On a date</option><option value="count">After a number of times</option></select></div>
-                {endBy === 'date' ? <div className="mh-field"><label htmlFor="f-end">End date</label><input className="mh-input" id="f-end" name="end_date" type="date" /></div>
-                  : <div className="mh-field"><label htmlFor="f-times">Times</label><input className="mh-input" id="f-times" name="end_times" type="number" min={1} max={60} defaultValue={5} /></div>}
+                {endBy === 'date' ? <div className="mh-field"><label htmlFor="f-end">End date</label><input className="mh-input" id="f-end" name="end_date" type="date" defaultValue={v.end_date} /></div>
+                  : <div className="mh-field"><label htmlFor="f-times">Times</label><input className="mh-input" id="f-times" name="end_times" type="number" min={1} max={60} defaultValue={v.end_times} /></div>}
               </>}
             </div>
-            {rec === 'weekly' && <div className="mh-checks mh-mt">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => <label key={d} className="mh-check"><input type="checkbox" name="weekdays" value={i + 1} /> {d}</label>)}</div>}
+            {rec === 'weekly' && <div className="mh-checks mh-mt">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => <label key={d} className="mh-check"><input type="checkbox" name="weekdays" value={i + 1} defaultChecked={v.weekdays.includes(String(i + 1))} /> {d}</label>)}</div>}
             <p className="mh-hint mh-mt">Weekdays apply to weekly meetings. Monthly meetings repeat on the same day of the month.</p>
           </fieldset>
           <fieldset className="mh-fieldset"><legend>Options</legend>
@@ -321,7 +321,7 @@ export function Join({ params }: { params: Record<string, string> }) {
           if (f.load) { window.location.hash = `#/join?meeting_id=${encodeURIComponent(id)}`; return; }
           const as = (f.as || 'guest') as JoinAs;
           if (!data?.apiKey) throw new Error('Set MEETHOUR_API_KEY in the Node.js example to load the conference script.');
-          const conf = { roomName: id, pcode: data.meeting?.passcode || '', name: f.name || '', as, jwt: '' };
+          const conf = { roomName: id, pcode: data.meeting?.pcode || '', name: f.name || '', as, jwt: '' };
           if (as !== 'guest') {
             if (!s.token) throw new Error('Joining with a token needs a connection. Join as a guest, or connect in Settings.');
             const body: Record<string, any> = { meeting_id: id };

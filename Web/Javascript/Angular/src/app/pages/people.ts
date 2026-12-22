@@ -10,7 +10,7 @@ function parseCsv(csv: string) {
   if (!lines.length) return [];
   const head = lines[0].split(',').map(h => h.trim().toLowerCase());
   const hasHeader = head.includes('email');
-  const cols = hasHeader ? head : ['firstname', 'lastname', 'email', 'phone'];
+  const cols = (hasHeader ? head : ['first_name', 'last_name', 'email']).map(h => ({ firstname: 'first_name', lastname: 'last_name' })[h] || h);
   return (hasHeader ? lines.slice(1) : lines).map(line => {
     const cells = line.split(',');
     return Object.fromEntries(cols.map((k, i) => [k, (cells[i] || '').trim()]));
@@ -118,7 +118,7 @@ const person = (c: any): Person => ({ id: c.id ?? c.contact_id, name: contactNam
                   </form>
                   <form class="mh-form mh-mt" (submit)="importCsv($event, g)">
                     <div class="mh-field"><label for="csv">Import CSV into this group</label>
-                      <textarea class="mh-textarea mh-mono" id="csv" name="csv" rows="4" #csv placeholder="firstname,lastname,email,phone"></textarea>
+                      <textarea class="mh-textarea mh-mono" id="csv" name="csv" rows="4" #csv placeholder="first_name,last_name,email"></textarea>
                       <span class="mh-hint">Paste rows, or pick a file: <input type="file" accept=".csv,text/csv" aria-label="CSV file" (change)="readCsv($event, csv)"></span>
                     </div>
                     <div class="mh-form-actions"><button class="mh-btn mh-btn-sm">Import</button></div>
@@ -157,7 +157,7 @@ export class ContactsPage extends PageBase<any> {
     if (err) this.error.set(err);
     const g = listFrom(groups.data, ['groups', 'contact_groups']).map(x => ({ id: x.id, name: text(x.name), description: text(x.description, ''), count: text(first(x, ['contacts_count', 'total_contacts'], null)) }));
     return {
-      contacts: listFrom(list.data, ['contacts', 'data']).map(person),
+      contacts: listFrom(list.data, ['usercontacts', 'contacts', 'data']).map(person),
       total: Math.max(1, num(first(list.data || {}, ['total_pages'], 1), 1)),
       groups: g,
       members: listFrom(members.data, ['contacts', 'group_contacts']).map(person),
@@ -179,8 +179,7 @@ export class ContactsPage extends PageBase<any> {
     const v = this.values(e);
     this.run(async () => {
       if (!ids(v['contact_ids']).length) throw new Error('Select at least one contact.');
-      // The API takes an array of ids here.
-      await this.backend.call(this.api.contacts.addContactsToGroup({ group_id: num(v['group_id']) || v['group_id'], contact_id: ids(v['contact_ids']) as any }));
+      await this.backend.call(this.api.contacts.addContactsToGroup({ group_id: num(v['group_id']) || v['group_id'], contact_id: ids(v['contact_ids']) }));
     }, 'Contacts added to the group.');
   }
   addGroup(e: Event) { const v = this.values(e); this.run(() => this.backend.call(this.api.contacts.addGroup({ name: v['name'], description: v['description'] })), 'Group added.'); }
@@ -190,10 +189,10 @@ export class ContactsPage extends PageBase<any> {
     const v = this.values(e);
     this.run(async () => {
       if (!ids(v['contact_ids']).length) throw new Error('Select at least one contact.');
-      await this.backend.call(this.api.contacts.removeContactsFromGroup({ group_id: num(g.id) || g.id, contact_id: ids(v['contact_ids']) as any }));
+      await this.backend.call(this.api.contacts.removeContactsFromGroup({ group_id: num(g.id) || g.id, contact_id: ids(v['contact_ids']) }));
     }, 'Contacts removed from the group.');
   }
-  importCsv(e: Event, g: any) { const v = this.values(e); this.run(() => this.backend.call(this.api.contacts.importGroupContacts({ group_id: num(g.id) || g.id, csv: v['csv'], contacts: parseCsv(v['csv']) })), 'Contacts imported.'); }
+  importCsv(e: Event, g: any) { const v = this.values(e); this.run(() => this.backend.call(this.api.contacts.importGroupContacts({ group_id: num(g.id) || g.id, contacts: parseCsv(v['csv']) })), 'Contacts imported.'); }
   readCsv(e: Event, target: HTMLTextAreaElement) { const f = (e.target as HTMLInputElement).files?.[0]; if (f) f.text().then(t => { target.value = t; }); }
 }
 

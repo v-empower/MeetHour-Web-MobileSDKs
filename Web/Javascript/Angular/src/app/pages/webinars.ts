@@ -92,7 +92,7 @@ export class WebinarsPage extends PageBase<any> {
     const plan = planMessage(list.error);
     if (!plan && list.error) this.error.set(list.error);
     const out: any = { plan, webinar: null, registrants: [], links: [],
-      rows: listFrom(list.data, ['webinars', 'meetings', 'items']).map(x => ({ room: text(first(x, ['room', 'meeting_id'], null), ''), title: text(first(x, ['title', 'topic'], null)), startAt: text(first(x, ['startAt', 'start_time', 'start_at'], null)), timezone: text(x.timezone, '') })) };
+      rows: listFrom(list.data, ['schedules', 'webinars', 'meetings', 'items']).map(x => ({ room: text(first(x, ['room', 'meeting_id'], null), ''), title: text(first(x, ['title', 'topic'], null)), startAt: text(first(x, ['startAt', 'start_time', 'start_at'], null)), timezone: text(x.timezone, '') })) };
     if (!this.room) return out;
     const room = this.room;
     const [view, regs, ...tokens] = await Promise.all([settled(this.backend.call(w.viewWebinar({ room }))), settled(this.backend.call(w.listRegistrants({ room, limit: 50, offset: 0 }))),

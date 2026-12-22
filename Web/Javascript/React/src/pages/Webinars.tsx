@@ -9,7 +9,7 @@ export function Webinars({ params }: { params: Record<string, string> }) {
     if (!s.token) return null;
     const list = await settled(client.webinars.listWebinars());
     const plan = planMessage(list.error);
-    const out = { plan, error: plan ? undefined : list.error, rows: listFrom(list.data, ['webinars', 'meetings', 'items']), webinar: null as any, registrants: [] as any[], links: [] as any[] };
+    const out = { plan, error: plan ? undefined : list.error, rows: listFrom(list.data, ['schedules', 'webinars', 'meetings', 'items']), webinar: null as any, registrants: [] as any[], links: [] as any[] };
     if (!room) return out;
     const [view, regs, ...tokens] = await Promise.all([settled(client.webinars.viewWebinar({ room })), settled(client.webinars.listRegistrants({ room, limit: 50, offset: 0 })),
       ...WEBINAR_ROLES.map(role => settled(client.webinars.webinarToken({ room, role, name: role === 'visitor' ? 'Audience' : `Example ${role}` })))]);

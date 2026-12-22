@@ -71,18 +71,54 @@
     var n = [first(c, ['firstname', 'first_name'], ''), first(c, ['lastname', 'last_name'], '')].join(' ').trim();
     return n || text(c.email);
   }
+  // Minutes of a meeting: duration_hr/duration_min, or "H:M" in `duration` (what the list and view endpoints return).
+  function minutesOf(m) {
+    var hm = /^(\d+):(\d+)$/.exec(String(first(m, ['duration'], '')));
+    if (hm) return Number(hm[1]) * 60 + Number(hm[2]);
+    return num(m.duration_hr, 0) * 60 + num(m.duration_min, 0);
+  }
   function duration(m) {
-    var h = num(m.duration_hr, 0), mi = num(m.duration_min, 0);
-    if (h || mi) return ((h ? h + ' h ' : '') + (mi ? mi + ' min' : '')).trim();
+    var total = minutesOf(m), h = Math.floor(total / 60), mi = total % 60;
+    if (total) return ((h ? h + ' h ' : '') + (mi ? mi + ' min' : '')).trim();
     return text(m.duration);
+  }
+  // Lists return recurrence_type as 1/2/3, view and schedule as "Daily"/"Weekly"/"Monthly".
+  function recurrence(m) {
+    if (!bool(m.is_recurring)) return '';
+    var t = m.recurrence_type || m.recurring_type;
+    return { 1: 'Daily', 2: 'Weekly', 3: 'Monthly' }[t] || text(t, 'Recurring');
+  }
+  // Recurrence of a saved meeting as form values, so editing a series keeps it a series.
+  function recurrenceValues(m) {
+    var type = recurrence(m).toLowerCase();
+    if (['daily', 'weekly', 'monthly'].indexOf(type) === -1) return { recurring_type: 'none' };
+    var endDate = String(m.end_date_time || '').slice(0, 10);
+    var byDate = String(m.end_by || '').toUpperCase() === 'END_DATETIME' || (!m.end_times && endDate);
+    return { recurring_type: type, repeat_interval: num(m.repeat_interval, 1) || 1, weekdays: String(m.weekly_days || '').split(',').filter(Boolean),
+      end_by: byDate ? 'date' : 'count', end_date: endDate, end_times: num(m.end_times, 0) || num(m.total_occurrences, 5) || 5 };
+  }
+  // meeting.settings holds upper-case keys (WHITE_BOARD, PRESENTATION_MODE, ...): an object in viewMeeting, a JSON string in the lists.
+  function setting(m, key) {
+    var s = parseMaybeJson(m.settings || m.meeting_settings), keys = [key, key.toLowerCase()];
+    for (var i = 0; i < keys.length; i++) {
+      if (s[keys[i]] !== undefined && s[keys[i]] !== null) return s[keys[i]];
+      if (m[keys[i]] !== undefined && m[keys[i]] !== null) return m[keys[i]];
+    }
+    var options = arr(s.options || m.options).map(String);
+    return options.length ? options.indexOf(key) !== -1 : undefined;
   }
   function meetingRow(m) {
     return {
       id: first(m, ['id'], ''), meetingId: first(m, ['meeting_id'], ''),
       topic: text(first(m, ['topic', 'meeting_name', 'title'], null), 'Untitled meeting'),
       starts: text(first(m, ['meeting_at', 'start_time', 'meeting_date'], null)), timezone: text(m.timezone, ''),
-      duration: duration(m), recurring: bool(m.is_recurring) ? text(m.recurrence_type || m.recurring_type, 'Recurring') : '',
-      passcode: first(m, ['passcode', 'pcode'], '')
+      duration: duration(m), recurring: recurrence(m),
+      passcode: first(m, ['passcode'], ''),
+      // pcode is the conference's passcode hash (also in joinURL), not the passcode people type.
+      pcode: first(m, ['pcode'], ''),
+      // is_editable is 1 when the signed-in user organizes the meeting. Organizers edit, archive and delete;
+      // invitees can only decline (cancelMeeting answers 403 to the organizer).
+      organizer: m.is_editable === undefined || m.is_editable === null ? true : bool(m.is_editable)
     };
   }
   function parseMaybeJson(v) { if (typeof v !== 'string') return v || {}; try { return JSON.parse(v); } catch (e) { return {}; } }
@@ -191,7 +227,7 @@
 
   P.meetings = {
     nav: 'Meetings', title: 'Meetings', subtitle: 'Upcoming, past, missed and archived meetings.', headerLink: ['#/schedule', 'Schedule a meeting'],
-    methods: ['meetings.upcomingMeetings', 'meetings.completedMeetings', 'meetings.missedMeetings', 'meetings.archivedMeetings', 'meetings.cancelMeeting', 'meetings.deleteMeeting', 'meetings.archiveMeeting'],
+    methods: ['meetings.upcomingMeetings', 'meetings.completedMeetings', 'meetings.missedMeetings', 'meetings.archivedMeetings', 'meetings.archiveMeeting', 'meetings.deleteMeeting', 'meetings.cancelMeeting (Decline, invitees only)'],
     load: function (api, p) {
       var tab = LISTS[p.tab] ? p.tab : 'upcoming';
       var pageNo = Math.max(1, num(p.page, 1));
@@ -211,38 +247,36 @@
           var id = encodeURIComponent(m.meetingId);
           h += '<tr><td><strong>' + esc(m.topic) + '</strong><br><span class="mh-muted mh-mono">' + esc(m.meetingId) + '</span></td>' +
             '<td>' + esc(m.starts) + (m.timezone ? '<br><span class="mh-muted">' + esc(m.timezone) + '</span>' : '') + '</td><td>' + esc(m.duration) + '</td>' +
-            '<td>' + (m.recurring ? '<span class="mh-badge">' + esc(m.recurring) + '</span>' : '<span class="mh-badge mh-badge-muted">One-time</span>') + '</td><td class="mh-actions">' +
+            '<td>' + (m.organizer ? '' : '<span class="mh-badge mh-badge-muted">Invited</span> ') + (m.recurring ? '<span class="mh-badge">' + esc(m.recurring) + '</span>' : '<span class="mh-badge mh-badge-muted">One-time</span>') + '</td><td class="mh-actions">' +
             '<a class="mh-btn mh-btn-sm mh-btn-secondary" href="#/meeting?meeting_id=' + id + '">View</a> ';
-          if (d.tab === 'upcoming') {
-            h += '<a class="mh-btn mh-btn-sm" href="#/join?meeting_id=' + id + '">Join</a> <a class="mh-btn mh-btn-sm mh-btn-secondary" href="#/schedule?meeting_id=' + id + '">Edit</a> ' +
-              form('cancel', hidden('meeting_id', m.meetingId) + '<button class="mh-btn mh-btn-sm mh-btn-ghost">Cancel</button>', { confirm: 'Cancel "' + m.topic + '"? Attendees are notified.', style: 'display:inline' });
+          if (d.tab === 'upcoming') h += '<a class="mh-btn mh-btn-sm" href="#/join?meeting_id=' + id + '">Join</a> ';
+          if (m.organizer) {
+            if (d.tab === 'upcoming') h += '<a class="mh-btn mh-btn-sm mh-btn-secondary" href="#/schedule?meeting_id=' + id + '">Edit</a> ';
+            if (d.tab !== 'archived') h += form('archive', hidden('meeting_id', m.meetingId) + hidden('id', m.id) + '<button class="mh-btn mh-btn-sm mh-btn-ghost">Archive</button>', { confirm: 'Archive "' + m.topic + '"? It moves to the Archived tab.', style: 'display:inline' });
+            h += form('delete', hidden('meeting_id', m.meetingId) + '<button class="mh-btn mh-btn-sm mh-btn-danger">Delete</button>', { confirm: 'Delete "' + m.topic + '" (' + m.meetingId + ') and all its occurrences? This can\'t be undone.', style: 'display:inline' });
+          } else if (d.tab === 'upcoming') {
+            h += form('decline', hidden('meeting_id', m.meetingId) + '<button class="mh-btn mh-btn-sm mh-btn-ghost">Decline</button>', { confirm: 'Decline "' + m.topic + '"? The organizer is told you won\'t attend.', style: 'display:inline' });
           }
-          if (d.tab !== 'archived') h += form('archive', hidden('meeting_id', m.meetingId) + hidden('id', m.id) + '<button class="mh-btn mh-btn-sm mh-btn-ghost">Archive</button>', { confirm: 'Archive "' + m.topic + '"?', style: 'display:inline' });
-          h += form('delete', hidden('meeting_id', m.meetingId) + '<button class="mh-btn mh-btn-sm mh-btn-danger">Delete</button>', { confirm: 'Delete "' + m.topic + '" (' + m.meetingId + ') and all its occurrences? This cannot be undone.', style: 'display:inline' }) + '</td></tr>';
+          h += '</td></tr>';
         });
         h += '</tbody></table></div>';
       }
       return h + pager('meetings', { tab: d.tab }, d.pageNo, d.totalPages) + '</section>';
     },
     actions: {
-      cancel: function (api, f) { return api.call('cancelMeeting', { meeting_id: f.meeting_id }).then(function () { return { notice: 'Meeting cancelled.' }; }); },
+      decline: function (api, f) { return api.call('cancelMeeting', { meeting_id: f.meeting_id }).then(function () { return { notice: 'Meeting declined.' }; }); },
       archive: function (api, f) { return api.call('archiveMeeting', { id: num(f.id, 0) || f.id, meeting_id: f.meeting_id }).then(function () { return { notice: 'Meeting archived.' }; }); },
       'delete': function (api, f) { return api.call('deleteMeeting', { meeting_id: f.meeting_id }).then(function () { return { notice: 'Meeting deleted.', go: '#/meetings' }; }); }
     }
   };
 
-  function tools(m) {
-    var s = parseMaybeJson(m.settings || m.meeting_settings);
-    var options = arr(s.options || m.options).map(String);
-    function opt(k) { return options.length ? options.indexOf(k) !== -1 : s[k]; }
-    function flag(k) { return s[k] !== undefined ? s[k] : m[k]; }
-    return [['Whiteboard', opt('WHITE_BOARD')], ['LivePad', opt('LIVEPAD')], ['Presentation mode', flag('presentation_mode')], ['Share audio', flag('share_audio')],
-      ['Share video', flag('share_video')], ['Guest join', opt('ALLOW_GUEST')], ['Lobby', opt('ENABLE_LOBBY')], ['Join anytime', opt('JOIN_ANYTIME')]].map(function (r) { return [r[0], yesNo(r[1])]; });
-  }
+  var TOOL_KEYS = [['Whiteboard', 'WHITE_BOARD'], ['LivePad', 'LIVEPAD'], ['Presentation mode', 'PRESENTATION_MODE'], ['Share audio', 'SHARE_AUDIO'],
+    ['Share video', 'SHARE_VIDEO'], ['Guest join', 'ALLOW_GUEST'], ['Lobby', 'ENABLE_LOBBY'], ['Join anytime', 'JOIN_ANYTIME']];
+  function tools(m) { return TOOL_KEYS.map(function (r) { return [r[0], yesNo(setting(m, r[1]))]; }); }
 
   P.meeting = {
     nav: 'Meetings', title: 'Meeting details', subtitle: 'What the meeting is, who is invited, and its occurrences.',
-    methods: ['meetings.viewMeeting', 'meetings.cancelMeeting', 'meetings.deleteMeeting', 'meetings.updateOccurrence', 'meetings.deleteOccurrence'],
+    methods: ['meetings.viewMeeting', 'meetings.archiveMeeting', 'meetings.deleteMeeting', 'meetings.cancelMeeting (Decline, invitees only)', 'meetings.updateOccurrence', 'meetings.deleteOccurrence'],
     load: function (api, p) {
       if (!api.connected || !p.meeting_id) return Promise.resolve({});
       return settled(api.call('viewMeeting', { meeting_id: p.meeting_id })).then(function (r) {
@@ -255,15 +289,17 @@
       if (!d.m) return api.connected ? '<section class="mh-card">' + empty('Meeting not loaded', 'Open a meeting from the Meetings page.') + '<a class="mh-btn mh-btn-secondary" href="#/meetings">Back to meetings</a></section>' : '<section class="mh-card">' + notConnected('this meeting') + '</section>';
       var m = d.m, row = d.row, id = p.meeting_id, enc = encodeURIComponent(id);
       var link = text(m.joinURL || m.join_url || m.meeting_link, '');
-      var h = '<section class="mh-card"><div class="mh-card-header"><h2>' + esc(row.topic) + '</h2><span class="mh-btn-group"><a class="mh-btn mh-btn-sm" href="#/join?meeting_id=' + enc + '">Join</a><a class="mh-btn mh-btn-sm mh-btn-secondary" href="#/schedule?meeting_id=' + enc + '">Edit</a></span></div>' +
-        kv([['Topic', row.topic], ['Meeting ID', esc(id) + copyBtn(id), 'mh-mono', true], ['Passcode', text(m.passcode || m.pcode)], ['Starts', row.starts], ['Time zone', text(m.timezone)],
+      var h = '<section class="mh-card"><div class="mh-card-header"><h2>' + esc(row.topic) + '</h2><span class="mh-btn-group"><a class="mh-btn mh-btn-sm" href="#/join?meeting_id=' + enc + '">Join</a>' + (row.organizer ? '<a class="mh-btn mh-btn-sm mh-btn-secondary" href="#/schedule?meeting_id=' + enc + '">Edit</a>' : '') + '</span></div>' +
+        kv([['Topic', row.topic], ['Meeting ID', esc(id) + copyBtn(id), 'mh-mono', true], ['Passcode', text(m.passcode)], ['Starts', row.starts], ['Time zone', text(m.timezone)],
           ['Duration', row.duration], ['Agenda', text(m.agenda || m.meeting_agenda)], ['Recurring', row.recurring || 'No'],
           ['Join link', link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(link) + '</a>' + copyBtn(link) : '—', '', true]].concat(tools(m))) +
-        '<div class="mh-form-actions mh-mt">' + form('cancel', '<button class="mh-btn mh-btn-secondary">Cancel meeting</button>', { confirm: 'Cancel this meeting? Attendees are notified.' }) +
-        form('delete', '<button class="mh-btn mh-btn-danger">Delete meeting</button>', { confirm: 'Delete ' + id + ' and all its occurrences? This cannot be undone.' }) + '</div></section>';
+        '<div class="mh-form-actions mh-mt">' + (row.organizer
+          ? form('archive', hidden('id', m.id) + '<button class="mh-btn mh-btn-secondary">Archive meeting</button>', { confirm: 'Archive this meeting? It moves to the Archived tab.' }) +
+            form('delete', '<button class="mh-btn mh-btn-danger">Delete meeting</button>', { confirm: 'Delete ' + id + ' and all its occurrences? This can\'t be undone.' })
+          : form('decline', '<button class="mh-btn mh-btn-secondary">Decline</button>', { confirm: 'Decline this meeting? The organizer is told you won\'t attend.' })) + '</div></section>';
       h += '<section class="mh-card"><div class="mh-card-header"><h2>Invitees</h2></div>' + (d.attendees.length ? '<div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead><tbody>' +
         d.attendees.map(function (a) { return '<tr><td>' + esc(contactName(a)) + '</td><td>' + esc(text(a.email)) + '</td><td>' + (bool(a.is_host) ? 'Moderator' : 'Participant') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="mh-muted">Nobody is invited yet.</p>') + '</section>';
-      if (row.recurring || d.occurrences.length > 1) {
+      if (row.organizer && (row.recurring || d.occurrences.length > 1)) {
         h += '<section class="mh-card"><div class="mh-card-header"><h2>Occurrences</h2><span class="mh-muted">Change or remove one date of the series.</span></div>' + (d.occurrences.length ? '' : '<p class="mh-muted">No occurrences left.</p>');
         d.occurrences.forEach(function (o) {
           var oid = first(o, ['occurrence_id', 'id'], '');
@@ -276,7 +312,8 @@
       return h;
     },
     actions: {
-      cancel: function (api, f, p) { return api.call('cancelMeeting', { meeting_id: p.meeting_id }).then(function () { return { notice: 'Meeting cancelled.' }; }); },
+      decline: function (api, f, p) { return api.call('cancelMeeting', { meeting_id: p.meeting_id }).then(function () { return { notice: 'Meeting declined.' }; }); },
+      archive: function (api, f, p) { return api.call('archiveMeeting', { id: num(f.id, 0) || f.id, meeting_id: p.meeting_id }).then(function () { return { notice: 'Meeting archived.', go: '#/meetings?tab=archived' }; }); },
       'delete': function (api, f, p) { return api.call('deleteMeeting', { meeting_id: p.meeting_id }).then(function () { return { notice: 'Meeting deleted.', go: '#/meetings' }; }); },
       updateOccurrence: function (api, f, p) {
         var t = to12h(f.time);
@@ -295,10 +332,12 @@
       presentation_mode: true, share_audio: true, share_video: true, enable_visitors_mode: false, send_calendar_invite: true, recurring_type: 'none', repeat_interval: 1,
       weekdays: [], end_by: 'date', end_date: '', end_times: 5, default_recording_storage: '' };
     if (!m) return d;
-    var s = parseMaybeJson(m.settings || m.meeting_settings);
-    return Object.assign(d, { meeting_name: text(m.topic || m.meeting_name, ''), passcode: text(m.passcode || m.pcode, ''), agenda: text(m.agenda, ''), timezone: text(m.timezone, d.timezone),
-      options: arr(s.options || m.options).map(String), presentation_mode: s.presentation_mode === undefined || bool(s.presentation_mode),
-      share_audio: s.share_audio === undefined || bool(s.share_audio), share_video: s.share_video === undefined || bool(s.share_video) });
+    function on(k) { var v = setting(m, k); return v === undefined || bool(v); }
+    var start = String(m.start_time || '').split(' ');
+    return Object.assign(d, { meeting_name: text(m.topic || m.meeting_name, ''), passcode: text(m.passcode, ''), agenda: text(m.agenda, ''), timezone: text(m.timezone, d.timezone),
+      date: start[0] || d.date, time: (start[1] || d.time).slice(0, 5), duration: minutesOf(m) || 60,
+      options: ['ALLOW_GUEST', 'ENABLE_LOBBY', 'JOIN_ANYTIME', 'WHITE_BOARD', 'LIVEPAD'].filter(function (k) { return bool(setting(m, k)); }),
+      presentation_mode: on('PRESENTATION_MODE'), share_audio: on('SHARE_AUDIO'), share_video: on('SHARE_VIDEO') }, recurrenceValues(m));
   }
 
   function scheduleBody(f) {
@@ -452,7 +491,7 @@
         if (f.load) return Promise.resolve({ go: '#/join?meeting_id=' + encodeURIComponent(d.meetingId) });
         d.as = f.as || 'guest';
         if (!d.apiKey) return Promise.reject({ message: 'Set MEETHOUR_API_KEY in the Node.js example to load the conference script.' });
-        var conf = { roomName: d.meetingId, pcode: d.meeting ? d.meeting.passcode : '', jwt: '', name: f.name || '' };
+        var conf = { roomName: d.meetingId, pcode: d.meeting ? d.meeting.pcode : '', jwt: '', name: f.name || '' };
         if (d.as === 'guest') { d.conference = conf; return Promise.resolve({ keep: true }); }
         if (!api.connected) return Promise.reject({ message: 'Joining with a token needs a connection. Join as a guest, or connect in Settings.' });
         var body = { meeting_id: d.meetingId };
@@ -477,7 +516,7 @@
       var list = d.search ? api.call('searchContacts', { search_string: d.search }) : api.call('listContacts', { limit: 20, page: d.pageNo, exclude_hosts: 0 });
       return Promise.all([settled(list), settled(api.call('listGroups', {})), p.group_id ? settled(api.call('listGroupContacts', { group_id: num(p.group_id, 0) || p.group_id, limit: 100, page: 1 })) : Promise.resolve({})]).then(function (r) {
         d.error = firstError(r[0], r[1], r[2]);
-        d.contacts = listFrom(r[0].data, ['contacts', 'data']);
+        d.contacts = listFrom(r[0].data, ['usercontacts', 'contacts', 'data']);
         d.totalPages = Math.max(1, num(first(r[0].data || {}, ['total_pages'], 1), 1));
         d.groups = listFrom(r[1].data, ['groups', 'contact_groups']);
         d.members = listFrom(r[2].data, ['contacts', 'group_contacts']);
@@ -524,7 +563,7 @@
           h += '<div class="mh-card"><div class="mh-card-header"><h3>' + esc(text(g.name)) + '</h3></div>' +
             form('editGroup', hidden('group_id', g.id) + '<div class="mh-form-row"><div class="mh-field"><label for="eg-name">Name</label><input class="mh-input" id="eg-name" name="name" required value="' + esc(g.name) + '"></div><div class="mh-field"><label for="eg-desc">Description</label><input class="mh-input" id="eg-desc" name="description" value="' + esc(g.description || '') + '"></div></div><div class="mh-form-actions"><button class="mh-btn mh-btn-secondary mh-btn-sm">Rename</button></div>', { cls: 'mh-form' }) +
             form('removeFromGroup', hidden('group_id', g.id) + (d.members.length ? '<div class="mh-checks">' + d.members.map(function (m) { return '<label class="mh-check"><input type="checkbox" name="contact_ids" value="' + esc(m.id || m.contact_id) + '"> ' + esc(contactName(m)) + ' <span class="mh-muted">' + esc(text(m.email, '')) + '</span></label>'; }).join('') + '</div><div class="mh-form-actions"><button class="mh-btn mh-btn-sm mh-btn-ghost">Remove selected</button></div>' : '<p class="mh-muted">No contacts in this group.</p>'), { cls: 'mh-mt' }) +
-            form('importCsv', hidden('group_id', g.id) + '<div class="mh-field"><label for="csv">Import CSV into this group</label><textarea class="mh-textarea mh-mono" id="csv" name="csv" rows="4" placeholder="firstname,lastname,email,phone&#10;Ada,Lovelace,ada@example.com,"></textarea><span class="mh-hint">Paste rows, or pick a file: <input type="file" accept=".csv,text/csv" data-csv-into="csv" aria-label="CSV file"></span></div><div class="mh-form-actions"><button class="mh-btn mh-btn-sm">Import</button></div>', { cls: 'mh-form mh-mt' }) + '</div>';
+            form('importCsv', hidden('group_id', g.id) + '<div class="mh-field"><label for="csv">Import CSV into this group</label><textarea class="mh-textarea mh-mono" id="csv" name="csv" rows="4" placeholder="first_name,last_name,email&#10;Ada,Lovelace,ada@example.com,"></textarea><span class="mh-hint">Paste rows, or pick a file: <input type="file" accept=".csv,text/csv" data-csv-into="csv" aria-label="CSV file"></span></div><div class="mh-form-actions"><button class="mh-btn mh-btn-sm">Import</button></div>', { cls: 'mh-form mh-mt' }) + '</div>';
         } else h += empty('Open a group', 'See its contacts, rename it, remove contacts or import a CSV.');
         h += '</div></div>';
       }
@@ -548,7 +587,7 @@
       addGroup: function (api, f) { return api.call('addGroup', { name: f.name, description: f.description }).then(function () { return { notice: 'Group added.' }; }); },
       editGroup: function (api, f) { return api.call('editGroup', { group_id: num(f.group_id, 0) || f.group_id, name: f.name, description: f.description }).then(function () { return { notice: 'Group saved.' }; }); },
       deleteGroup: function (api, f) { return api.call('deleteGroup', { group_id: num(f.group_id, 0) || f.group_id }).then(function () { return { notice: 'Group deleted.', go: '#/contacts?tab=groups' }; }); },
-      importCsv: function (api, f) { return api.call('importGroupContacts', { group_id: num(f.group_id, 0) || f.group_id, csv: f.csv, contacts: parseCsv(f.csv) }).then(function () { return { notice: 'Contacts imported.' }; }); }
+      importCsv: function (api, f) { return api.call('importGroupContacts', { group_id: num(f.group_id, 0) || f.group_id, contacts: parseCsv(f.csv) }).then(function () { return { notice: 'Contacts imported.' }; }); }
     }
   };
 
@@ -556,7 +595,7 @@
     var lines = String(csv || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
     if (!lines.length) return [];
     var head = lines[0].split(',').map(function (h) { return h.trim().toLowerCase(); });
-    var hasHeader = head.indexOf('email') !== -1, cols = hasHeader ? head : ['firstname', 'lastname', 'email', 'phone'];
+    var hasHeader = head.indexOf('email') !== -1, cols = (hasHeader ? head : ['first_name', 'last_name', 'email']).map(function (h) { return ({ firstname: 'first_name', lastname: 'last_name' })[h] || h; });
     return (hasHeader ? lines.slice(1) : lines).map(function (line) {
       var cells = line.split(','), row = {};
       cols.forEach(function (k, i) { row[k] = (cells[i] || '').trim(); });
@@ -671,7 +710,7 @@
         p.transcription_id ? settled(api.call('viewTranscription', { transcription_id: num(p.transcription_id, 0) || p.transcription_id })) : Promise.resolve({})]).then(function (r) {
         d.error = firstError(r[0], r[1], r[2]);
         var q = objFrom(r[0].data, ['quota', 'data']);
-        d.quota = { used: text(first(q, ['used_minutes', 'used', 'consumed'], null), '0'), total: text(first(q, ['total_minutes', 'total', 'quota', 'limit'], null)), remaining: text(first(q, ['remaining_minutes', 'remaining', 'balance'], null)) };
+        d.quota = { used: text(first(q, ['used_min', 'used_minutes', 'used'], null), '0'), total: text(first(q, ['max_transcription_min', 'total_minutes', 'total'], null)), remaining: text(first(q, ['remaining_min', 'remaining_minutes', 'remaining'], null)) };
         d.rows = listFrom(r[1].data, ['transcriptions']);
         if (r[2].data) {
           var t = objFrom(r[2].data, ['transcription', 'data']), lines = listFrom(t, ['transcript', 'segments', 'lines']);
@@ -705,17 +744,19 @@
       if (!api.connected) return Promise.resolve(d);
       return Promise.all([settled(api.call('usageAnalytics', { from_date: d.from, to_date: d.to })), settled(api.call('listAnalytics', { limit: 20, page: 1 })), settled(api.call('meetingFeedback', { from_date: d.from, to_date: d.to, limit: 20, page: 1 })),
         p.meeting_id ? settled(api.call('meetingAnalytics', { meeting_id: p.meeting_id })) : Promise.resolve({}), p.meeting_id ? settled(api.call('meetingAnalyticsV13', { meeting_id: p.meeting_id })) : Promise.resolve({})]).then(function (r) {
-        d.error = firstError(r[0], r[1], r[2]);
+        // Usage analytics and feedback need a higher plan: show the API's message as a notice, not an error.
+        d.plans = [r[0].error, r[2].error].filter(function (e) { return planMessage(e); }).map(function (e) { return e.message; });
+        d.error = [r[0].error, r[1].error, r[2].error].filter(function (e) { return e && !planMessage(e); })[0] || null;
         var u = objFrom(r[0].data, ['usage', 'data']);
         d.stats = { meetings: num(first(u, ['total_meetings', 'meetings', 'meetings_count'], 0)), minutes: num(first(u, ['total_minutes', 'minutes', 'meeting_minutes'], 0)), participants: num(first(u, ['total_participants', 'participants', 'participants_count'], 0)) };
-        d.rows = listFrom(r[1].data, ['analytics', 'meetings']);
+        d.rows = listFrom(r[1].data, ['meeting_analytics', 'analytics', 'meetings']);
         d.feedback = listFrom(r[2].data, ['feedback', 'ratings']);
         if (p.meeting_id) d.detail = { meetingId: p.meeting_id, v12: r[3].data || r[3].error, v13: r[4].data || r[4].error };
         return d;
       });
     },
     render: function (d, p, api) {
-      var h = '<section class="mh-card">' + form('range', '<label for="a-from">From</label><input class="mh-input" id="a-from" name="from" type="date" value="' + esc(d.from) + '"><label for="a-to">To</label><input class="mh-input" id="a-to" name="to" type="date" value="' + esc(d.to) + '"><button class="mh-btn mh-btn-secondary">Apply</button>', { cls: 'mh-row' }) + '</section>';
+      var h = (d.plans || []).map(function (m) { return '<div class="mh-alert mh-alert-warning" role="status"><strong>Not in your plan</strong>' + esc(m) + ' <a href="https://meethour.io/pricing" target="_blank" rel="noopener">See plans</a></div>'; }).join('') + '<section class="mh-card">' + form('range', '<label for="a-from">From</label><input class="mh-input" id="a-from" name="from" type="date" value="' + esc(d.from) + '"><label for="a-to">To</label><input class="mh-input" id="a-to" name="to" type="date" value="' + esc(d.to) + '"><button class="mh-btn mh-btn-secondary">Apply</button>', { cls: 'mh-row' }) + '</section>';
       if (d.stats) h += '<div class="mh-grid mh-grid-3 mh-mb">' + [['Meetings', d.stats.meetings], ['Minutes', d.stats.minutes], ['Participants', d.stats.participants]].map(function (s) { return '<div class="mh-card mh-stat"><span class="mh-stat-label">' + s[0] + '</span><span class="mh-stat-value">' + esc(s[1]) + '</span></div>'; }).join('') + '</div>';
       if (d.detail) h += '<section class="mh-card"><div class="mh-card-header"><h2>Meeting ' + esc(d.detail.meetingId) + '</h2><a class="mh-btn mh-btn-sm mh-btn-secondary" href="#/analytics' + qs({ from: d.from, to: d.to }) + '">Close</a></div><div class="mh-grid mh-grid-2">' +
         '<div><h3>meetingAnalytics (v1.2)</h3><pre class="mh-code">' + esc(JSON.stringify(d.detail.v12, null, 2)) + '</pre></div><div><h3>meetingAnalyticsV13 (v1.3)</h3><pre class="mh-code">' + esc(JSON.stringify(d.detail.v13, null, 2)) + '</pre></div></div></section>';
@@ -746,7 +787,7 @@
       return settled(api.call('listWebinars', {})).then(function (l) {
         d.plan = planMessage(l.error);
         d.error = d.plan ? null : l.error;
-        d.rows = listFrom(l.data, ['webinars', 'meetings', 'items']);
+        d.rows = listFrom(l.data, ['schedules', 'webinars', 'meetings', 'items']);
         if (!d.room) return d;
         return Promise.all([settled(api.call('viewWebinar', { room: d.room })), settled(api.call('listRegistrants', { room: d.room, limit: 50, offset: 0 }))].concat(WEBINAR_ROLES.map(function (role) {
           return settled(api.call('webinarToken', { room: d.room, role: role, name: role === 'visitor' ? 'Audience' : 'Example ' + role }));

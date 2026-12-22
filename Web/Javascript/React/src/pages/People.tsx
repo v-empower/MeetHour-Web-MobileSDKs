@@ -9,7 +9,7 @@ function parseCsv(csv: string) {
   if (!lines.length) return [];
   const head = lines[0].split(',').map(h => h.trim().toLowerCase());
   const hasHeader = head.includes('email');
-  const cols = hasHeader ? head : ['firstname', 'lastname', 'email', 'phone'];
+  const cols = (hasHeader ? head : ['first_name', 'last_name', 'email']).map(h => ({ firstname: 'first_name', lastname: 'last_name' })[h] || h);
   return (hasHeader ? lines.slice(1) : lines).map(line => {
     const cells = line.split(',');
     return Object.fromEntries(cols.map((k, i) => [k, (cells[i] || '').trim()]));
@@ -34,7 +34,7 @@ export function Contacts({ params }: { params: Record<string, string> }) {
     const g = listFrom(groups.data, ['groups', 'contact_groups']);
     return {
       error: list.error || groups.error || members.error,
-      contacts: listFrom(list.data, ['contacts', 'data']),
+      contacts: listFrom(list.data, ['usercontacts', 'contacts', 'data']),
       total: Math.max(1, num(first(list.data || {}, ['total_pages'], 1), 1)),
       groups: g,
       members: listFrom(members.data, ['contacts', 'group_contacts']),
@@ -63,7 +63,7 @@ export function Contacts({ params }: { params: Record<string, string> }) {
           {!s.token ? <NotConnected what="your contacts" /> : loading ? <Loading /> : !data?.contacts.length ? <Empty heading={search ? `No contact matches "${search}"` : 'No contacts yet'} text="Add people you invite often." /> : <>
             <Form onValues={v => act.run(async () => {
               if (!ids(v.contact_ids).length) throw new Error('Select at least one contact.');
-              await client.contacts.addContactsToGroup({ group_id: num(v.group_id) || v.group_id, contact_id: ids(v.contact_ids) as any }); // the API takes an array here; SDK 2.1.0 types it as one id
+              await client.contacts.addContactsToGroup({ group_id: num(v.group_id) || v.group_id, contact_id: ids(v.contact_ids) });
             }, 'Contacts added to the group.')}>
               <div className="mh-table-wrap"><table className="mh-table">
                 <thead><tr><th><span className="mh-sr-only">Select</span></th><th>Name</th><th>Email</th><th>Phone</th><th><span className="mh-sr-only">Actions</span></th></tr></thead>
@@ -145,16 +145,16 @@ export function Contacts({ params }: { params: Record<string, string> }) {
                   </Form>
                   <Form className="mh-mt" onValues={v => act.run(async () => {
                     if (!ids(v.contact_ids).length) throw new Error('Select at least one contact.');
-                    await client.contacts.removeContactsFromGroup({ group_id: num(data.group.id) || data.group.id, contact_id: ids(v.contact_ids) as any }); // the API takes an array here; SDK 2.1.0 types it as one id
+                    await client.contacts.removeContactsFromGroup({ group_id: num(data.group.id) || data.group.id, contact_id: ids(v.contact_ids) });
                   }, 'Contacts removed from the group.')}>
                     {!data.members.length ? <p className="mh-muted">No contacts in this group.</p> : <>
                       <div className="mh-checks">{data.members.map(m => <label key={m.id || m.contact_id} className="mh-check"><input type="checkbox" name="contact_ids" value={m.id || m.contact_id} /> {contactName(m)} <span className="mh-muted">{text(m.email, '')}</span></label>)}</div>
                       <div className="mh-form-actions"><button className="mh-btn mh-btn-sm mh-btn-ghost">Remove selected</button></div>
                     </>}
                   </Form>
-                  <Form className="mh-form mh-mt" onValues={v => act.run(() => client.contacts.importGroupContacts({ group_id: num(data.group.id) || data.group.id, csv: v.csv, contacts: parseCsv(v.csv) }), 'Contacts imported.')}>
+                  <Form className="mh-form mh-mt" onValues={v => act.run(() => client.contacts.importGroupContacts({ group_id: num(data.group.id) || data.group.id, contacts: parseCsv(v.csv) }), 'Contacts imported.')}>
                     <div className="mh-field"><label htmlFor="csv">Import CSV into this group</label>
-                      <textarea className="mh-textarea mh-mono" id="csv" name="csv" rows={4} placeholder={'firstname,lastname,email,phone\nAda,Lovelace,ada@example.com,'} />
+                      <textarea className="mh-textarea mh-mono" id="csv" name="csv" rows={4} placeholder={'first_name,last_name,email\nAda,Lovelace,ada@example.com,'} />
                       <span className="mh-hint">Paste rows, or pick a file: <input type="file" accept=".csv,text/csv" aria-label="CSV file" onChange={e => {
                         const f = e.target.files?.[0];
                         if (f) f.text().then(t => { (document.getElementById('csv') as HTMLTextAreaElement).value = t; });

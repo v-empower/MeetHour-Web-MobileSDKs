@@ -130,7 +130,7 @@
         <form class="mh-form mh-mt" method="post" action="/contacts">
           <input type="hidden" name="op" value="import"><input type="hidden" name="group_id" value="<%= group.id %>"><input type="hidden" name="return_to" value="/contacts?tab=groups&group_id=<%= group.id %>">
           <div class="mh-field"><label for="csv">Import CSV into this group</label>
-            <textarea class="mh-textarea mh-mono" id="csv" name="csv" rows="4" placeholder="firstname,lastname,email,phone&#10;Ada,Lovelace,ada@example.com,"></textarea>
+            <textarea class="mh-textarea mh-mono" id="csv" name="csv" rows="4" placeholder="first_name,last_name,email&#10;Ada,Lovelace,ada@example.com,"></textarea>
             <span class="mh-hint">Paste rows, or pick a file: <input type="file" accept=".csv,text/csv" data-mh-csv-into="csv" aria-label="CSV file"></span>
           </div>
           <div class="mh-form-actions"><button class="mh-btn mh-btn-sm">Import</button></div>

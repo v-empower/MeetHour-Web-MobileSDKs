@@ -1,4 +1,5 @@
 <%- include('partials/top') %>
+<% planNotes.forEach(function (n) { %><div class="mh-alert mh-alert-warning" role="status"><strong>Not in your plan</strong><%= n %> <a href="https://meethour.io/pricing" target="_blank" rel="noopener">See plans</a></div><% }) %>
 <section class="mh-card">
   <form class="mh-row" method="get" action="/analytics">
     <label for="a-from">From</label><input class="mh-input" id="a-from" name="from" type="date" value="<%= from %>">
