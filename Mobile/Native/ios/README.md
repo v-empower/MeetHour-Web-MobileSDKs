@@ -7,7 +7,7 @@
 
 # Steps to Integrate:
 
-1. Signup for Meet Hour (https://meethour.io) and signup for Developer or Higher plan. Currently we offer 28 days free trial.
+1. Signup for Meet Hour (https://meethour.io) and signup for Developer or Higher plan. The free trial is 2 days without a card, or 5 days if you add a card.
 2. Once you signup for developer plan, and go to our Dashboard - (https://portal.meethour.io) and tap on "Developers" menu.
 3. Now copy and Client ID & Client Secret and keep it handy with you.
 4. Go to our API documentation and hit Login API to get oAuth Access Token - (https://bit.ly/3E2hKU7)
@@ -22,9 +22,12 @@ title: Meet Hour iOS SDK
 
 ## Using the SDK via Swift Package Manager (SPM)
 
-Consumers then use File → Add Package Dependencies with https://github.com/v-empower/meethour-ios-sdk-releases, Pick 
-1. MeetHourSDK-Native (For ObjC/Swift/Flutter projects)
-2. MeetHourSDK-ReactNative.(For React Native project.)
+In Xcode use File → Add Package Dependencies with https://github.com/v-empower/meethour-ios-sdk-releases, choose the exact version **5.0.27**, and pick one product:
+1. `MeetHourSDK` (for Objective-C, Swift and Flutter apps)
+2. `MeetHourSDK-ReactNative` (for React Native apps)
+3. `MeetHourBroadcastExtension` (optional, link it to a Broadcast Upload Extension target for screen sharing)
+
+The minimum deployment target is iOS 15.1.
 
 ## Using the SDK via Cocoapods
 
@@ -42,7 +45,7 @@ For Apple M1 Silicon Chip
 arch -x86_64 pod update MeetHourSDK or arch -x86_64 pod install --repo-update
 ```
 
-## Latest Verion - 5.0.25
+## Latest Version - 5.0.27
 
 This repository contains the binaries for the **[Meet Hour]() iOS SDK**. Each
 release is tagged in this repository and is composed of 2 frameworks:
@@ -64,10 +67,10 @@ do so, add the `MeetHourSDK` dependency to your existing `Podfile` or create
 a new one following this example:
 
 ```
-platform :ios, '13.1'
+platform :ios, '15.1'
 
 target 'MeetHourSDKTest' do
-    pod 'MeetHourSDK', '~> 5.0.14'
+    pod 'MeetHourSDK', '5.0.27'
 
     post_install do |installer|
         installer.pods_project.targets.each do |target|
@@ -112,4 +115,4 @@ The API is documented [here](API.md).
 Please report all issues related to this SDK to the [Meet Hour]() repository.
 
 [CocoaPods]: https://cocoapods.org/pods/MeetHourSDK
-[DownloadSDK]: https://github.com/v-empower/MeetHour-MobileSDKs
+[DownloadSDK]: https://github.com/v-empower/meethour-ios-sdk-releases

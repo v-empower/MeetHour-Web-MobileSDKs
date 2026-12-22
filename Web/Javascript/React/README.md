@@ -22,7 +22,7 @@ Meet Hour is HD Quality video conference solution with End to End Encrypted and 
     2. Android - https://bit.ly/2U239ll
     3. iOS - https://apple.co/3k8Rpbn
 
-### NPM package (Latest version - 2.0.3)
+### NPM package (Latest version - 2.0.5)
 
 ```
 https://www.npmjs.com/package/meet-hour-react-web-sdk
@@ -31,7 +31,7 @@ https://www.npmjs.com/package/meet-hour-react-web-sdk
 
 ### Steps to Use Meet Hour React Web SDK Example
 
-1. Go to meethour.io and signup for Developer or Higher plan. Currently we offer 28 days free trial.
+1. Go to meethour.io and signup for Developer or Higher plan. The free trial is 2 days without a card, or 5 days if you add a card.
 2. Go to the dashboard and then click on developers menu.
 3. Copy your Client ID, Client Secret and Api Key. After copying, paste each copied text to the respective constant in the source code src/constants/index.tsx
 4. On Home page Click on Get Access Token
@@ -1156,7 +1156,7 @@ Optional. Custom loading view while the IFrame is loading.
 
 ## Example
 
-Install and run the project from the sample SDK from here - https://github.com/v-empower/MeetHour-Web-MobileSDKs/Web/Web-ReactSDK
+Install and run the project from the sample SDK from here - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Javascript/React
 
 # MeetHour SDKs Examples & APIs
 
