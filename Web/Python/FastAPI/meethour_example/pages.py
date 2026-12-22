@@ -93,13 +93,11 @@ class Page:
     def connected(self) -> bool:
         return self.api.connected
 
-    def call(self, method: str, failure: str | None = None, quiet: bool = False, **fields: Any) -> CallResult:
+    def call(self, method: str, failure: str | None = None, quiet: bool = False, send_null: tuple[str, ...] = (), **fields: Any) -> CallResult:
         """Run ``client.<method>(**fields)``; on failure show the API's message (and field errors)."""
-        result = self.api.call(method, **fields)
+        result = self.api.call(method, send_null=send_null, **fields)
         if not result.ok and not quiet:
-            if result.sdk_missing:
-                self.alert("info", "Needs a newer pymeethour", result.message)
-            elif result.refused_by_plan:
+            if result.refused_by_plan:
                 self.alert("warning", (failure or "Not available") + ": not on your plan", result.message)
             else:
                 self.alert("danger", failure or "The request failed", result.message)
@@ -1042,7 +1040,7 @@ def _webinar_post(page: Page, webinar: str, tab: str) -> Response | None:
         banner = req.files.get("banner")
         if banner and banner.content:
             fields["banner"] = _upload(banner)  # pymeethour sends the request as multipart/form-data
-        return page.done(page.call("webinars.update_registration", quiet=True, **room, **fields), "Registration saved", "The registration could not be saved", back)
+        return page.done(page.call("webinars.update_registration", quiet=True, send_null=("price",), **room, **fields), "Registration saved", "The registration could not be saved", back)
     if action == "add_registrant":
         person = {k: f.get(k) or None for k in ("last_name", "phone", "org", "job_title", "country")}
         return page.done(page.call("webinars.create_registrant", quiet=True, **room, email=f.get("email"), first_name=f.get("first_name"), **person), "Registrant added", "The registrant could not be added", back)
@@ -1110,7 +1108,7 @@ def webinars(page: Page) -> Response:
             form_values = {k: req.form.get(k) for k in ("title", "start", "end", "timezone", "video_url", "registration_mode", "registration_capacity", "registration_url")}
             form_values["notify"] = req.form.checked("notify")
     result = page.call("webinars.list_webinars", quiet=True)
-    plan_message = None if result.ok or result.sdk_missing else (result.message or "Webinars need the Webinar plan.")
+    plan_message = None if result.ok else (result.message or "Webinars need the Webinar plan.")
     rows = [
         {"id": str(first(w, "meeting_id", "room")), "title": first(w, "title", "topic", "webinar_title", default="(untitled)"), "start": first(w, "startAt", "start_at", "webinar_start_at", "start_time"), "end": first(w, "endAt", "end_at", "webinar_end_at")}
         for w in find_list(result.data, "schedules", "webinars", "data")
@@ -1168,7 +1166,7 @@ def webinars(page: Page) -> Response:
                 # The participants endpoints arrive with portal PR #1581; older servers answer 404.
                 selected["people_unavailable"] = True
             else:
-                page.alert("info" if people.sdk_missing else "danger", "Needs a newer pymeethour" if people.sdk_missing else "The participants could not be loaded", people.message)
+                page.alert("danger", "The participants could not be loaded", people.message)
     return page.render(
         "webinars.html", rows=rows, plan_message=plan_message, selected=selected, form_values=form_values,
         timezones=_timezones(page), field_levels=FIELD_LEVELS, registration_fields=REGISTRATION_FIELDS,

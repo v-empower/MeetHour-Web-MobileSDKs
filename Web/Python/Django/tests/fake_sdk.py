@@ -4,9 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-MISSING = object()  # a response value meaning "this pymeethour has no such method"
-
-
 class FakeClient:
     calls: list[tuple[str, dict[str, Any]]] = []
     responses: dict[str, Any] = {}
@@ -39,8 +36,6 @@ class _Module:
     def __getattr__(self, method: str):
         key = "{}.{}".format(self._name, method)
         response = FakeClient.responses.get(key, {"success": True, "message": "OK"})
-        if response is MISSING:
-            raise AttributeError(method)
 
         def run(**fields: Any) -> Any:
             FakeClient.calls.append((key, fields))

@@ -67,7 +67,8 @@ release `requirements.txt` switches to `pymeethour>=1.1,<2`.
 
 Every page ends with an **API calls on this page** panel listing the SDK calls it made and the last raw request and response (secrets masked).
 
-The webinar registration, registrants, payments and people methods arrive in pymeethour with the SDK's webinar registration release. With an older pymeethour those tabs show a "Needs a newer pymeethour" notice instead of calling the API another way. The People tab needs a Meet Hour server with the webinar participants API; older servers answer 404 and the tab says it is not available yet.
+The People tab needs a Meet Hour server with the webinar participants API; an older server answers 404 and the tab
+says it is not available yet.
 
 ## Tests
 
@@ -76,7 +77,9 @@ pip install -r requirements-dev.txt
 python -m pytest tests
 ```
 
-`tests/test_pages.py` replaces `MeetHourClient` with a recorder (`tests/fake_sdk.py`), so no request leaves the machine. It checks that every page renders and that each form calls the right SDK method with the right fields.
+`tests/test_pages.py` replaces `MeetHourClient` with a recorder (`tests/fake_sdk.py`) and checks that every page renders
+and that each form calls the right SDK method with the right fields. `tests/test_with_sdk.py` runs pages through the real
+`MeetHourClient` with only HTTP stubbed (multipart banner upload, CSV export, participants 404). No request leaves the machine.
 
 ## How it is built
 
@@ -84,7 +87,7 @@ python -m pytest tests
   function per page in `pages.py`, the SDK wrapper in `sdk.py`, server-side session state in `state.py`.
 - `templates/` are Jinja2 templates built from `Web/_shared/layout.html`; `static/` holds the UI kit
   (`meethour-ui.css`, `meethour-ui.js`) and `example.js`.
-- These and `tests/test_pages.py` / `tests/fake_sdk.py` are copies: edit `Web/Python/_common` and run `Web/Python/sync-common.sh`; the UI kit is copied by
+- These and the files in `tests/` except `conftest.py` are copies: edit `Web/Python/_common` and run `Web/Python/sync-common.sh`; the UI kit is copied by
   `Web/_shared/sync.sh`.
 - The browser only gets a random session cookie. Credentials and tokens stay in the server process, so restarting
   it disconnects.

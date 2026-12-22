@@ -12,7 +12,7 @@ import re
 import pytest
 from pymeethour import MeetHourApiError
 
-from fake_sdk import MISSING, FakeClient, calls_to
+from fake_sdk import FakeClient, calls_to
 
 PAGES = ["/", "/settings", "/meetings", "/schedule", "/join", "/contacts", "/hosts", "/recordings", "/transcriptions",
          "/analytics", "/webinars", "/subscription", "/notifications", "/webhooks", "/explorer"]
@@ -119,13 +119,6 @@ def test_people_tab_shows_a_notice_when_the_api_lacks_participants(app, fake_sdk
     connect(app)
     _, text, _ = app.get("/webinars?webinar={}&tab=people".format(W))
     assert "mh-alert mh-alert-info" in text and "Not available on this server yet" in text and not danger(text)
-
-
-def test_missing_sdk_method_is_a_notice_not_an_error(app, fake_sdk):
-    fake_sdk.responses["webinars.view_registration"] = MISSING
-    connect(app)
-    _, text, _ = app.get("/webinars?webinar={}&tab=registration".format(W))
-    assert "Needs a newer pymeethour" in text and "client.webinars.view_registration()" in text and not danger(text)
 
 
 def test_schedule_webinar_sends_registration_and_notify(app, fake_sdk):

@@ -15,7 +15,7 @@ copy() { # example, package dir, templates dir, static dir
   cp -R _common/templates/. "$1/$3/"
   cp _common/static/example.js "$1/$4/"
   mkdir -p "$1/tests"
-  cp _common/tests/test_pages.py _common/tests/fake_sdk.py "$1/tests/"
+  cp _common/tests/test_pages.py _common/tests/test_with_sdk.py _common/tests/fake_sdk.py "$1/tests/"
   find "$1/$2/meethour_example" -name '__pycache__' -prune -exec rm -rf {} +
   echo "updated $1"
 }

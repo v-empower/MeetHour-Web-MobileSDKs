@@ -95,10 +95,6 @@ class CallResult:
     status: int | None = None
 
     @property
-    def sdk_missing(self) -> bool:
-        return self.code == "sdk_missing"
-
-    @property
     def refused_by_plan(self) -> bool:
         """HTTP 403 / code 1181: the account's plan lacks the feature. Shown as a warning, not an error."""
         return self.status == 403 or str(self.code) in ("403", "1181")
@@ -161,17 +157,14 @@ class Api:
     def connected(self) -> bool:
         return bool(self.state.get("access_token"))
 
-    def call(self, method: str, **fields: Any) -> CallResult:
+    def call(self, method: str, send_null: tuple[str, ...] = (), **fields: Any) -> CallResult:
         """Call ``client.<method>`` (e.g. ``"meetings.upcoming_meetings"``) and never raise."""
-        fields = {k: v for k, v in fields.items() if v is not None}
+        # Empty optional fields are left out; ``send_null`` names fields whose null means something (price: null = free).
+        fields = {k: v for k, v in fields.items() if v is not None or k in send_null}
         self.calls.append("client.{}({})".format(method, _format_args(fields)))
         target: Any = self.client
-        try:
-            for part in method.split("."):
-                target = getattr(target, part)
-        except AttributeError:
-            # The page is written against a newer pymeethour; say so instead of calling the API another way.
-            return CallResult(False, message="The installed pymeethour has no client.{}() yet. Upgrade pymeethour to use this.".format(method), code="sdk_missing")
+        for part in method.split("."):
+            target = getattr(target, part)
         try:
             data = target(**fields)
         except MeetHourValidationError as exc:
