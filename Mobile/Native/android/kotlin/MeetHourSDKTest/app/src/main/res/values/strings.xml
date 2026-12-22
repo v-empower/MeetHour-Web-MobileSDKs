@@ -7,8 +7,9 @@
     <string name="meeting_id">Meeting ID or meeting link</string>
     <string name="display_name">Your name (optional)</string>
     <string name="join_as">Join as</string>
-    <string name="join_as_moderator">Moderator — JWT from your token backend</string>
-    <string name="join_as_guest">Guest — no JWT, like opening the meeting link</string>
+    <string name="join_as_moderator">Moderator</string>
+    <string name="join_as_guest">Guest</string>
+    <string name="join_as_hint">Moderator gets a JWT from your token backend. Guest joins without one, like opening the meeting link.</string>
     <string name="options_card">Conference options</string>
     <string name="audio_muted">Start with the microphone off</string>
     <string name="video_muted">Start with the camera off</string>

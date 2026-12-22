@@ -1,32 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Join screen in the shared examples design: page heading, cards, the kit's colours. -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Join screen in the Meet Hour look: blue header with the logo, cards, and the Join button pinned at the bottom.
+     MainActivity pads the header and the bottom bar for the status and navigation bars (edge to edge). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/scroll"
+    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
+    android:orientation="vertical">
 
         <LinearLayout
+            android:id="@+id/header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/mh_card"
+            android:background="@color/mh_primary"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
             android:paddingVertical="12dp">
 
             <ImageView
-                android:layout_width="133dp"
-                android:layout_height="30dp"
+                android:layout_width="134dp"
+                android:layout_height="24dp"
                 android:contentDescription="Meet Hour"
                 android:scaleType="fitStart"
-                android:src="@drawable/meethour_logo" />
+                android:src="@drawable/meethour_logo_white" />
 
             <View
                 android:layout_width="0dp"
@@ -37,9 +34,16 @@
                 android:id="@+id/stackLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/mh_muted"
+                android:textColor="@color/mh_on_primary_muted"
                 android:textSize="13sp" />
         </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -116,24 +120,39 @@
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
-                    <RadioGroup
+                    <com.google.android.material.button.MaterialButtonToggleGroup
                         android:id="@+id/joinAs"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:checkedButton="@+id/asModerator">
+                        android:layout_marginTop="6dp"
+                        app:checkedButton="@+id/asModerator"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
 
-                        <RadioButton
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/asModerator"
-                            android:layout_width="match_parent"
+                            style="@style/MhSegment"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_weight="1"
                             android:text="@string/join_as_moderator" />
 
-                        <RadioButton
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/asGuest"
-                            android:layout_width="match_parent"
+                            style="@style/MhSegment"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_weight="1"
                             android:text="@string/join_as_guest" />
-                    </RadioGroup>
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/join_as_hint"
+                        android:textColor="@color/mh_muted"
+                        android:textSize="13sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -224,31 +243,42 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <TextView
-                android:id="@+id/status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:background="@color/mh_danger_soft"
-                android:padding="12dp"
-                android:textColor="@color/mh_danger"
-                android:visibility="gone" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/joinButton"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:text="@string/join"
-                android:textSize="16sp"
-                app:cornerRadius="10dp" />
-
-            <com.google.android.material.progressindicator.LinearProgressIndicator
-                android:id="@+id/progress"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:indeterminate="true"
-                android:visibility="gone" />
         </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/bottomBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bottom_bar"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp">
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:background="@color/mh_danger_soft"
+            android:padding="12dp"
+            android:textColor="@color/mh_danger"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/joinButton"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="@string/join"
+            android:textSize="16sp"
+            app:cornerRadius="10dp" />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:indeterminate="true"
+            android:visibility="gone" />
     </LinearLayout>
-</ScrollView>
+</LinearLayout>

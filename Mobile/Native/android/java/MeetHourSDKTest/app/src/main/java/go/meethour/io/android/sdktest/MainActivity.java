@@ -13,12 +13,16 @@ import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
+import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
 import java.net.MalformedURLException;
@@ -48,7 +52,7 @@ public class MainActivity extends AppCompatActivity {
     private EditText meetingId;
     private EditText displayName;
     private EditText backendUrl;
-    private RadioGroup joinAs;
+    private MaterialButtonToggleGroup joinAs;
     private MaterialSwitch audioMuted;
     private MaterialSwitch videoMuted;
     private MaterialSwitch audioOnly;
@@ -65,12 +69,34 @@ public class MainActivity extends AppCompatActivity {
         }
     };
 
+    /**
+     * Edge to edge (always on from Android 15): the blue header runs under the status bar, and the bar with the Join
+     * button stays above the navigation bar and the keyboard.
+     */
+    private void applyWindowInsets() {
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        final View header = findViewById(R.id.header);
+        final View bottomBar = findViewById(R.id.bottomBar);
+        final float density = getResources().getDisplayMetrics().density;
+        final int side = Math.round(16 * density);
+        final int gap = Math.round(12 * density);
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root), (view, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+            header.setPadding(side + bars.left, gap + bars.top, side + bars.right, gap);
+            bottomBar.setPadding(side + bars.left, gap, side + bars.right, gap + Math.max(bars.bottom, ime.bottom));
+            return WindowInsetsCompat.CONSUMED;
+        });
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        applyWindowInsets();
 
-        ((TextView) findViewById(R.id.stackLabel)).setText("Android SDK · Java");
+        ((TextView) findViewById(R.id.stackLabel)).setText("SDK example · Android Java");
         meetingId = findViewById(R.id.meetingId);
         displayName = findViewById(R.id.displayName);
         backendUrl = findViewById(R.id.backendUrl);
@@ -116,7 +142,7 @@ public class MainActivity extends AppCompatActivity {
     private void onJoin() {
         final String room = MeetingIds.fromInput(meetingId.getText().toString());
         final String backend = backendUrl.getText().toString().trim();
-        final boolean asModerator = joinAs.getCheckedRadioButtonId() == R.id.asModerator;
+        final boolean asModerator = joinAs.getCheckedButtonId() == R.id.asModerator;
         if (room.isEmpty()) {
             showError(getString(R.string.error_meeting_id));
             return;

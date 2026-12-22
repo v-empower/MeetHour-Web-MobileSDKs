@@ -9,10 +9,13 @@ import android.util.Log
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
-import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.materialswitch.MaterialSwitch
 import go.meethour.io.MeetHourSDK.android.BroadcastEvent
 import go.meethour.io.MeetHourSDK.android.BroadcastIntentHelper
@@ -34,7 +37,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var meetingId: EditText
     private lateinit var displayName: EditText
     private lateinit var backendUrl: EditText
-    private lateinit var joinAs: RadioGroup
+    private lateinit var joinAs: MaterialButtonToggleGroup
     private lateinit var audioMuted: MaterialSwitch
     private lateinit var videoMuted: MaterialSwitch
     private lateinit var audioOnly: MaterialSwitch
@@ -48,11 +51,32 @@ class MainActivity : AppCompatActivity() {
         override fun onReceive(context: Context?, intent: Intent?) = onBroadcastReceived(intent)
     }
 
+    /**
+     * Edge to edge (always on from Android 15): the blue header runs under the status bar, and the bar with the Join
+     * button stays above the navigation bar and the keyboard.
+     */
+    private fun applyWindowInsets() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val header = findViewById<View>(R.id.header)
+        val bottomBar = findViewById<View>(R.id.bottomBar)
+        val density = resources.displayMetrics.density
+        val side = Math.round(16 * density)
+        val gap = Math.round(12 * density)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { _, windowInsets ->
+            val bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
+            header.setPadding(side + bars.left, gap + bars.top, side + bars.right, gap)
+            bottomBar.setPadding(side + bars.left, gap, side + bars.right, gap + maxOf(bars.bottom, ime.bottom))
+            WindowInsetsCompat.CONSUMED
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        applyWindowInsets()
 
-        findViewById<TextView>(R.id.stackLabel).text = "Android SDK · Kotlin"
+        findViewById<TextView>(R.id.stackLabel).text = "SDK example · Android Kotlin"
         meetingId = findViewById(R.id.meetingId)
         displayName = findViewById(R.id.displayName)
         backendUrl = findViewById(R.id.backendUrl)
@@ -93,7 +117,7 @@ class MainActivity : AppCompatActivity() {
     private fun onJoin() {
         val room = MeetingIds.fromInput(meetingId.text.toString())
         val backend = backendUrl.text.toString().trim()
-        val asModerator = joinAs.checkedRadioButtonId == R.id.asModerator
+        val asModerator = joinAs.checkedButtonId == R.id.asModerator
         when {
             room.isEmpty() -> return showError(getString(R.string.error_meeting_id))
             asModerator && backend.isEmpty() -> return showError(getString(R.string.error_backend))

@@ -9,12 +9,15 @@
         <item name="colorOutline">@color/mh_border</item>
         <item name="android:colorBackground">@color/mh_background</item>
         <item name="android:windowBackground">@color/mh_background</item>
-        <item name="android:statusBarColor">@color/mh_card</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <!-- White status bar icons over the blue header. -->
+        <item name="android:statusBarColor">@color/mh_primary</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">@color/mh_card</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 
     <style name="MhCard" parent="Widget.Material3.CardView.Outlined">
-        <item name="cardCornerRadius">14dp</item>
+        <item name="cardCornerRadius">16dp</item>
         <item name="cardBackgroundColor">@color/mh_card</item>
         <item name="strokeColor">@color/mh_border</item>
         <item name="contentPadding">16dp</item>
@@ -35,5 +38,13 @@
         <item name="boxCornerRadiusBottomEnd">10dp</item>
         <item name="boxStrokeColor">@color/mh_primary</item>
         <item name="android:layout_marginTop">8dp</item>
+    </style>
+
+    <!-- One half of the Moderator / Guest switch. -->
+    <style name="MhSegment" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="strokeColor">@color/mh_border</item>
+        <item name="android:textColor">@color/segment_text</item>
+        <item name="backgroundTint">@color/segment_background</item>
     </style>
 </resources>
