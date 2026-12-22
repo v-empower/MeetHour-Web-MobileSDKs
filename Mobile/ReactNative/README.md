@@ -5,7 +5,7 @@ Meet Hour Example project for React Native with APIs
 [Meet Hour - HD Quality free video conference solution](https://meethour.io)
 Meet Hour is HD Quality video conference solution with End to End Encrypted and many other features such as lobby mode, Donor box & Click&Pledge Connect for fundraising, Video call recording, Youtube Live Stream etc.
 
-### NPM package (Latest version - 3.0.46)
+### NPM package (Latest version - 3.0.47)
 
 ```
 https://www.npmjs.com/package/react-native-meet-hour-sdk
@@ -17,7 +17,7 @@ Example Project is here - https://github.com/v-empower/MeetHour-Web-MobileSDKs/t
 
 ### Steps to Use Meet Hour React Native SDK Example
 
-1. Go to meethour.io and signup for Developer or Higher plan. Currently we offer 28 days free trial.
+1. Go to meethour.io and signup for Developer or Higher plan. The free trial is 2 days without a card, or 5 days if you add a card.
 2. Go to the dashboard and then click on developers menu.
 3. Copy your Client ID, Client Secret and Api Key. After copying, paste each copied text to the respective constant in the source code src/constants/index.js
 4. On Home page Click on Get Access Token
@@ -558,7 +558,7 @@ This will create a navigation controller to be able to navigate between the Meet
 <string>Calendar Permission</string>
 ```
 
-4.) Modify your platform version in Podfile and Xcode to have platform version `12.0` or above.
+4.) Set the iOS deployment target in your Podfile and in Xcode to `15.1` or above (the Meet Hour iOS framework needs iOS 15.1).
 
 5.) In Xcode, under `Build settings` set `Enable Bitcode` to `No` and `Always Embed Swift Standard Libraries` to `Yes`.
 
@@ -568,53 +568,23 @@ This will create a navigation controller to be able to navigate between the Meet
 
 ## Android install
 
-1.) In `android/app/build.gradle`, add/replace the following lines:
+1.) Add the Meet Hour Maven repository. On current React Native (Gradle 8, `settings.gradle` with `dependencyResolutionManagement`), add it there; on older projects add it to `allprojects.repositories` in `android/build.gradle`. `jcenter()` is shut down: use `google()` and `mavenCentral()`.
 
 ```groovy
-project.ext.react = [
-    entryFile: "index.js",
-    bundleAssetName: "app.bundle",
-    ...
-]
-```
-
-2.) In `android/app/src/main/java/com/xxx/MainApplication.java` add/replace the following methods:
-
-```java
-  import androidx.annotation.Nullable; // <--- Add this line if not already existing
-  ...
-    @Override
-    protected String getJSMainModuleName() {
-      return "index";
-    }
-
-    @Override
-    protected @Nullable String getBundleAssetName() {
-      return "app.bundle";
-    }
-```
-
-3.) In `android/build.gradle`, add the following code
-
-```groovy
-allprojects {
+// android/settings.gradle (or allprojects { repositories { ... } } in android/build.gradle)
+dependencyResolutionManagement {
     repositories {
-        jcenter()
-        maven {
-            // All of React Native (JS, Obj-C sources, Android binaries) is installed from npm
-            url "$rootDir/../node_modules/react-native/android"
-        }
-        maven {
-            url "https://maven.google.com"
-        }
-        maven { // <---- Add this block
-            url "https://repo.meethour.io/maven/releases/"
-        }
+        google()
+        mavenCentral()
+        maven { url "https://www.jitpack.io" }
+        maven { url "https://repo.meethour.io/maven/releases/" } // <---- Add this line
     }
 }
 ```
 
-4.) In the `<application>` section of `android/app/src/main/AndroidManifest.xml`, add (ONLY required for mode 1. If you're using mode 2, skip this step)
+No `bundleAssetName` / `getBundleAssetName` changes are needed: keep React Native's defaults.
+
+2.) In the `<application>` section of `android/app/src/main/AndroidManifest.xml`, add (ONLY required for mode 1. If you're using mode 2, skip this step)
 
 ```xml
 <activity
@@ -627,7 +597,7 @@ allprojects {
 </activity>
 ```
 
-5.) And set your minSdkVersion to be at least 24.
+3.) And set your minSdkVersion to be at least 24.
 
 ```groovy
 buildscript {
@@ -642,7 +612,7 @@ buildscript {
 }
 ```
 
-6.) Remove allow back up from Androidmanifest.xml
+4.) Remove allow back up from Androidmanifest.xml
 
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"

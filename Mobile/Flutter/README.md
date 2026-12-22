@@ -18,7 +18,7 @@ Example Projects
 Pub dev - https://pub.dev/packages/meet_hour
 
 ```
-  meet_hour: '>=5.0.42'
+  meet_hour: '>=5.0.43'
 ```
 
 # MeetHour SDK Implementation - Subscribe for Developer or Above Plan.
@@ -28,7 +28,7 @@ Pub dev - https://pub.dev/packages/meet_hour
 
 ### Steps to Use Meet Hour React Flutter SDK Example
 
-1. Go to meethour.io and signup for Developer or Higher plan. Currently we offer 28 days free trial.
+1. Go to meethour.io and signup for Developer or Higher plan. The free trial is 2 days without a card, or 5 days if you add a card.
 2. Go to the dashboard and then click on developers menu.
 3. Copy your Client ID, Client Secret and Api Key. After copying, paste each copied text to the respective constant in the source code lib/constants/index.dart
 4. On Home page Click on Get Access Token
@@ -347,7 +347,7 @@ Example:
 #### Podfile
 Ensure in your Podfile you have an entry like below declaring platform of 11.0 or above and disable BITCODE.
 ```
-platform :ios, '12.1'
+platform :ios, '15.1'
 
 ...
 
@@ -356,7 +356,6 @@ post_install do |installer|
   flutter_additional_ios_build_settings(target)
       target.build_configurations.each do |config|
         config.build_settings['ENABLE_BITCODE'] = 'NO'
-        config.build_settings["EXCLUDED_ARCHS[sdk=iphonesimulator*]"] = "arm64"
          end
      end
    end
