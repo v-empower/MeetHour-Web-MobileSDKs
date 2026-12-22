@@ -187,21 +187,26 @@ public final class Pages {
                 row.add("cells", Ui.cell(when(J.str(mt, "start_time", "meeting_date"))).set("sub", J.str(mt, "timezone")));
                 row.add("cells", Ui.cell(duration(mt)));
                 row.add("cells", Ui.cell("").set("badge", recurring(mt)));
+                boolean mine = isOrganizer(ctx, mt);
                 if (!l[0].equals("completed") && !l[0].equals("archived")) {
                     row.add("actions", Ui.link("Join", "join?meeting_id=" + enc(id) + pcodeParam(mt)).set("sm", true));
                 }
                 row.add("actions", Ui.link("View", "meetings?view=" + enc(id)).set("style", "secondary").set("sm", true));
-                if (l[0].equals("upcoming")) {
-                    row.add("actions", Ui.link("Edit", "schedule?meeting_id=" + enc(id)).set("style", "secondary").set("sm", true));
-                    row.add("actions", Ui.post("Cancel", "meetings", Map.of("op", "cancel", "meeting_id", id),
-                            "Cancel this meeting? Attendees are notified.").set("style", "ghost").set("sm", true));
+                if (mine) {
+                    // Organizers edit, archive or delete their meetings (cancelMeeting is the invitee's decline).
+                    if (l[0].equals("upcoming")) {
+                        row.add("actions", Ui.link("Edit", "schedule?meeting_id=" + enc(id)).set("style", "secondary").set("sm", true));
+                    }
+                    if (!l[0].equals("archived")) {
+                        row.add("actions", Ui.post("Archive", "meetings", Map.of("op", "archive", "id", J.str(mt, "id"), "tab", l[0]),
+                                "Archive this meeting?").set("style", "ghost").set("sm", true));
+                    }
+                    row.add("actions", Ui.post("Delete", "meetings", Map.of("op", "delete", "meeting_id", id, "tab", l[0]),
+                            "Delete this meeting? This can't be undone.").set("style", "ghost").set("sm", true));
+                } else if (l[0].equals("upcoming")) {
+                    row.add("actions", Ui.post("Decline", "meetings", Map.of("op", "decline", "meeting_id", id, "tab", l[0]),
+                            "Decline this invitation? The organizer is told.").set("style", "ghost").set("sm", true));
                 }
-                if (l[0].equals("completed") || l[0].equals("missed")) {
-                    row.add("actions", Ui.post("Archive", "meetings", Map.of("op", "archive", "id", J.str(mt, "id"), "tab", l[0]),
-                            "Archive this meeting?").set("style", "ghost").set("sm", true));
-                }
-                row.add("actions", Ui.post("Delete", "meetings", Map.of("op", "delete", "meeting_id", id, "tab", l[0]),
-                        "Delete this meeting? This can't be undone.").set("style", "ghost").set("sm", true));
                 table.add("rows", row);
             }
             table.set("emptyState", Ui.empty(l[3], l[4]));
@@ -221,7 +226,8 @@ public final class Pages {
         String id = ctx.param("meeting_id");
         JsonObject res = null;
         switch (op) {
-            case "cancel": {
+            case "decline": {
+                // cancelMeeting declines an invitation; the API refuses it (403) for the organizer.
                 Map<String, Object> q = m("meeting_id", id);
                 res = ctx.call("meetings.cancelMeeting", q, () -> c.meetings().cancelMeeting(q));
                 break;
@@ -289,11 +295,17 @@ public final class Pages {
             kv.add("items", Ui.item(t[0], onOff(settings, t[1])));
         }
         card.child(kv);
-        card.child(Ui.buttons()
+        Ui.C buttons = Ui.buttons()
                 .add("items", Ui.link("Join", "join?meeting_id=" + enc(meetingId) + pcodeParam(mt)))
-                .add("items", Ui.link("Edit", "schedule?meeting_id=" + enc(meetingId)).set("style", "secondary"))
-                .add("items", Ui.link("Analytics", "analytics?meeting_id=" + enc(meetingId)).set("style", "secondary"))
-                .add("items", Ui.post("Archive", "meetings", Map.of("op", "archive", "id", J.str(mt, "id")), "Archive this meeting?").set("style", "ghost")));
+                .add("items", Ui.link("Analytics", "analytics?meeting_id=" + enc(meetingId)).set("style", "secondary"));
+        if (isOrganizer(ctx, mt)) {
+            buttons.add("items", Ui.link("Edit", "schedule?meeting_id=" + enc(meetingId)).set("style", "secondary"))
+                    .add("items", Ui.post("Archive", "meetings", Map.of("op", "archive", "id", J.str(mt, "id")), "Archive this meeting?").set("style", "ghost"))
+                    .add("items", Ui.post("Delete", "meetings", Map.of("op", "delete", "meeting_id", meetingId), "Delete this meeting? This can't be undone.").set("style", "ghost"));
+        } else {
+            buttons.add("items", Ui.post("Decline", "meetings", Map.of("op", "decline", "meeting_id", meetingId), "Decline this invitation? The organizer is told.").set("style", "ghost"));
+        }
+        card.child(buttons);
         p.add(card);
 
         List<JsonObject> attendees = J.list(res, "meeting_attendees", "data.meeting_attendees");
@@ -401,6 +413,13 @@ public final class Pages {
         v.put("duration_hr", "1");
         v.put("duration_min", "0");
         v.put("timezone", "UTC");
+        v.put("recurring_type", "");
+        v.put("repeat_interval", "1");
+        v.put("endBy", "END_DATETIME");
+        v.put("end_date_time", "");
+        v.put("end_times", "5");
+        v.put("monthlyByDay", "1");
+        List<String> chosenDays = new ArrayList<>();
         JsonObject settings = new JsonObject();
         if (editing) {
             p.set("subtitle", "Edit the meeting and save it.");
@@ -420,11 +439,31 @@ public final class Pages {
             int minutes = minutes(mt);
             v.put("duration_hr", String.valueOf(minutes / 60));
             v.put("duration_min", String.valueOf(minutes % 60 / 15 * 15));
+            // Keep the recurrence: an edit without it turns the series into a one-time meeting.
+            if (J.truthy(mt.get("is_recurring"))) {
+                v.put("recurring_type", recurrenceKey(J.str(mt, "recurrence_type", "recurring_type")));
+                v.put("repeat_interval", J.str(mt, "repeat_interval").isEmpty() ? "1" : J.str(mt, "repeat_interval"));
+                if (!J.str(mt, "end_times").isEmpty()) {
+                    v.put("endBy", "END_TIMES");
+                    v.put("end_times", J.str(mt, "end_times"));
+                } else if (J.str(mt, "end_date_time").length() >= 10) {
+                    v.put("end_date_time", J.str(mt, "end_date_time").substring(0, 10));
+                }
+                if (!J.str(mt, "monthly_day").isEmpty()) {
+                    v.put("monthlyByDay", J.str(mt, "monthly_day"));
+                }
+                for (String d : J.str(mt, "weekly_days").split(",")) {
+                    if (!d.isBlank()) {
+                        chosenDays.add(d.trim());
+                    }
+                }
+            }
         }
         if (ctx.isPost()) {
             for (String k : v.keySet()) {
                 v.put(k, ctx.param(k, v.get(k)));
             }
+            chosenDays = ctx.params("weeklyWeekDays");
         }
 
         JsonObject tz = ctx.call("utility.getTimezones", Map.of(), () -> c.utility().getTimezones());
@@ -478,22 +517,21 @@ public final class Pages {
 
         Ui.C rep = Ui.fieldset("Repeat");
         rep.add("items", Ui.formRow()
-                .add("items", Ui.select("recurring_type", "Repeats", ctx.param("recurring_type"),
+                .add("items", Ui.select("recurring_type", "Repeats", v.get("recurring_type"),
                         Ui.options("", "Does not repeat", "daily", "Daily", "weekly", "Weekly", "monthly", "Monthly")))
-                .add("items", Ui.field("number", "repeat_interval", "Every", ctx.param("repeat_interval", "1")).set("min", 1).set("max", 15))
-                .add("items", Ui.select("endBy", "Ends", ctx.param("endBy", "END_DATETIME"),
+                .add("items", Ui.field("number", "repeat_interval", "Every", v.get("repeat_interval")).set("min", 1).set("max", 15))
+                .add("items", Ui.select("endBy", "Ends", v.get("endBy"),
                         Ui.options("END_DATETIME", "On a date", "END_TIMES", "After a number of times")))
-                .add("items", Ui.field("date", "end_date_time", "End date", ctx.param("end_date_time")))
-                .add("items", Ui.field("number", "end_times", "Times", ctx.param("end_times", "5")).set("min", 1)));
+                .add("items", Ui.field("date", "end_date_time", "End date", v.get("end_date_time")))
+                .add("items", Ui.field("number", "end_times", "Times", v.get("end_times")).set("min", 1)));
         Ui.C days = Ui.checks().set("label", "Weekdays (weekly)");
         String[] names = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-        List<String> chosenDays = ctx.params("weeklyWeekDays");
         for (int i = 0; i < 7; i++) {
             days.add("items", Ui.check("weeklyWeekDays", String.valueOf(i + 1), names[i], chosenDays.contains(String.valueOf(i + 1))));
         }
         rep.add("items", days);
         rep.add("items", Ui.formRow()
-                .add("items", Ui.field("number", "monthlyByDay", "Day of month (monthly)", ctx.param("monthlyByDay", "1")).set("min", 1).set("max", 31)));
+                .add("items", Ui.field("number", "monthlyByDay", "Day of month (monthly)", v.get("monthlyByDay")).set("min", 1).set("max", 31)));
         rep.set("hint", "Weekly needs at least one weekday. An end date can be at most 3 months ahead.");
         f.add("items", rep);
 
@@ -1153,14 +1191,19 @@ public final class Pages {
             JsonObject res = null;
             String back = "webinars";
             if (op.equals("schedule")) {
+                boolean visitors = !ctx.param("visitors").isEmpty();
                 Map<String, Object> q = m("title", ctx.param("title"), "topic", ctx.param("title"),
                         "startAt", ctx.param("startAt").replace('T', ' ') + ":00", "endAt", ctx.param("endAt").replace('T', ' ') + ":00",
-                        "timezone", ctx.param("timezone", "UTC"), "visitorsToggleMode", ctx.param("visitors").isEmpty() ? 0 : 1);
+                        "timezone", ctx.param("timezone", "UTC"), "setup", m("visitors", visitors));
+                if (visitors) {
+                    q.put("visitorsToggleMode", "new-guests-only");
+                }
+                // One person per line: name, e-mail, role.
                 List<Map<String, Object>> people = new ArrayList<>();
                 for (String line : ctx.param("people").split("\\r?\\n")) {
                     String[] parts = line.split(",");
-                    if (parts.length >= 1 && parts[0].contains("@")) {
-                        people.add(m("email", parts[0].trim(), "role", parts.length > 1 ? parts[1].trim() : "panelist"));
+                    if (parts.length >= 2 && !parts[0].isBlank()) {
+                        people.add(m("name", parts[0].trim(), "email", parts[1].trim(), "role", parts.length > 2 ? parts[2].trim() : "panelist"));
                     }
                 }
                 if (!people.isEmpty()) {
@@ -1171,7 +1214,7 @@ public final class Pages {
                     q.put("videoUrl", ctx.param("videoUrl"));
                 }
                 res = ctx.call("webinars.scheduleWebinar", q, () -> c.webinars().scheduleWebinar(q));
-                String room = J.str(res, "data.room", "room", "data.meeting_id");
+                String room = J.str(res, "room", "data.room", "meeting.meeting_id");
                 if (!room.isEmpty()) {
                     back = "webinars?room=" + enc(room);
                 }
@@ -1202,19 +1245,27 @@ public final class Pages {
         if (!room.isEmpty()) {
             Map<String, Object> q = m("room", room);
             JsonObject w = ctx.call("webinars.viewWebinar", q, () -> c.webinars().viewWebinar(q));
-            JsonObject d = J.obj(w, "data", "webinar");
-            Ui.C card = Ui.card(J.str(d, "title", "topic").isEmpty() ? "Webinar " + room : J.str(d, "title", "topic"), "");
+            JsonObject d = J.obj(w, "schedule", "data.schedule", "data", "webinar");
+            String title = J.str(d, "title");
+            if (title.isEmpty()) {
+                title = J.str(w, "meeting.topic", "data.title");
+            }
+            Ui.C card = Ui.card(title.isEmpty() ? "Webinar " + room : title, "");
             Ui.C kv = Ui.kv();
             kv.add("items", Ui.item("Room", room).set("mono", true).set("copy", room));
-            kv.add("items", Ui.item("Starts", J.str(d, "startAt", "start_at", "start_time")));
-            kv.add("items", Ui.item("Ends", J.str(d, "endAt", "end_at", "end_time")));
+            kv.add("items", Ui.item("Starts", when(J.str(d, "startAt", "start_at", "start_time"))));
+            kv.add("items", Ui.item("Ends", when(J.str(d, "endAt", "end_at", "end_time"))));
             kv.add("items", Ui.item("Time zone", J.str(d, "timezone")));
+            String joinUrl = J.str(w, "joinURL");
+            if (!joinUrl.isEmpty()) {
+                kv.add("items", Ui.item("Join link", joinUrl).set("href", joinUrl).set("copy", joinUrl));
+            }
             card.child(kv);
             Ui.C links = Ui.kv();
             for (String role : new String[] {"moderator", "panelist", "presenter", "participant", "visitor"}) {
                 Map<String, Object> tq = m("room", room, "role", role);
                 JsonObject tok = ctx.call("webinars.webinarToken", tq, () -> c.webinars().webinarToken(tq));
-                String url = J.str(tok, "data.url", "url", "data.link", "link", "data.join_url");
+                String url = J.str(tok, "joinURL", "data.joinURL", "data.url", "url", "data.join_url");
                 if (url.isEmpty() && !J.str(tok, "data.token", "token", "data.jwt", "jwt").isEmpty()) {
                     url = "https://" + CONFERENCE_DOMAIN + "/" + room + "?jwt=" + J.str(tok, "data.token", "token", "data.jwt", "jwt");
                 }
@@ -1244,12 +1295,12 @@ public final class Pages {
             p.add(Ui.card("Registrants", "").child(rt).child(rf));
         }
         Ui.C t = Ui.table("Webinar", "Starts", "Ends", "");
-        for (JsonObject w : J.list(list, "webinars", "data")) {
+        for (JsonObject w : J.list(list, "webinars", "schedules", "data")) {
             String r = J.str(w, "room", "meeting_id");
             Ui.C row = Ui.row();
             row.add("cells", Ui.cell(J.str(w, "title", "topic")).set("sub", r).set("subMono", true));
-            row.add("cells", Ui.cell(J.str(w, "startAt", "start_at", "start_time")));
-            row.add("cells", Ui.cell(J.str(w, "endAt", "end_at", "end_time")));
+            row.add("cells", Ui.cell(when(J.str(w, "startAt", "start_at", "start_time"))));
+            row.add("cells", Ui.cell(when(J.str(w, "endAt", "end_at", "end_time"))));
             row.add("actions", Ui.link("View", "webinars?room=" + enc(r)).set("style", "secondary").set("sm", true));
             row.add("actions", Ui.post("Delete", "webinars", Map.of("op", "delete", "room", r), "Delete this webinar?").set("style", "ghost").set("sm", true));
             t.add("rows", row);
@@ -1266,8 +1317,8 @@ public final class Pages {
         f.add("items", Ui.formRow()
                 .add("items", Ui.field("datetime-local", "startAt", "Starts", start.toString().substring(0, 16)).set("required", true))
                 .add("items", Ui.field("datetime-local", "endAt", "Ends", start.plusHours(1).toString().substring(0, 16)).set("required", true)));
-        f.add("items", Ui.field("textarea", "people", "People (one per line: e-mail, role)", "")
-                .set("placeholder", "anna@example.com, panelist\nraj@example.com, presenter")
+        f.add("items", Ui.field("textarea", "people", "People (one per line: name, e-mail, role)", "")
+                .set("placeholder", "Anna Lee, anna@example.com, panelist\nRaj Kumar, raj@example.com, presenter")
                 .set("hint", "Roles: moderator, panelist, presenter, participant."));
         f.add("items", Ui.field("url", "videoUrl", "Video URL (optional)", "").set("hint", "A pre-recorded video to play instead of a live stage."));
         f.add("items", Ui.checks().add("items", Ui.check("visitors", "1", "Visitors mode (large audience)", true)));
@@ -1680,16 +1731,44 @@ public final class Pages {
         }
     }
 
+    /** True when the signed-in user organizes the meeting (or when that can't be told). */
+    static boolean isOrganizer(Ctx ctx, JsonObject mt) {
+        String owner = J.str(mt, "user_id", "owner_id");
+        return owner.isEmpty() || ctx.conn.userId().isEmpty() || owner.equals(ctx.conn.userId());
+    }
+
+    /** The API's recurrence_type (1/2/3 or a name) as the form's value. */
+    static String recurrenceKey(String type) {
+        switch (type) {
+            case "1": return "daily";
+            case "2": return "weekly";
+            case "3": return "monthly";
+            default: return type.toLowerCase(java.util.Locale.ROOT);
+        }
+    }
+
     static String recurring(JsonObject mt) {
         if (!J.truthy(mt.get("is_recurring"))) {
             return "One-time";
         }
         String t = J.str(mt, "recurrence_type", "recurring_type");
-        return t.isEmpty() ? "Recurring" : humanize(t);
+        switch (t) {
+            case "1": return "Daily";
+            case "2": return "Weekly";
+            case "3": return "Monthly";
+            case "": return "Recurring";
+            default: return humanize(t);
+        }
     }
+
+    /** Options the server treats as on when the key is missing (presentation mode, share audio, share video). */
+    private static final java.util.Set<String> ON_BY_DEFAULT = java.util.Set.of("PRESENTATION_MODE", "SHARE_AUDIO", "SHARE_VIDEO");
 
     static String onOff(JsonObject settings, String key) {
         JsonElement v = settings.get(key);
+        if (v == null && ON_BY_DEFAULT.contains(key)) {
+            return "On";
+        }
         if (v == null) {
             JsonElement opts = settings.get("options");
             if (opts != null && opts.isJsonArray()) {
@@ -1711,6 +1790,10 @@ public final class Pages {
 
     /** "2026-12-24 10:00:00" -> "24 Dec 2026, 10:00 AM"; anything else is shown as it is. */
     static String when(String apiDateTime) {
+        if (apiDateTime.matches("\\d{12,}")) { // epoch milliseconds (webinar schedules)
+            return java.time.Instant.ofEpochMilli(Long.parseLong(apiDateTime)).atZone(java.time.ZoneOffset.UTC)
+                    .format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy, hh:mm a", java.util.Locale.ENGLISH)) + " UTC";
+        }
         try {
             java.time.LocalDateTime t = java.time.LocalDateTime.parse(apiDateTime.trim().replace(' ', 'T'));
             return t.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy, hh:mm a", java.util.Locale.ENGLISH));

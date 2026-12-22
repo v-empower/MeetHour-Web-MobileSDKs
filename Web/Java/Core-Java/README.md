@@ -64,7 +64,7 @@ called and the last raw request and response.
 |---|---|---|
 | Home | `/` | `account.getUserDetails`, `account.getDashboard` |
 | Settings | `/settings` | `login`, `refreshToken` |
-| Meetings | `/meetings` | `meetings.upcomingMeetings`, `completedMeetings`, `missedMeetings`, `archivedMeetings`, `viewMeeting`, `cancelMeeting`, `deleteMeeting`, `archiveMeeting`, `deleteOccurrence`, `updateOccurrence` |
+| Meetings | `/meetings` | `meetings.upcomingMeetings`, `completedMeetings`, `missedMeetings`, `archivedMeetings`, `viewMeeting`, `deleteMeeting`, `archiveMeeting`, `deleteOccurrence`, `updateOccurrence`, `cancelMeeting` (Decline, only on meetings you were invited to) |
 | Schedule | `/schedule` (`?meeting_id=` edits) | `utility.getTimezones`, `contacts.listContacts`, `meetings.scheduleMeeting`, `meetings.editMeeting` |
 | Join | `/join` | `meetings.viewMeeting`, `meetings.generateJwt`, conference via the Meet Hour JS API |
 | Contacts | `/contacts` | `contacts.listContacts`, `searchContacts`, `addContact`, `editContact`, `deleteContact`, `listGroups`, `addGroup`, `editGroup`, `deleteGroup`, `listGroupContacts`, `addContactsToGroup`, `removeContactsFromGroup`, `importGroupContacts` |

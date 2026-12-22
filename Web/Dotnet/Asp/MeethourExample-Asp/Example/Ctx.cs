@@ -119,7 +119,17 @@ public sealed class Ctx
 
     private static string PrettyBody(string body)
     {
-        try { return J.Pretty(JsonDocument.Parse(body).RootElement); } catch (JsonException) { return body; }
+        try
+        {
+            // A server error page can carry a stack trace: show the message, not the trace.
+            if (System.Text.Json.Nodes.JsonNode.Parse(body) is System.Text.Json.Nodes.JsonObject o)
+            {
+                foreach (var k in new[] { "trace", "file", "line" }) o.Remove(k);
+                return J.Pretty(JsonSerializer.SerializeToElement(o));
+            }
+            return J.Pretty(JsonDocument.Parse(body).RootElement);
+        }
+        catch (JsonException) { return body; }
     }
 
     private static string Label(string method) => method.Contains('.') ? method[(method.IndexOf('.') + 1)..] : method;

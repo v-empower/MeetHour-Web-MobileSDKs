@@ -153,7 +153,14 @@ public final class Ctx {
 
     private static String prettyBody(String body) {
         try {
-            return J.pretty(com.google.gson.JsonParser.parseString(body));
+            com.google.gson.JsonElement e = com.google.gson.JsonParser.parseString(body);
+            if (e.isJsonObject()) {
+                // A server error page can carry a stack trace: show the message, not the trace.
+                for (String k : new String[] {"trace", "file", "line"}) {
+                    e.getAsJsonObject().remove(k);
+                }
+            }
+            return J.pretty(e);
         } catch (RuntimeException e) {
             return body;
         }

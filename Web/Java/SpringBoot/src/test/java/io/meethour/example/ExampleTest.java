@@ -24,6 +24,9 @@ class ExampleTest {
         assertArrayEquals(new String[] {"12:00", "PM"}, Pages.time12("12:00"));
         assertEquals("24 Dec 2026, 10:00 AM", Pages.when("2026-12-24 10:00:00"));
         assertEquals("soon", Pages.when("soon"));
+        assertEquals("28 Dec 2026, 10:00 AM UTC", Pages.when("1798452000000"));
+        assertEquals("weekly", Pages.recurrenceKey("2"));
+        assertEquals("monthly", Pages.recurrenceKey("monthly"));
     }
 
     @Test

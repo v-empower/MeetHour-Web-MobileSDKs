@@ -27,6 +27,8 @@ public sealed class Connection
     public Ui.C? Flash { get; set; }
     public string Email { get; private set; } = "";
     public string SubscriptionId { get; private set; } = "";
+    /// <summary>The signed-in user's id; meetings with another user_id are invitations.</summary>
+    public string UserId { get; private set; } = "";
     public bool IsConnected => _client?.AccessToken != null;
     public MeetHourClient? Client => IsConnected ? _client : null;
     public bool HasCredentials => ClientId != "" && ClientSecret != "" && Username != "" && Password != "";
@@ -61,10 +63,12 @@ public sealed class Connection
                 return false;
             }
             _client = c;
-            var me = await ctx.Call("account.getUserDetails", new { }, () => c.Account.GetUserDetailsAsync());
-            Email = J.Str(me, "data.email", "email", "user.email");
+            // The token's user (GET userdetails answers under "success").
+            var me = await ctx.Call("account.getUserDetailsFromToken", new { }, () => c.Account.GetUserDetailsFromTokenAsync());
+            Email = J.Str(me, "success.email", "data.email", "email");
             if (Email == "") Email = Username;
-            SubscriptionId = J.Str(me, "data.subscription_id", "subscription_id");
+            UserId = J.Str(me, "success.id", "data.id", "id");
+            SubscriptionId = J.Str(me, "success.subscription_id", "data.subscription_id", "subscription_id");
             return true;
         }
         finally { _lock.Release(); }
@@ -81,6 +85,7 @@ public sealed class Connection
         _client = null;
         Email = "";
         SubscriptionId = "";
+        UserId = "";
         _triedEnv = true;
     }
 }

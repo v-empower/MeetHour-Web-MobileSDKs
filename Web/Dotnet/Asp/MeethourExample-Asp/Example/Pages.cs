@@ -174,20 +174,24 @@ public static class Pages
                 row.Add("cells", Ui.Cell(When(J.Str(mt, "start_time", "meeting_date"))).Set("sub", J.Str(mt, "timezone")));
                 row.Add("cells", Ui.Cell(Duration(mt)));
                 row.Add("cells", Ui.Cell("").Set("badge", Recurring(mt)));
+                var mine = IsOrganizer(ctx, mt);
                 if (l[0] != "completed" && l[0] != "archived")
                     row.Add("actions", Ui.Link("Join", "join?meeting_id=" + Enc(id) + PcodeParam(mt)).Set("sm", true));
                 row.Add("actions", Ui.Link("View", "meetings?view=" + Enc(id)).Set("style", "secondary").Set("sm", true));
-                if (l[0] == "upcoming")
+                if (mine)
                 {
-                    row.Add("actions", Ui.Link("Edit", "schedule?meeting_id=" + Enc(id)).Set("style", "secondary").Set("sm", true));
-                    row.Add("actions", Ui.Post("Cancel", "meetings", H("op", "cancel", "meeting_id", id),
-                        "Cancel this meeting? Attendees are notified.").Set("style", "ghost").Set("sm", true));
+                    // Organizers edit, archive or delete their meetings (cancelMeeting is the invitee's decline).
+                    if (l[0] == "upcoming")
+                        row.Add("actions", Ui.Link("Edit", "schedule?meeting_id=" + Enc(id)).Set("style", "secondary").Set("sm", true));
+                    if (l[0] != "archived")
+                        row.Add("actions", Ui.Post("Archive", "meetings", H("op", "archive", "id", J.Str(mt, "id"), "tab", l[0]),
+                            "Archive this meeting?").Set("style", "ghost").Set("sm", true));
+                    row.Add("actions", Ui.Post("Delete", "meetings", H("op", "delete", "meeting_id", id, "tab", l[0]),
+                        "Delete this meeting? This can't be undone.").Set("style", "ghost").Set("sm", true));
                 }
-                if (l[0] is "completed" or "missed")
-                    row.Add("actions", Ui.Post("Archive", "meetings", H("op", "archive", "id", J.Str(mt, "id"), "tab", l[0]),
-                        "Archive this meeting?").Set("style", "ghost").Set("sm", true));
-                row.Add("actions", Ui.Post("Delete", "meetings", H("op", "delete", "meeting_id", id, "tab", l[0]),
-                    "Delete this meeting? This can't be undone.").Set("style", "ghost").Set("sm", true));
+                else if (l[0] == "upcoming")
+                    row.Add("actions", Ui.Post("Decline", "meetings", H("op", "decline", "meeting_id", id, "tab", l[0]),
+                        "Decline this invitation? The organizer is told.").Set("style", "ghost").Set("sm", true));
                 table.Add("rows", row);
             }
             table.Set("emptyState", Ui.Empty(l[3], l[4]));
@@ -206,8 +210,9 @@ public static class Pages
         JsonElement? res = null;
         switch (op)
         {
-            case "cancel":
+            case "decline":
             {
+                // cancelMeeting declines an invitation; the API refuses it (403) for the organizer.
                 var q = D("meeting_id", id);
                 res = await ctx.Call("meetings.cancelMeeting", q, () => c.Meetings.CancelMeetingAsync(q));
                 break;
@@ -273,11 +278,16 @@ public static class Pages
         };
         foreach (var t in tools) kv.Add("items", Ui.Item(t[0], OnOff(settings, t[1])));
         card.Child(kv);
-        card.Child(Ui.Buttons()
+        var buttons = Ui.Buttons()
             .Add("items", Ui.Link("Join", "join?meeting_id=" + Enc(meetingId) + PcodeParam(mt)))
-            .Add("items", Ui.Link("Edit", "schedule?meeting_id=" + Enc(meetingId)).Set("style", "secondary"))
-            .Add("items", Ui.Link("Analytics", "analytics?meeting_id=" + Enc(meetingId)).Set("style", "secondary"))
-            .Add("items", Ui.Post("Archive", "meetings", H("op", "archive", "id", J.Str(mt, "id")), "Archive this meeting?").Set("style", "ghost")));
+            .Add("items", Ui.Link("Analytics", "analytics?meeting_id=" + Enc(meetingId)).Set("style", "secondary"));
+        if (IsOrganizer(ctx, mt))
+            buttons.Add("items", Ui.Link("Edit", "schedule?meeting_id=" + Enc(meetingId)).Set("style", "secondary"))
+                .Add("items", Ui.Post("Archive", "meetings", H("op", "archive", "id", J.Str(mt, "id")), "Archive this meeting?").Set("style", "ghost"))
+                .Add("items", Ui.Post("Delete", "meetings", H("op", "delete", "meeting_id", meetingId), "Delete this meeting? This can't be undone.").Set("style", "ghost"));
+        else
+            buttons.Add("items", Ui.Post("Decline", "meetings", H("op", "decline", "meeting_id", meetingId), "Decline this invitation? The organizer is told.").Set("style", "ghost"));
+        card.Child(buttons);
         p.Add(card);
 
         var attendees = J.List(res, "meeting_attendees", "data.meeting_attendees");
@@ -384,7 +394,14 @@ public static class Pages
             ["duration_hr"] = "1",
             ["duration_min"] = "0",
             ["timezone"] = "UTC",
+            ["recurring_type"] = "",
+            ["repeat_interval"] = "1",
+            ["endBy"] = "END_DATETIME",
+            ["end_date_time"] = "",
+            ["end_times"] = "5",
+            ["monthlyByDay"] = "1",
         };
+        var chosenDays = new List<string>();
         var settings = J.Obj(null);
         if (editing)
         {
@@ -402,8 +419,22 @@ public static class Pages
             var minutes = Minutes(mt);
             v["duration_hr"] = (minutes / 60).ToString(CultureInfo.InvariantCulture);
             v["duration_min"] = (minutes % 60 / 15 * 15).ToString(CultureInfo.InvariantCulture);
+            // Keep the recurrence: an edit without it turns the series into a one-time meeting.
+            if (J.Truthy(J.At(mt, "is_recurring")))
+            {
+                v["recurring_type"] = RecurrenceKey(J.Str(mt, "recurrence_type", "recurring_type"));
+                v["repeat_interval"] = J.Str(mt, "repeat_interval") == "" ? "1" : J.Str(mt, "repeat_interval");
+                if (J.Str(mt, "end_times") != "") { v["endBy"] = "END_TIMES"; v["end_times"] = J.Str(mt, "end_times"); }
+                else if (J.Str(mt, "end_date_time").Length >= 10) v["end_date_time"] = J.Str(mt, "end_date_time")[..10];
+                if (J.Str(mt, "monthly_day") != "") v["monthlyByDay"] = J.Str(mt, "monthly_day");
+                chosenDays = J.Str(mt, "weekly_days").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+            }
         }
-        if (ctx.IsPost) foreach (var k in v.Keys.ToList()) v[k] = ctx.Param(k, v[k]);
+        if (ctx.IsPost)
+        {
+            foreach (var k in v.Keys.ToList()) v[k] = ctx.Param(k, v[k]);
+            chosenDays = ctx.Params("weeklyWeekDays");
+        }
 
         var tz = await ctx.Call("utility.getTimezones", new { }, () => c.Utility.GetTimezonesAsync());
         var tzOptions = J.List(tz, "timezones").Select(t => Ui.Option(J.Str(t, "value", "tz", "timezone", "name"), J.Str(t, "name", "label", "value"))).ToList();
@@ -448,21 +479,20 @@ public static class Pages
 
         var rep = Ui.Fieldset("Repeat");
         rep.Add("items", Ui.FormRow()
-            .Add("items", Ui.Select("recurring_type", "Repeats", ctx.Param("recurring_type"),
+            .Add("items", Ui.Select("recurring_type", "Repeats", v["recurring_type"],
                 Ui.Options("", "Does not repeat", "daily", "Daily", "weekly", "Weekly", "monthly", "Monthly")))
-            .Add("items", Ui.Field("number", "repeat_interval", "Every", ctx.Param("repeat_interval", "1")).Set("min", 1).Set("max", 15))
-            .Add("items", Ui.Select("endBy", "Ends", ctx.Param("endBy", "END_DATETIME"),
+            .Add("items", Ui.Field("number", "repeat_interval", "Every", v["repeat_interval"]).Set("min", 1).Set("max", 15))
+            .Add("items", Ui.Select("endBy", "Ends", v["endBy"],
                 Ui.Options("END_DATETIME", "On a date", "END_TIMES", "After a number of times")))
-            .Add("items", Ui.Field("date", "end_date_time", "End date", ctx.Param("end_date_time")))
-            .Add("items", Ui.Field("number", "end_times", "Times", ctx.Param("end_times", "5")).Set("min", 1)));
+            .Add("items", Ui.Field("date", "end_date_time", "End date", v["end_date_time"]))
+            .Add("items", Ui.Field("number", "end_times", "Times", v["end_times"]).Set("min", 1)));
         var days = Ui.Checks().Set("label", "Weekdays (weekly)");
         string[] names = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
-        var chosenDays = ctx.Params("weeklyWeekDays");
         for (var i = 0; i < 7; i++)
             days.Add("items", Ui.Check("weeklyWeekDays", (i + 1).ToString(CultureInfo.InvariantCulture), names[i], chosenDays.Contains((i + 1).ToString(CultureInfo.InvariantCulture))));
         rep.Add("items", days);
         rep.Add("items", Ui.FormRow()
-            .Add("items", Ui.Field("number", "monthlyByDay", "Day of month (monthly)", ctx.Param("monthlyByDay", "1")).Set("min", 1).Set("max", 31)));
+            .Add("items", Ui.Field("number", "monthlyByDay", "Day of month (monthly)", v["monthlyByDay"]).Set("min", 1).Set("max", 31)));
         rep.Set("hint", "Weekly needs at least one weekday. An end date can be at most 3 months ahead.");
         f.Add("items", rep);
 
@@ -1090,19 +1120,23 @@ public static class Pages
             var back = "webinars";
             if (op == "schedule")
             {
+                var visitors = ctx.Param("visitors") != "";
                 var q = D("title", ctx.Param("title"), "topic", ctx.Param("title"),
                     "startAt", ctx.Param("startAt").Replace('T', ' ') + ":00", "endAt", ctx.Param("endAt").Replace('T', ' ') + ":00",
-                    "timezone", ctx.Param("timezone", "UTC"), "visitorsToggleMode", ctx.Param("visitors") == "" ? 0 : 1);
+                    "timezone", ctx.Param("timezone", "UTC"), "setup", D("visitors", visitors));
+                if (visitors) q["visitorsToggleMode"] = "new-guests-only";
+                // One person per line: name, e-mail, role.
                 var people = new List<Dictionary<string, object?>>();
                 foreach (var line in ctx.Param("people").Split('\n'))
                 {
                     var parts = line.Trim().Split(',');
-                    if (parts[0].Contains('@')) people.Add(D("email", parts[0].Trim(), "role", parts.Length > 1 ? parts[1].Trim() : "panelist"));
+                    if (parts.Length >= 2 && parts[0].Trim() != "")
+                        people.Add(D("name", parts[0].Trim(), "email", parts[1].Trim(), "role", parts.Length > 2 ? parts[2].Trim() : "panelist"));
                 }
                 if (people.Count > 0) q["people"] = people;
                 if (ctx.Param("videoUrl") != "") { q["videoSource"] = "url"; q["videoUrl"] = ctx.Param("videoUrl"); }
                 res = await ctx.Call("webinars.scheduleWebinar", q, () => c.Webinars.ScheduleWebinarAsync(q));
-                var room = J.Str(res, "data.room", "room", "data.meeting_id");
+                var room = J.Str(res, "room", "data.room", "meeting.meeting_id");
                 if (room != "") back = "webinars?room=" + Enc(room);
             }
             else if (op == "delete")
@@ -1132,21 +1166,24 @@ public static class Pages
         {
             var q = D("room", roomId);
             var w = await ctx.Call("webinars.viewWebinar", q, () => c.Webinars.ViewWebinarAsync(q));
-            var d = J.Obj(w, "data", "webinar");
-            var title = J.Str(d, "title", "topic");
+            var d = J.Obj(w, "schedule", "data.schedule", "data", "webinar");
+            var title = J.Str(d, "title");
+            if (title == "") title = J.Str(w, "meeting.topic", "data.title");
             var card = Ui.Card(title == "" ? "Webinar " + roomId : title, "");
             var kv = Ui.Kv();
             kv.Add("items", Ui.Item("Room", roomId).Set("mono", true).Set("copy", roomId));
-            kv.Add("items", Ui.Item("Starts", J.Str(d, "startAt", "start_at", "start_time")));
-            kv.Add("items", Ui.Item("Ends", J.Str(d, "endAt", "end_at", "end_time")));
+            kv.Add("items", Ui.Item("Starts", When(J.Str(d, "startAt", "start_at", "start_time"))));
+            kv.Add("items", Ui.Item("Ends", When(J.Str(d, "endAt", "end_at", "end_time"))));
             kv.Add("items", Ui.Item("Time zone", J.Str(d, "timezone")));
+            var joinUrl = J.Str(w, "joinURL");
+            if (joinUrl != "") kv.Add("items", Ui.Item("Join link", joinUrl).Set("href", joinUrl).Set("copy", joinUrl));
             card.Child(kv);
             var links = Ui.Kv();
             foreach (var role in new[] { "moderator", "panelist", "presenter", "participant", "visitor" })
             {
                 var tq = D("room", roomId, "role", role);
                 var tok = await ctx.Call("webinars.webinarToken", tq, () => c.Webinars.WebinarTokenAsync(tq));
-                var url = J.Str(tok, "data.url", "url", "data.link", "link", "data.join_url");
+                var url = J.Str(tok, "joinURL", "data.joinURL", "data.url", "url", "data.join_url");
                 var token = J.Str(tok, "data.token", "token", "data.jwt", "jwt");
                 if (url == "" && token != "") url = "https://" + ConferenceDomain + "/" + roomId + "?jwt=" + token;
                 links.Add("items", Ui.Item(Humanize(role), url).Set("href", url).Set("copy", url));
@@ -1176,13 +1213,13 @@ public static class Pages
             p.Add(Ui.Card("Registrants", "").Child(rt).Child(rf));
         }
         var t = Ui.Table("Webinar", "Starts", "Ends", "");
-        foreach (var w in J.List(list, "webinars", "data"))
+        foreach (var w in J.List(list, "webinars", "schedules", "data"))
         {
             var r = J.Str(w, "room", "meeting_id");
             var row = Ui.Row();
             row.Add("cells", Ui.Cell(J.Str(w, "title", "topic")).Set("sub", r).Set("subMono", true));
-            row.Add("cells", Ui.Cell(J.Str(w, "startAt", "start_at", "start_time")));
-            row.Add("cells", Ui.Cell(J.Str(w, "endAt", "end_at", "end_time")));
+            row.Add("cells", Ui.Cell(When(J.Str(w, "startAt", "start_at", "start_time"))));
+            row.Add("cells", Ui.Cell(When(J.Str(w, "endAt", "end_at", "end_time"))));
             row.Add("actions", Ui.Link("View", "webinars?room=" + Enc(r)).Set("style", "secondary").Set("sm", true));
             row.Add("actions", Ui.Post("Delete", "webinars", H("op", "delete", "room", r), "Delete this webinar?").Set("style", "ghost").Set("sm", true));
             t.Add("rows", row);
@@ -1199,8 +1236,8 @@ public static class Pages
         f.Add("items", Ui.FormRow()
             .Add("items", Ui.Field("datetime-local", "startAt", "Starts", start.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)).Set("required", true))
             .Add("items", Ui.Field("datetime-local", "endAt", "Ends", start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)).Set("required", true)));
-        f.Add("items", Ui.Field("textarea", "people", "People (one per line: e-mail, role)", "")
-            .Set("placeholder", "anna@example.com, panelist\nraj@example.com, presenter")
+        f.Add("items", Ui.Field("textarea", "people", "People (one per line: name, e-mail, role)", "")
+            .Set("placeholder", "Anna Lee, anna@example.com, panelist\nRaj Kumar, raj@example.com, presenter")
             .Set("hint", "Roles: moderator, panelist, presenter, participant."));
         f.Add("items", Ui.Field("url", "videoUrl", "Video URL (optional)", "").Set("hint", "A pre-recorded video to play instead of a live stage."));
         f.Add("items", Ui.Checks().Add("items", Ui.Check("visitors", "1", "Visitors mode (large audience)", true)));
@@ -1576,16 +1613,36 @@ public static class Pages
         return int.TryParse(d, out var x) ? x : 0;
     }
 
+    /// <summary>True when the signed-in user organizes the meeting (or when that can't be told).</summary>
+    private static bool IsOrganizer(Ctx ctx, JsonElement mt)
+    {
+        var owner = J.Str(mt, "user_id", "owner_id");
+        return owner == "" || ctx.Conn.UserId == "" || owner == ctx.Conn.UserId;
+    }
+
+    /// <summary>The API's recurrence_type (1/2/3 or a name) as the form's value.</summary>
+    public static string RecurrenceKey(string type) => type switch
+    {
+        "1" => "daily",
+        "2" => "weekly",
+        "3" => "monthly",
+        _ => type.ToLowerInvariant(),
+    };
+
     private static string Recurring(JsonElement mt)
     {
         if (!J.Truthy(J.At(mt, "is_recurring"))) return "One-time";
         var t = J.Str(mt, "recurrence_type", "recurring_type");
-        return t == "" ? "Recurring" : Humanize(t);
+        return t switch { "1" => "Daily", "2" => "Weekly", "3" => "Monthly", "" => "Recurring", _ => Humanize(t) };
     }
+
+    /// <summary>Options the server treats as on when the key is missing (presentation mode, share audio, share video).</summary>
+    private static readonly HashSet<string> OnByDefault = new() { "PRESENTATION_MODE", "SHARE_AUDIO", "SHARE_VIDEO" };
 
     private static string OnOff(JsonElement settings, string key)
     {
         var v = J.At(settings, key);
+        if (v == null && OnByDefault.Contains(key)) return "On";
         if (v == null)
         {
             if (J.At(settings, "options") is { ValueKind: JsonValueKind.Array } opts && opts.EnumerateArray().Any(o => o.ToString() == key)) return "On";
@@ -1602,7 +1659,9 @@ public static class Pages
 
     /// <summary>"2026-12-24 10:00:00" -> "24 Dec 2026, 10:00 AM"; anything else is shown as it is.</summary>
     public static string When(string apiDateTime) =>
-        DateTime.TryParseExact(apiDateTime.Trim(), new[] { "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)
+        Regex.IsMatch(apiDateTime, @"^\d{12,}$") // epoch milliseconds (webinar schedules)
+            ? DateTimeOffset.FromUnixTimeMilliseconds(long.Parse(apiDateTime, CultureInfo.InvariantCulture)).UtcDateTime.ToString("d MMM yyyy, hh:mm tt", CultureInfo.InvariantCulture) + " UTC"
+            : DateTime.TryParseExact(apiDateTime.Trim(), new[] { "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)
             ? t.ToString("d MMM yyyy, hh:mm tt", CultureInfo.InvariantCulture)
             : apiDateTime;
 

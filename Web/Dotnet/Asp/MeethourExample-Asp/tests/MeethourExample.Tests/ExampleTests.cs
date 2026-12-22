@@ -20,6 +20,9 @@ public class ExampleTests
         Assert.Equal(new[] { "12:00", "PM" }, Pages.Time12("12:00"));
         Assert.Equal("24 Dec 2026, 10:00 AM", Pages.When("2026-12-24 10:00:00"));
         Assert.Equal("soon", Pages.When("soon"));
+        Assert.Equal("28 Dec 2026, 10:00 AM UTC", Pages.When("1798452000000"));
+        Assert.Equal("weekly", Pages.RecurrenceKey("2"));
+        Assert.Equal("monthly", Pages.RecurrenceKey("monthly"));
     }
 
     [Fact]

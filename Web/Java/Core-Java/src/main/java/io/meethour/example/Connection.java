@@ -25,6 +25,7 @@ public final class Connection {
     private volatile MeetHourClient client;
     private volatile String email = "";
     private volatile String subscriptionId = "";
+    private volatile String userId = "";
     private volatile boolean triedEnv;
     /** One-shot message shown on the next page after a redirect. */
     public volatile Map<String, Object> flash;
@@ -47,6 +48,11 @@ public final class Connection {
 
     public String subscriptionId() {
         return subscriptionId;
+    }
+
+    /** The signed-in user's id; meetings with another user_id are invitations. */
+    public String userId() {
+        return userId;
     }
 
     public boolean hasCredentials() {
@@ -85,12 +91,14 @@ public final class Connection {
             return false;
         }
         client = c;
-        JsonObject me = ctx.call("account.getUserDetails", Map.of(), () -> c.account().getUserDetails());
-        email = J.str(me, "data.email", "email", "user.email");
+        // The token's user (GET userdetails answers under "success").
+        JsonObject me = ctx.call("account.getUserDetailsFromToken", Map.of(), () -> c.account().getUserDetailsFromToken());
+        email = J.str(me, "success.email", "data.email", "email");
         if (email.isEmpty()) {
             email = username;
         }
-        subscriptionId = J.str(me, "data.subscription_id", "subscription_id");
+        userId = J.str(me, "success.id", "data.id", "id");
+        subscriptionId = J.str(me, "success.subscription_id", "data.subscription_id", "subscription_id");
         return true;
     }
 
@@ -106,6 +114,7 @@ public final class Connection {
         client = null;
         email = "";
         subscriptionId = "";
+        userId = "";
         triedEnv = true;
     }
 }
