@@ -19,6 +19,9 @@ dependencies:
       url: https://github.com/v-empower/meet_hour_flutter_sdk.git
       ref: feat/v1.2-full-coverage
 
+  # 8.1-10.x share one API and resolve from Flutter 3.22 (8.3.2) to the latest stable (10.x);
+  # 11 and later need Dart 3.5 and changed the API.
+  file_picker: '>=8.1.0 <11.0.0'
   flutter_svg: '>=2.0.0 <3.0.0'
   flutter_timezone: '>=3.0.0 <6.0.0'
   http: '>=1.2.0 <2.0.0'

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'package:MeetHourSDKTest/pages/webinar_details.dart';
 import 'package:MeetHourSDKTest/services/session.dart';
 import 'package:MeetHourSDKTest/theme/app_theme.dart';
 import 'package:MeetHourSDKTest/widgets/common.dart';
 
 /// Webinar roles a join token can carry.
-const webinarRoles = ['moderator', 'panelist', 'presenter', 'participant', 'visitor'];
 
 /// Webinars: list, schedule, role links, join with a role token, registrants. Needs the Webinar plan.
 class WebinarsPage extends StatefulWidget {
@@ -140,246 +140,6 @@ String _when(dynamic value) {
   return textOf(value);
 }
 
-/// One webinar: details, role links and registrants.
-class WebinarDetailsPage extends StatefulWidget {
-  const WebinarDetailsPage({super.key, required this.room, this.title = ''});
-
-  final String room;
-  final String title;
-
-  @override
-  State<WebinarDetailsPage> createState() => _WebinarDetailsPageState();
-}
-
-class _WebinarDetailsPageState extends State<WebinarDetailsPage> {
-  final _session = MeetHourSession.instance;
-  Map<String, dynamic>? _webinar;
-  List<Map<String, dynamic>> _registrants = [];
-  final Map<String, Map<String, dynamic>> _tokens = {};
-  String? _error;
-  bool _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    final params = {'room': widget.room};
-    try {
-      final view = await _session.run('webinars.viewWebinar', params, (c) => c.webinars.viewWebinar(params));
-      final registrants =
-          await _session.run('webinars.listRegistrants', params, (c) => c.webinars.listRegistrants(params));
-      if (!mounted) return;
-      setState(() {
-        _webinar = view;
-        _registrants = listFrom(registrants, const ['registrants']);
-      });
-    } catch (e) {
-      if (mounted) setState(() => _error = MeetHourSession.describeError(e));
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _token(String role) async {
-    final params = {'room': widget.room, 'role': role, 'name': role == 'visitor' ? 'Audience' : 'Example $role'};
-    try {
-      final response = await _session.run('webinars.webinarToken', params, (c) => c.webinars.webinarToken(params));
-      if (mounted) setState(() => _tokens[role] = response);
-    } catch (e) {
-      if (mounted) showMessage(context, MeetHourSession.describeError(e));
-    }
-  }
-
-  void _joinAs(String role) {
-    final token = _tokens[role];
-    if (token == null) return;
-    final link = Uri.tryParse(textOf(token['joinURL'] ?? token['joinUrl'], ''));
-    Navigator.of(context).popUntil((route) => route.isFirst);
-    _session.requestJoin(JoinRequest(
-      widget.room,
-      token: textOf(token['jwt'], ''),
-      pcode: link?.queryParameters['pcode'],
-      label: 'Webinar · $role',
-    ));
-  }
-
-  Future<void> _addRegistrant() async {
-    final first = TextEditingController();
-    final last = TextEditingController();
-    final email = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Add registrant'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(controller: first, decoration: const InputDecoration(labelText: 'First name')),
-            const SizedBox(height: 12),
-            TextField(controller: last, decoration: const InputDecoration(labelText: 'Last name')),
-            const SizedBox(height: 12),
-            TextField(
-              controller: email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Email'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Add')),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    final params = {
-      'room': widget.room,
-      'first_name': first.text.trim(),
-      'last_name': last.text.trim(),
-      'email': email.text.trim(),
-    };
-    try {
-      await _session.run('webinars.createRegistrant', params, (c) => c.webinars.createRegistrant(params));
-      if (mounted) showMessage(context, 'Registered. Meet Hour e-mails them their join link.');
-      _load();
-    } catch (e) {
-      if (mounted) showMessage(context, MeetHourSession.describeError(e));
-    }
-  }
-
-  Future<void> _delete() async {
-    final ok = await confirmAction(context,
-        title: 'Remove webinar?',
-        message: 'Turns ${widget.room} back into a normal meeting. The meeting itself stays.',
-        confirmLabel: 'Remove');
-    if (!ok) return;
-    final params = {'room': widget.room};
-    try {
-      await _session.run('webinars.deleteWebinar', params, (c) => c.webinars.deleteWebinar(params));
-      if (mounted) Navigator.of(context).pop();
-    } catch (e) {
-      if (mounted) showMessage(context, MeetHourSession.describeError(e));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final w = _webinar ?? const <String, dynamic>{};
-    final schedule = w['schedule'] is Map ? Map<String, dynamic>.from(w['schedule']) : w;
-    final meeting = w['meeting'] is Map ? Map<String, dynamic>.from(w['meeting']) : const <String, dynamic>{};
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.room)),
-      body: AppPage(
-        icon: Icons.podcasts_outlined,
-        title: textOf(meeting['topic'] ?? schedule['topic'], widget.title.isEmpty ? 'Webinar' : widget.title),
-        subtitle: 'Role links, registrants and joining with a role token.',
-        sdkMethods: const [
-          'webinars.viewWebinar',
-          'webinars.webinarToken',
-          'webinars.listRegistrants',
-          'webinars.createRegistrant',
-          'webinars.deleteWebinar',
-        ],
-        onRefresh: _load,
-        children: [
-          if (_loading && _webinar == null) const LoadingBlock(),
-          if (_error != null) AppAlert(_error!),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const AppCardTitle('Details'),
-                const SizedBox(height: 8),
-                KeyValueList([
-                  ('Room', widget.room),
-                  ('Starts', _when(schedule['startAt'])),
-                  ('Ends', _when(schedule['endAt'])),
-                  ('Time zone', textOf(schedule['timezone'] ?? meeting['timezone'])),
-                ]),
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  onPressed: _delete,
-                  style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
-                  child: const Text('Remove webinar'),
-                ),
-              ],
-            ),
-          ),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const AppCardTitle('Role links'),
-                const SizedBox(height: 4),
-                const Text('Each link carries a join token for one role. Treat it like a password.',
-                    style: TextStyle(color: AppColors.muted)),
-                const SizedBox(height: 8),
-                for (final role in webinarRoles)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        SizedBox(width: 100, child: Text(role, style: const TextStyle(fontWeight: FontWeight.w600))),
-                        Expanded(
-                          child: _tokens[role] == null
-                              ? Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: TextButton(onPressed: () => _token(role), child: const Text('Get link')),
-                                )
-                              : Wrap(
-                                  children: [
-                                    CopyButton(textOf(_tokens[role]!['joinURL'] ?? _tokens[role]!['joinUrl'], ''),
-                                        label: 'Copy link'),
-                                    TextButton.icon(
-                                      onPressed: () => _joinAs(role),
-                                      icon: const Icon(Icons.video_call_outlined, size: 18),
-                                      label: Text('Join as $role'),
-                                    ),
-                                  ],
-                                ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(children: [
-                  const Expanded(child: AppCardTitle('Registrants')),
-                  TextButton.icon(
-                    onPressed: _addRegistrant,
-                    icon: const Icon(Icons.person_add_alt, size: 18),
-                    label: const Text('Add registrant'),
-                  ),
-                ]),
-                if (_registrants.isEmpty) const Text('No registrants yet.', style: TextStyle(color: AppColors.muted)),
-                for (final r in _registrants)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(textOf(r['name'], '${textOf(r['first_name'], '')} ${textOf(r['last_name'], '')}'.trim())),
-                    subtitle: Text('${textOf(r['email'])} · ${textOf(r['registered_at'])}'),
-                    trailing: StatusBadge(textOf(r['source'], 'api')),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _ScheduleWebinarDialog extends StatefulWidget {
   const _ScheduleWebinarDialog();
 
@@ -393,6 +153,10 @@ class _ScheduleWebinarDialogState extends State<_ScheduleWebinarDialog> {
   DateTime _start = DateTime.now().add(const Duration(hours: 1));
   int _minutes = 60;
   bool _visitors = true;
+  String _registration = 'none';
+  final _externalUrl = TextEditingController();
+  final _capacity = TextEditingController();
+  bool _notify = false;
   bool _saving = false;
   String? _error;
 
@@ -431,6 +195,14 @@ class _ScheduleWebinarDialogState extends State<_ScheduleWebinarDialog> {
       'people': [
         {'name': 'Audience link', 'role': 'visitor'},
       ],
+      'registration': {
+        'mode': _registration,
+        if (_registration == 'external') 'external_url': _externalUrl.text.trim(),
+        if (_registration != 'none' && int.tryParse(_capacity.text.trim()) != null)
+          'capacity': int.parse(_capacity.text.trim()),
+      },
+      // E-mail the people above their role links.
+      'notify': _notify,
     };
     try {
       await MeetHourSession.instance
@@ -461,7 +233,6 @@ class _ScheduleWebinarDialogState extends State<_ScheduleWebinarDialog> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<int>(
-                // ignore: deprecated_member_use
                 value: _minutes,
                 decoration: const InputDecoration(labelText: 'Duration'),
                 items: const [30, 60, 90, 120, 180]
@@ -479,6 +250,40 @@ class _ScheduleWebinarDialogState extends State<_ScheduleWebinarDialog> {
                 value: _visitors,
                 onChanged: (v) => setState(() => _visitors = v),
                 title: const Text('Audience (visitors) mode'),
+              ),
+              const SizedBox(height: 4),
+              DropdownButtonFormField<String>(
+                value: _registration,
+                decoration: const InputDecoration(labelText: 'Registration'),
+                items: const [
+                  DropdownMenuItem(value: 'none', child: Text('No registration')),
+                  DropdownMenuItem(value: 'page', child: Text('Meet Hour landing page')),
+                  DropdownMenuItem(value: 'external', child: Text('My own registration page')),
+                ],
+                onChanged: (v) => setState(() => _registration = v ?? 'none'),
+              ),
+              if (_registration == 'external') ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _externalUrl,
+                  keyboardType: TextInputType.url,
+                  decoration: const InputDecoration(labelText: 'External registration URL'),
+                ),
+              ],
+              if (_registration != 'none') ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _capacity,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Capacity (seats)', hintText: 'Empty for no limit'),
+                ),
+              ],
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _notify,
+                onChanged: (v) => setState(() => _notify = v ?? false),
+                title: const Text('Notify people'),
+                subtitle: const Text('E-mail everyone with a role their link.'),
               ),
             ],
           ),
