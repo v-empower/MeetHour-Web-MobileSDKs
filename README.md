@@ -32,8 +32,8 @@ Every web example uses the same UI (`Web/_shared/`, see [the page spec](Web/_sha
 
 | Platform | Stack | Folder | SDK |
 |---|---|---|---|
-| Web · JavaScript | Generic JavaScript | [Web/Javascript/Generic-Javascript](Web/Javascript/Generic-Javascript) | Conference JS API |
-| | jQuery | [Web/Javascript/JQuery](Web/Javascript/JQuery) | Conference JS API |
+| Web · JavaScript | Generic JavaScript | [Web/Javascript/Generic-Javascript](Web/Javascript/Generic-Javascript) | Conference JS API + the Node.js example's `/api` |
+| | jQuery | [Web/Javascript/JQuery](Web/Javascript/JQuery) | Conference JS API + the Node.js example's `/api` |
 | | React | [Web/Javascript/React](Web/Javascript/React) | [meet-hour-react-web-sdk](https://www.npmjs.com/package/meet-hour-react-web-sdk) |
 | | Angular | [Web/Javascript/Angular](Web/Javascript/Angular) | [angular-meethour](https://github.com/v-empower/MeetHour-Angular-SDK) |
 | | Node.js (Express) | [Web/Javascript/NodeJS](Web/Javascript/NodeJS) | meet-hour-react-web-sdk/server |
