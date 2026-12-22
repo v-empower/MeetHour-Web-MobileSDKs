@@ -188,7 +188,7 @@ class WebinarsTest {
     void exportIsACsvDownload() {
         Page p = Webinars.page(new Ctx(request("GET", Map.of("webinar", "WB1", "export", "csv"), null)));
         assertTrue(p.isDownload());
-        assertEquals("webinar-WB1-registrants.csv", p.str("downloadName"));
+        assertEquals("registrants-WB1.csv", p.str("downloadName"));
         assertTrue(p.str("downloadType").startsWith("text/csv"));
         assertTrue(p.str("downloadContent").contains("raj@example.test"));
     }

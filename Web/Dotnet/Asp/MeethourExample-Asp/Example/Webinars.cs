@@ -538,7 +538,7 @@ public static class Webinars
             return p.Redirect("webinars?webinar=" + Enc(room) + "&tab=registrants");
         }
         var safe = new string(room.Where(ch => char.IsLetterOrDigit(ch) || ch is '_' or '-').ToArray());
-        return p.Download("webinar-" + safe + "-registrants.csv", "text/csv; charset=utf-8", csv ?? "");
+        return p.Download("registrants-" + safe + ".csv", "text/csv; charset=utf-8", csv ?? "");
     }
 
     // ---- helpers ----

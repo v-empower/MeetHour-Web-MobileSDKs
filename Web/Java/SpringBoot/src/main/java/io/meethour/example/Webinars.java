@@ -593,7 +593,7 @@ public final class Webinars {
             Pages.flashResult(ctx, null, "", "");
             return p.redirect("webinars?webinar=" + Pages.enc(room) + "&tab=registrants");
         }
-        return p.download("webinar-" + room.replaceAll("[^A-Za-z0-9_-]", "") + "-registrants.csv", "text/csv; charset=UTF-8", csv[0]);
+        return p.download("registrants-" + room.replaceAll("[^A-Za-z0-9_-]", "") + ".csv", "text/csv; charset=UTF-8", csv[0]);
     }
 
     // ---- helpers ----

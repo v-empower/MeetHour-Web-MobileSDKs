@@ -213,7 +213,7 @@ public class WebinarsTests
     {
         var p = await Webinars.Render(new Ctx(Request("GET", new() { ["webinar"] = "WB1", ["export"] = "csv" })));
         Assert.True(p.IsDownload);
-        Assert.Equal("webinar-WB1-registrants.csv", p.Str("downloadName"));
+        Assert.Equal("registrants-WB1.csv", p.Str("downloadName"));
         Assert.StartsWith("text/csv", p.Str("downloadType"));
         Assert.Contains("raj@example.test", p.Str("downloadContent"));
     }
