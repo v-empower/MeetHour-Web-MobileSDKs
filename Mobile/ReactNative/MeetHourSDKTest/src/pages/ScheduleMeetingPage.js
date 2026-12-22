@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as RNLocalize from 'react-native-localize';
 import {ApiCallsPanel} from '../components/ui';
 import {describeError, run, useSession} from '../services/session';
+import {DEFAULT_TOOLS, meetingToolParams} from '../components/MeetingTools';
 import ScheduleMeetingForm from '../components/ScheduleMeetingForm';
 import ModalView from '../components/ModalView';
 import ButtonComponent from '../components/ButtonComponent';
@@ -52,7 +53,7 @@ const ScheduleMeetingPage = ({setSelectedScreen, onMeetingCreated}) => {
         timezone: RNLocalize.getTimeZone(),
         instructions: 'Team call, join as soon as possible',
         is_show_portal: 0,
-        options: ['ALLOW_GUEST', 'JOIN_ANYTIME'],
+        ...meetingToolParams(DEFAULT_TOOLS, ['ALLOW_GUEST', 'JOIN_ANYTIME']),
         hostusers: [
           {
             first_name: firstName,

@@ -13,6 +13,7 @@ import {SelectList} from 'react-native-dropdown-select-list';
 import * as RNLocalize from 'react-native-localize';
 import {describeError, run} from '../services/session';
 import ButtonComponent from './ButtonComponent';
+import MeetingToolsField, {DEFAULT_TOOLS, meetingToolParams} from './MeetingTools';
 import styles, {colors, selectListStyles} from '../styles/styles';
 import {
   formatDate,
@@ -93,6 +94,7 @@ const ScheduleMeetingForm = ({onScheduled}) => {
   const [timezonesError, setTimezonesError] = useState('');
   const [isLoadingContacts, setIsLoadingContacts] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [tools, setTools] = useState(DEFAULT_TOOLS);
 
   const loadContacts = useCallback(async () => {
     setIsLoadingContacts(true);
@@ -216,7 +218,7 @@ const ScheduleMeetingForm = ({onScheduled}) => {
         duration_hr: 1,
         duration_min: 0,
         timezone,
-        options: ['ALLOW_GUEST'],
+        ...meetingToolParams(tools, ['ALLOW_GUEST']),
         is_show_portal: 1,
         send_calendar_invite: 1,
         attend: participants,
@@ -402,6 +404,8 @@ const ScheduleMeetingForm = ({onScheduled}) => {
         contacts={contacts}
         onRemove={remove(moderators, setModerators)}
       />
+
+      <MeetingToolsField tools={tools} onChange={setTools} />
 
       <ButtonComponent
         title="Schedule meeting"

@@ -5,6 +5,28 @@ import {Badge, Card, CardTitle, KeyValue, LinkButton, Loading, Notice, Page, Row
 import {describeError, listFrom, requestJoin, run} from '../services/session';
 import styles from '../styles/styles';
 
+const TOOL_SETTINGS: [string, string][] = [
+  ['Whiteboard', 'WHITE_BOARD'],
+  ['LivePad', 'LIVEPAD'],
+  ['Presentation mode', 'PRESENTATION_MODE'],
+  ['Share audio', 'SHARE_AUDIO'],
+  ['Share video', 'SHARE_VIDEO'],
+];
+
+/** A meeting setting (1/0) from meeting.settings; a missing key means on, as in the meeting JWT. */
+function onOff(settings: unknown, key: string): string {
+  let map: any = settings;
+  if (typeof map === 'string') {
+    try {
+      map = JSON.parse(map);
+    } catch {
+      map = {};
+    }
+  }
+  const value = map?.[key];
+  return value === undefined || value === null || String(value) === '1' || value === true ? 'On' : 'Off';
+}
+
 /** Meeting details: invitees, occurrences, cancel and delete. */
 export default function MeetingDetailsScreen({meetingId, onBack}: {meetingId: string; onBack: () => void}) {
   const [response, setResponse] = useState<any>();
@@ -117,6 +139,7 @@ export default function MeetingDetailsScreen({meetingId, onBack}: {meetingId: st
                 ['Duration', `${text(meeting.duration)} h`],
                 ['Agenda', meeting.agenda],
                 ['Organizer', response.organizer?.email],
+                ...TOOL_SETTINGS.map(([label, key]): [string, unknown] => [label, onOff(meeting.settings, key)]),
               ]}
             />
             <ButtonComponent

@@ -50,6 +50,51 @@ class MyCustomFormState extends State<MyCustomForm> {
   bool isInstant = false;
   bool hasToken = false;
 
+  /// Meeting tools, all on by default (as on the portal). The last three are sent as
+  /// presentation_mode / share_audio / share_video (1/0); Whiteboard and LivePad go in options[].
+  final Map<String, bool> meetingTools = {
+    'Whiteboard': true,
+    'LivePad': true,
+    'Presentation mode': true,
+    'Share audio': true,
+    'Share video': true,
+  };
+
+  Map<String, dynamic> get meetingToolParams => {
+        'options': [
+          if (meetingTools['Whiteboard']!) 'WHITE_BOARD',
+          if (meetingTools['LivePad']!) 'LIVEPAD',
+        ],
+        'presentation_mode': meetingTools['Presentation mode']! ? 1 : 0,
+        'share_audio': meetingTools['Share audio']! ? 1 : 0,
+        'share_video': meetingTools['Share video']! ? 1 : 0,
+      };
+
+  Widget meetingToolsCard() => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5.0, horizontal: 8.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Meeting tools', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final tool in meetingTools.keys)
+                  FilterChip(
+                    label: Text(tool),
+                    selected: meetingTools[tool]!,
+                    onSelected: (on) => setState(() => meetingTools[tool] = on),
+                  ),
+              ],
+            ),
+            const Text(
+              'Unchecked tools are sent as 0. Moderators always have Presentation mode, Share audio and Share video.',
+              style: TextStyle(color: AppColors.muted, fontSize: 12),
+            ),
+          ],
+        ),
+      );
+
   @override
   void initState() {
     super.initState();
@@ -272,6 +317,7 @@ class MyCustomFormState extends State<MyCustomForm> {
         'timezone': timezoneResponse,
         'send_calendar_invite': 1,
         'is_show_portal': 1,
+        ...meetingToolParams,
       };
       final response = await MeetHourSession.instance
           .run('meetings.scheduleMeeting', params, (c) => c.meetings.scheduleMeeting(params));
@@ -359,6 +405,7 @@ class MyCustomFormState extends State<MyCustomForm> {
         'is_show_portal': 1,
         if (attend.isNotEmpty) 'attend': attend,
         if (hostusers.isNotEmpty) 'hostusers': hostusers,
+        ...meetingToolParams,
       };
       final response = await MeetHourSession.instance
           .run('meetings.scheduleMeeting', params, (c) => c.meetings.scheduleMeeting(params));
@@ -727,6 +774,7 @@ class MyCustomFormState extends State<MyCustomForm> {
   ),
 ),
 
+                      meetingToolsCard(),
                       Container(
                         child: isLoader ? loader() : emptyWidget(),
                       ),

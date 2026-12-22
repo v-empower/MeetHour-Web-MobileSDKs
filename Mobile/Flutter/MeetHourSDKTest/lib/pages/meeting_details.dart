@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import 'package:MeetHourSDKTest/services/session.dart';
@@ -107,6 +109,18 @@ class _MeetingDetailsPageState extends State<MeetingDetailsPage> {
 
   static String _two(int n) => n.toString().padLeft(2, '0');
 
+  /// Reads a meeting setting (1/0). A missing key means on, as in the meeting JWT.
+  static String _onOff(dynamic settings, String key) {
+    var map = settings;
+    if (map is String && map.startsWith('{')) {
+      try {
+        map = jsonDecode(map);
+      } catch (_) {}
+    }
+    final value = map is Map ? map[key] : null;
+    return value == null || '$value' == '1' || value == true ? 'On' : 'Off';
+  }
+
   Future<void> _delete() async {
     final ok = await confirmAction(context,
         title: 'Delete meeting?',
@@ -167,6 +181,14 @@ class _MeetingDetailsPageState extends State<MeetingDetailsPage> {
                       ('Duration', '${textOf(meeting['duration'])} h'),
                       ('Agenda', textOf(meeting['agenda'])),
                       ('Organizer', textOf((_response!['organizer'] as Map?)?['email'])),
+                      for (final (label, key) in const [
+                        ('Whiteboard', 'WHITE_BOARD'),
+                        ('LivePad', 'LIVEPAD'),
+                        ('Presentation mode', 'PRESENTATION_MODE'),
+                        ('Share audio', 'SHARE_AUDIO'),
+                        ('Share video', 'SHARE_VIDEO'),
+                      ])
+                        (label, _onOff(meeting['settings'], key)),
                     ]),
                     const SizedBox(height: 12),
                     ElevatedButton(onPressed: _join, child: const Text('Join')),

@@ -73,7 +73,7 @@ void main() {
   });
 
   testWidgets('T4 meeting details: occurrences and cancel one occurrence', (tester) async {
-    await pumpApp(tester, const Size(1280, 900));
+    await pumpApp(tester, const Size(1280, 2000));
     await tester.tap(find.widgetWithText(ListTile, 'Meetings'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Client call'));
@@ -81,6 +81,10 @@ void main() {
     expect(find.text('Occurrences'), findsOneWidget);
     expect(find.text('Recurring · Daily'), findsOneWidget);
     expect(find.text('Alex Morgan'), findsOneWidget);
+    // Meeting tools from meeting.settings; a missing key means on.
+    expect(find.text('Presentation mode'), findsOneWidget);
+    expect(find.text('Off'), findsOneWidget);
+    expect(find.text('On'), findsNWidgets(4));
     await tester.ensureVisible(find.byTooltip('Occurrence actions').first);
     await tester.tap(find.byTooltip('Occurrence actions').first);
     await tester.pumpAndSettle();

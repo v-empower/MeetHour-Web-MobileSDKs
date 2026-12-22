@@ -8,6 +8,7 @@ import App from '../src/App';
 import * as session from '../src/services/session';
 import {fetchAccessToken, TokenBackendError} from '../src/services/tokenBackend';
 import {fakeApi} from './fakeApi';
+import {DEFAULT_TOOLS, meetingToolParams} from '../src/components/MeetingTools';
 
 const BACKEND = 'http://backend.test/api';
 
@@ -66,6 +67,10 @@ test('R4 meeting details: cancel one occurrence sends occurrence_id', async () =
   await fireEvent.press(screen.getByText('Meetings'));
   await fireEvent.press(await screen.findByText('Client call'));
   expect(await screen.findByText('Occurrences')).toBeTruthy();
+  // Meeting tools from meeting.settings; a missing key means on.
+  expect(screen.getByText('Presentation mode')).toBeTruthy();
+  expect(screen.getAllByText('Off')).toHaveLength(1);
+  expect(screen.getAllByText('On')).toHaveLength(4);
   await fireEvent.press(screen.getAllByText('Cancel this occurrence')[0]);
   await waitFor(() => {
     const cancel = api.requests.find(r => r.path === '/api/v1.2/meeting/cancelmeeting');
@@ -120,4 +125,19 @@ test('R9 no client secret or password in the app source', () => {
     const source = fs.readFileSync(file, 'utf8');
     expect(source).not.toMatch(/client_secret|CLIENT_SECRET|grant_type/);
   }
+});
+
+test('R10 meeting tools: on by default, unchecked ones sent as 0', () => {
+  expect(meetingToolParams(DEFAULT_TOOLS, ['ALLOW_GUEST'])).toEqual({
+    options: ['ALLOW_GUEST', 'WHITE_BOARD', 'LIVEPAD'],
+    presentation_mode: 1,
+    share_audio: 1,
+    share_video: 1,
+  });
+  expect(meetingToolParams({...DEFAULT_TOOLS, livepad: false, share_video: false})).toEqual({
+    options: ['WHITE_BOARD'],
+    presentation_mode: 1,
+    share_audio: 1,
+    share_video: 0,
+  });
 });

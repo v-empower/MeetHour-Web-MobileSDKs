@@ -67,6 +67,7 @@ class FakeApi {
             'duration': '1:0',
             'is_recurring': 1,
             'recurrence_type': 'Daily',
+            'settings': {'WHITE_BOARD': 1, 'PRESENTATION_MODE': 0, 'SHARE_AUDIO': 1},
           },
           'occurrences': [
             {'occurrence_id': 1799000000, 'meeting_at': '2027-01-10 13:00:00', 'occurrence': 1},
