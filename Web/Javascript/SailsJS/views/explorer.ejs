@@ -1,0 +1,29 @@
+<%- include('partials/top') %>
+<section class="mh-card">
+  <form class="mh-form" method="post" action="/explorer" data-mh-explorer>
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="x-name">Endpoint</label>
+        <select class="mh-select" id="x-name" name="name">
+          <% Object.keys(groups).forEach(function (module) { %>
+          <optgroup label="<%= module %>">
+            <% groups[module].forEach(function (e) { %>
+            <option value="<%= e.name %>" data-required="<%= JSON.stringify(e.required) %>" data-optional="<%= JSON.stringify(e.optional) %>" data-path="<%= e.http %> <%= e.versioned ? '/api/v1.2/' : '/' %><%= e.path %>"<%= e.name === name ? ' selected' : '' %>><%= module %>.<%= e.name %></option>
+            <% }) %>
+          </optgroup>
+          <% }) %>
+        </select>
+      </div>
+    </div>
+    <p class="mh-hint mh-mono" data-mh-explorer-path></p>
+    <p class="mh-hint" data-mh-explorer-optional></p>
+    <div class="mh-field"><label for="x-body">JSON body</label><textarea class="mh-textarea mh-mono" id="x-body" name="body" rows="10" spellcheck="false"><%= bodyText %></textarea></div>
+    <div class="mh-form-actions"><button class="mh-btn">Send</button></div>
+  </form>
+</section>
+<% if (result) { %>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Response</h2><span class="mh-badge <%= result.ok ? 'mh-badge-success' : 'mh-badge-danger' %>"><%= result.ok ? '200 OK' : (result.status || 'error') %></span></div>
+  <pre class="mh-code"><%= JSON.stringify(result.data, null, 2) %></pre>
+</section>
+<% } %>
+<%- include('partials/bottom') %>
