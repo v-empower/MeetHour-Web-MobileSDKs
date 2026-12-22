@@ -1,196 +1,129 @@
-import React, {useState} from 'react';
-import { StyleSheet, View, Alert} from 'react-native';
+import React, {useEffect, useState} from 'react';
+import {Alert, ScrollView, Text, View} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as RNLocalize from 'react-native-localize';
+import {ApiServices} from 'react-native-meet-hour-sdk';
 import ScheduleMeetingForm from '../components/ScheduleMeetingForm';
 import ModalView from '../components/ModalView';
-import {ApiServices} from 'react-native-meet-hour-sdk';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import Description from '../components/Description'
+import ButtonComponent from '../components/ButtonComponent';
+import styles from '../styles/styles';
+import {toMeetingDateTime} from '../utils/meeting';
 
-function formatTime(date) {
-  var hours = date.getHours();
-  var minutes = date.getMinutes();
-  var ampm = hours >= 12 ? 'pm' : 'am';
-  hours = hours % 12;
-  hours = hours ? hours : 12; // the hour '0' should be '12'
-  minutes = minutes < 10 ? '0' + minutes : minutes;
-  var strTime = hours + ':' + minutes + ' ' + ampm;
-  return strTime;
-}
-
-const ScheduleMeetingPage = (props) => {
+const ScheduleMeetingPage = ({setSelectedScreen, onMeetingCreated}) => {
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState('');
-  const [requestBody, setRequestBody] = useState({
-    meeting_name: '',
-    passcode: '',
-    meeting_date: '14-02-2023',
-    meeting_time: '01:41',
-    meeting_meridiem: 'PM',
-    timezone: '',
-    options: ['ALLOW_GUEST'],
-    is_show_portal: 1,
-    send_calendar_invite: 1,
-    attend: [],
-    hostusers: [],
-  });
-  const [isLoading, setIsLoading] = useState(false);
   const [popupFields, setPopupFields] = useState({});
-  const inputChangeHandler = (event, inputType) => {
-    if (inputType === 'date') {
-      let date = new Date(event.nativeEvent.timestamp);
-      const yyyy = date.getFullYear();
-      let mm = date.getMonth() + 1; // Months start at 0!
-      let dd = date.getDate();
+  const [isInstantLoading, setIsInstantLoading] = useState(false);
+  const [hasToken, setHasToken] = useState(true);
 
-      if (dd < 10) dd = '0' + dd;
-      if (mm < 10) mm = '0' + mm;
+  useEffect(() => {
+    AsyncStorage.getItem('accessToken')
+      .then(token => setHasToken(Boolean(token)))
+      .catch(() => setHasToken(false));
+  }, []);
 
-      const formattedDate = dd + '-' + mm + '-' + yyyy;
-      setRequestBody({...requestBody, meeting_date: formattedDate});
-      setMode('');
-      return;
+  /** Remembers the new meeting for the Join page and shows its details. */
+  const showCreatedMeeting = async data => {
+    if (!data?.meeting_id) {
+      throw new Error('The created meeting did not include a meeting ID.');
     }
-    if (inputType === 'time') {
-      const [time, meridiem] = formatTime(
-        new Date(event.nativeEvent.timestamp),
-      ).split(' ');
-      let formattedTime = ""
-      if(time.charAt(1) === ":"){
-        formattedTime = "0" + time
-      }
-      else{
-        formattedTime = time
-      }
-      setRequestBody({
-        ...requestBody,
-        meeting_time: formattedTime,
-        meeting_meridiem: meridiem,
-      });
-      setMode('');
-      return;
-    }
-    if (inputType === 'timezone') {
-      setRequestBody({
-        ...requestBody,
-        timezone: event,
-      });
-      return;
-    }
-    setRequestBody({...requestBody, [inputType]: event.nativeEvent.text});
+    const meetingId = String(data.meeting_id);
+    await AsyncStorage.setItem('meetingId', meetingId);
+    onMeetingCreated(meetingId);
+    setPopupFields({
+      meeting_id: meetingId,
+      passcode: data.passcode,
+      joinURL: data.joinURL,
+    });
+    setOpen(true);
   };
-  const onSubmitHandler = async () => {
-    if(!requestBody.meeting_name || !requestBody.passcode || !requestBody.meeting_time || !requestBody.meeting_date || !requestBody.timezone || !requestBody.attend || !requestBody.hostusers){
-      Alert.alert("Error", "Please fill all the fields to schedule a meeting.")
-      return
-    }
+
+  /** A meeting that starts now, with you (the account owner) as the moderator. */
+  const instantMeeting = async () => {
+    setIsInstantLoading(true);
     let response;
     try {
-      setIsLoading(true);
-      response = await ApiServices.scheduleMeeting(
-        await AsyncStorage.getItem('accessToken'),
-        requestBody,
-      );
-      if (response.success) {
-        setOpen(true);
-      }
-      setPopupFields({
-        meeting_id: response.data?.meeting_id,
-        passcode: response.data?.passcode,
-        joinURL: response.data?.joinURL,
+      const accessToken = await AsyncStorage.getItem('accessToken');
+      const user = await ApiServices.userDetails(accessToken || '');
+      const [firstName, ...lastName] = (user?.data?.name || '').split(' ');
+
+      response = await ApiServices.scheduleMeeting(accessToken, {
+        meeting_name: 'Quick Meeting',
+        agenda: '',
+        passcode: '123456',
+        ...toMeetingDateTime(new Date()),
+        timezone: RNLocalize.getTimeZone(),
+        instructions: 'Team call, join as soon as possible',
+        is_show_portal: 0,
+        options: ['ALLOW_GUEST', 'JOIN_ANYTIME'],
+        hostusers: [
+          {
+            first_name: firstName,
+            last_name: lastName.join(' '),
+            email: user?.data?.email,
+          },
+        ],
       });
-      await AsyncStorage.setItem('meetingId', response?.data?.meeting_id);
+      if (!response?.success) {
+        throw new Error(
+          response?.message || 'The meeting could not be created',
+        );
+      }
+      await showCreatedMeeting(response.data);
     } catch (error) {
-      console.log(error);
-      Alert.alert("Error", response.message)
+      console.log('Instant meeting', error);
+      Alert.alert(
+        'Could not create the meeting',
+        response?.message || String(error?.message || error),
+      );
     } finally {
-      setIsLoading(false);
+      setIsInstantLoading(false);
     }
   };
-  const addParticipant = (participant) => {
-    // if (
-    //   typeof participant !== 'number' &&
-    //   (!participant.first_name || !participant.last_name || !participant.email)
-    // ) {
-    //   // eslint-disable-next-line no-alert
-    //   alert('Please set all the required fields');
 
-    //   return;
-    // }
-    const attendParticipants = requestBody.attend
-      ? [...requestBody.attend]
-      : [];
-    if (attendParticipants.includes(participant) === false) {
-      attendParticipants.push(participant);
-      setRequestBody({...requestBody, attend: attendParticipants});
-    }
-  };
-  const removeParticipant = (participant) => {
-    const existing = requestBody.attend ? [...requestBody.attend] : [];
-
-    if (existing.length === 1) {
-      existing.pop();
-      setRequestBody({...requestBody, attend: existing});
-
-      return;
-    }
-    existing.splice(
-      existing.indexOf(participant),
-      existing.indexOf(participant) + 1,
-    );
-    setRequestBody({...requestBody, attend: existing});
-  };
-  const addModerator = (moderator) => {
-    const moderators = requestBody.hostusers ? [...requestBody.hostusers] : [];
-
-    if (moderators.includes(moderator) === false) {
-      moderators.push(moderator);
-      setRequestBody({...requestBody, hostusers: moderators});
-    }
-  };
-  const removeModerator = (moderator) => {
-    const existing = requestBody.hostusers ? [...requestBody.hostusers] : [];
-
-    if (existing.length === 1) {
-      existing.pop();
-      setRequestBody({...requestBody, hostusers: existing});
-
-      return;
-    }
-    existing.splice(
-      existing.indexOf(moderator),
-      existing.indexOf(moderator) + 1,
-    );
-    setRequestBody({...requestBody, hostusers: existing});
-  };
   return (
-    <View style={styles.container}>
-      <Description />
-      <ScheduleMeetingForm
-        setIsLoading={setIsLoading}
-        isLoading={isLoading}
-        popupFields={popupFields}
-        addModerator={addModerator}
-        removeModerator={removeModerator}
-        removeParticipant={removeParticipant}
-        addParticipant={addParticipant}
-        onSubmitHandler={onSubmitHandler}
-        setRequestBody={setRequestBody}
-        inputChangeHandler={inputChangeHandler}
+    <ScrollView
+      contentContainerStyle={styles.page}
+      keyboardShouldPersistTaps="handled">
+      <Text style={styles.pageTitle}>Schedule</Text>
+      <Text style={styles.pageIntro}>
+        Create a meeting now, or schedule one for later.
+      </Text>
+
+      {!hasToken ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Access token needed</Text>
+          <Text style={styles.cardSubtitle}>
+            Get an access token on the Home page first.
+          </Text>
+          <ButtonComponent
+            title="Go to Home"
+            onPress={() => setSelectedScreen('HomePage')}
+          />
+        </View>
+      ) : null}
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>Instant meeting</Text>
+        <Text style={styles.cardSubtitle}>
+          Starts right away, with you as the moderator.
+        </Text>
+        <ButtonComponent
+          title="Start instant meeting"
+          isLoading={isInstantLoading}
+          onPress={instantMeeting}
+        />
+      </View>
+
+      <ScheduleMeetingForm onScheduled={showCreatedMeeting} />
+
+      <ModalView
+        open={open}
         setOpen={setOpen}
-        mode={mode}
-        setMode={setMode}
-        setPopupFields={setPopupFields}
-        requestBody={requestBody}
+        popupFields={popupFields}
+        setSelectedScreen={setSelectedScreen}
       />
-      <ModalView open={open} setOpen={setOpen} popupFields={popupFields} setSelectedScreen={props.setSelectedScreen}/>
-    </View>
+    </ScrollView>
   );
 };
-const styles = StyleSheet.create({
-  container: {
-    padding: 10,
-    marginTop: 80,
-  },
-});
 
 export default ScheduleMeetingPage;

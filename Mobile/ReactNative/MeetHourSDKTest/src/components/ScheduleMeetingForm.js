@@ -1,300 +1,475 @@
+import React, {useCallback, useEffect, useState} from 'react';
 import {
-  View,
-  Text,
-  TextInput,
-  Button,
+  Alert,
+  Platform,
   Pressable,
   StyleSheet,
-  Alert
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
-import ButtonComponent from './ButtonComponent';
-import React, {useState, useEffect} from 'react';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import {ApiServices} from 'react-native-meet-hour-sdk';
-import {SelectList} from 'react-native-dropdown-select-list';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as RNLocalize from "react-native-localize";
+import {SelectList} from 'react-native-dropdown-select-list';
+import * as RNLocalize from 'react-native-localize';
+import {ApiServices} from 'react-native-meet-hour-sdk';
+import ButtonComponent from './ButtonComponent';
+import styles, {colors, selectListStyles} from '../styles/styles';
+import {
+  formatDate,
+  formatTime,
+  personName,
+  toMeetingDateTime,
+} from '../utils/meeting';
 
+/** In 30 minutes, rounded to the next 5 minutes. */
+function defaultStart() {
+  const date = new Date(Date.now() + 30 * 60 * 1000);
+  date.setMinutes(Math.ceil(date.getMinutes() / 5) * 5, 0, 0);
 
-function formatTime(date) {
-  var hours = date.getHours();
-  var minutes = date.getMinutes();
-  var ampm = hours >= 12 ? 'pm' : 'am';
-  hours = hours % 12;
-  hours = hours ? hours : 12; // the hour '0' should be '12'
-  minutes = minutes < 10 ? '0' + minutes : minutes;
-  var strTime = hours + ':' + minutes + ' ' + ampm;
-  return strTime;
+  return date;
 }
 
-async function getUser() {
-  const response = await ApiServices.userDetails(
-  await AsyncStorage.getItem('accessToken') || ''
-  );
-
-  return [ response.data.name, response.data.email ];
-}
-
-const instantMeeting = async (
-  setOpen,
-  setPopupFields,
-  setIsLoading
-// eslint-disable-next-line max-params
-) => {
-  let date = new Date();
-    const yyyy = date.getFullYear();
-    let mm = date.getMonth() + 1; // Months start at 0!
-    let dd = date.getDate();
-
-    if (dd < 10) dd = '0' + dd;
-    if (mm < 10) mm = '0' + mm;
-
-    const formattedDate = dd + '-' + mm + '-' + yyyy;
-
-    const [time, meridiem] = formatTime(
-      new Date(),
-    ).split(' ');
-    let formattedTime = ""
-    if(time.charAt(1) === ":"){
-      formattedTime = "0" + time
-    }
-    else{
-      formattedTime = time
-    }
-    let response;
-try {
-  setIsLoading(true);
-  const [ name, email ] = await getUser();
-  const host = {
-      first_name: name?.split(' ')[0],
-      last_name: name?.split(' ')[1],
-      email
-  };
-
-  const body = {
-      meeting_name: 'Quick Meeting',
-      agenda: '',
-      passcode: '123456',
-      meeting_date: formattedDate,
-      meeting_time: formattedTime,
-      meeting_meridiem: meridiem,
-      timezone: RNLocalize.getTimeZone(),
-      instructions: 'Team call, join as soon as possible',
-      is_show_portal: 0,
-      options: [ 'ALLOW_GUEST', 'JOIN_ANYTIME' ],
-      hostusers: [ host ]
-  };
-  response = await ApiServices.scheduleMeeting(
-await AsyncStorage.getItem('accessToken'),
-body
-  );
-  if (response.success) {
-      setOpen(true);
-      setPopupFields({
-          meeting_id: response.data.meeting_id,
-          passcode: response.data.passcode,
-          joinURL: response.data.joinURL
-      });
-      await AsyncStorage.setItem('meetingId', response.data?.meeting_id);
+/** The people picked for a list, shown as removable chips. */
+function Chips({ids, contacts, onRemove}) {
+  if (ids.length === 0) {
+    return null;
   }
-} catch (error) {
-  Alert.alert("Error", response.message)
-  console.log(error);
-} finally {
-  setIsLoading(false);
-}
-};
-
-const ScheduleMeetingForm = (props) => {
-  const [isLoading, setIsLoading] = useState(false)
-  const [timezone, setTimezone] = useState([]);
-  const [contacts, setContacts] = useState([]);
-
-
-  const displayDateTimePicker = (param) => {
-    if (param === 'time') {
-      props.setMode("time")
-      return
-    }
-    props.setMode("date")
-  };
-
-  const getTimezone = async () => {
-    try {
-      const response = await ApiServices.timezone(await AsyncStorage.getItem("accessToken"));
-      setTimezone(response.timezones);
-    } catch (error) {
-      console.log(error);
-    }
-  };
-
-  const getContactsList = async () => {
-    const body = {
-      limit: 0,
-      page: 0,
-      exclude_hosts: 0,
-    };
-    const contactsList = [];
-    let response;
-    try {
-      response = await ApiServices.contactsList(
-        await AsyncStorage.getItem("accessToken"),
-        body,
-      );
-      response?.contacts?.forEach((item) => {
-        contactsList.push({
-          key: item.id,
-          value: item.first_name + '(' + item.email + ')',
-        });
-      });
-      setContacts(contactsList);
-    } catch (error) {
-      console.log(error);
-      Alert.alert("Error", response.message)
-    }
-  };
-
-  useEffect(() => {
-    getTimezone();
-    getContactsList();
-  }, []);
 
   return (
-    <View>
-      <Text style={{fontSize: 25}}> Schedule a Meeting Form</Text>
-      <TextInput 
-        placeholder="Meeting Name"
-        onChange={(event) => props.inputChangeHandler(event, "meeting_name")}
-      />
+    <View style={local.chips}>
+      {ids.map(id => (
+        <View key={id} style={local.chip}>
+          <Text style={local.chipText} numberOfLines={1}>
+            {contacts.find(contact => contact.key === id)?.name || id}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Remove"
+            hitSlop={8}
+            onPress={() => onRemove(id)}
+            style={local.chipRemove}>
+            <Text style={local.chipRemoveText}>×</Text>
+          </Pressable>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** A dropdown that adds the picked contact to a list, then clears itself. */
+function ContactPicker({placeholder, contacts, onAdd}) {
+  const [resetKey, setResetKey] = useState(0);
+
+  return (
+    <SelectList
+      key={resetKey}
+      {...selectListStyles}
+      placeholder={placeholder}
+      searchPlaceholder="Search contacts"
+      notFoundText="No contacts found"
+      data={contacts}
+      save="key"
+      setSelected={key => {
+        if (key !== undefined && key !== '') {
+          onAdd(key);
+          setResetKey(value => value + 1);
+        }
+      }}
+    />
+  );
+}
+
+const ScheduleMeetingForm = ({onScheduled}) => {
+  const [meetingName, setMeetingName] = useState('');
+  const [passcode, setPasscode] = useState('');
+  const [start, setStart] = useState(defaultStart);
+  const [androidPicker, setAndroidPicker] = useState(null); // 'date' | 'time' | null
+  const [timezones, setTimezones] = useState([]);
+  const [timezone, setTimezone] = useState(RNLocalize.getTimeZone());
+  const [contacts, setContacts] = useState([]);
+  const [participants, setParticipants] = useState([]);
+  const [moderators, setModerators] = useState([]);
+  const [contactsError, setContactsError] = useState('');
+  const [timezonesError, setTimezonesError] = useState('');
+  const [isLoadingContacts, setIsLoadingContacts] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const loadContacts = useCallback(async () => {
+    setIsLoadingContacts(true);
+    setContactsError('');
+    try {
+      const accessToken = await AsyncStorage.getItem('accessToken');
+      if (!accessToken) {
+        throw new Error('Get an access token on the Home page first.');
+      }
+      const loadedContacts = [];
+      const seenIds = new Set();
+      const pageSize = 10;
+      for (let page = 1; page <= 100; page += 1) {
+        const response = await ApiServices.contactsList(accessToken, {
+          exclude_hosts: 0,
+          limit: pageSize,
+          page,
+        });
+        if (!Array.isArray(response?.contacts)) {
+          throw new Error(
+            response?.message || 'The contacts response was invalid.',
+          );
+        }
+        const pageContacts = response.contacts.filter(
+          contact => contact?.id !== undefined && contact?.id !== null,
+        );
+        const newContacts = pageContacts.filter(contact => {
+          const id = String(contact.id);
+          if (seenIds.has(id)) {
+            return false;
+          }
+          seenIds.add(id);
+          return true;
+        });
+        loadedContacts.push(...newContacts);
+        if (pageContacts.length < pageSize || newContacts.length === 0) {
+          break;
+        }
+      }
+      const loaded = loadedContacts
+        .map(contact => ({
+          key: contact.id,
+          name: personName(contact, contact.email),
+          value: `${personName(contact, contact.email)} (${contact.email || ''})`,
+        }));
+      setContacts(loaded);
+      if (loaded.length === 0) {
+        setContactsError('No contacts found in this Meet Hour account.');
+      }
+    } catch (error) {
+      console.log('Contacts', error);
+      setContacts([]);
+      setContactsError(String(error?.message || error));
+    } finally {
+      setIsLoadingContacts(false);
+    }
+  }, []);
+
+  const loadTimezones = useCallback(async () => {
+    setTimezonesError('');
+    try {
+      const accessToken = await AsyncStorage.getItem('accessToken');
+      if (!accessToken) {
+        throw new Error('Get an access token on the Home page first.');
+      }
+      const response = await ApiServices.timezone(accessToken);
+      if (!Array.isArray(response?.timezones)) {
+        throw new Error(response?.message || 'The time zone response was invalid.');
+      }
+      setTimezones(response.timezones);
+      if (response.timezones.length === 0) {
+        setTimezonesError('No time zones were returned.');
+      }
+    } catch (error) {
+      console.log('Timezones', error);
+      setTimezonesError(String(error?.message || error));
+    }
+  }, []);
+
+  useEffect(() => {
+    loadTimezones();
+    loadContacts();
+  }, [loadContacts, loadTimezones]);
+
+  const deviceTimezone = timezones.find(
+    item => item.value === timezone || item.key === timezone,
+  );
+
+  const changeDate = date =>
+    setStart(
+      new Date(
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate(),
+        start.getHours(),
+        start.getMinutes(),
+      ),
+    );
+  const changeTime = date =>
+    setStart(
+      new Date(
+        start.getFullYear(),
+        start.getMonth(),
+        start.getDate(),
+        date.getHours(),
+        date.getMinutes(),
+      ),
+    );
+
+  const add = (list, setList) => id =>
+    setList(list.includes(id) ? list : [...list, id]);
+  const remove = (list, setList) => id =>
+    setList(list.filter(item => item !== id));
+
+  const submit = async () => {
+    if (!meetingName.trim() || !passcode.trim() || !timezone) {
+      Alert.alert(
+        'Missing details',
+        'Please enter a meeting name, a passcode and a time zone.',
+      );
+      return;
+    }
+    setIsLoading(true);
+    let response;
+    try {
+      response = await ApiServices.scheduleMeeting(
+        await AsyncStorage.getItem('accessToken'),
+        {
+          meeting_name: meetingName.trim(),
+          passcode: passcode.trim(),
+          ...toMeetingDateTime(start),
+          timezone,
+          options: ['ALLOW_GUEST'],
+          is_show_portal: 1,
+          send_calendar_invite: 1,
+          attend: participants,
+          hostusers: moderators,
+        },
+      );
+      if (!response?.success) {
+        throw new Error(
+          response?.message || 'The meeting could not be scheduled',
+        );
+      }
+      await onScheduled(response.data);
+    } catch (error) {
+      console.log('Schedule meeting', error);
+      Alert.alert(
+        'Could not schedule the meeting',
+        response?.message || String(error?.message || error),
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const pickerField = (mode, text) => (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => setAndroidPicker(mode)}
+      style={[styles.input, local.pickerField]}>
+      <Text style={styles.inputText}>{text}</Text>
+    </Pressable>
+  );
+
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>Schedule a meeting</Text>
+      <Text style={styles.cardSubtitle}>
+        Pick a time and invite people from your Meet Hour contacts. Moderators
+        can start the meeting and manage it.
+      </Text>
+
+      <Text style={styles.label}>Meeting name</Text>
       <TextInput
-        onChange={(event) => props.inputChangeHandler(event, "passcode")}
-        placeholder="Passcode"
+        style={styles.input}
+        placeholder="e.g. Weekly team call"
+        placeholderTextColor={colors.placeholder}
+        value={meetingName}
+        onChangeText={setMeetingName}
       />
-      <Button
-        title="Select Time"
-        style={{height: 20}}
-        onPress={() => displayDateTimePicker('time')}
+
+      <Text style={styles.label}>Passcode</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="e.g. 123456"
+        placeholderTextColor={colors.placeholder}
+        autoCapitalize="none"
+        autoCorrect={false}
+        value={passcode}
+        onChangeText={setPasscode}
       />
-      <Button
-        title="Select Date"
-        style={{height: 20}}
-        onPress={() => displayDateTimePicker('date')}
-      />
-      {props.mode === "time" ? (
+
+      <View style={local.row}>
+        <View style={local.column}>
+          <Text style={styles.label}>Date</Text>
+          {Platform.OS === 'ios' ? (
+            <DateTimePicker
+              value={start}
+              mode="date"
+              display="compact"
+              themeVariant="light"
+              minimumDate={new Date()}
+              onChange={(_, date) => date && changeDate(date)}
+              style={local.iosPicker}
+            />
+          ) : (
+            pickerField('date', formatDate(start))
+          )}
+        </View>
+        <View style={local.column}>
+          <Text style={styles.label}>Time</Text>
+          {Platform.OS === 'ios' ? (
+            <DateTimePicker
+              value={start}
+              mode="time"
+              display="compact"
+              themeVariant="light"
+              onChange={(_, date) => date && changeTime(date)}
+              style={local.iosPicker}
+            />
+          ) : (
+            pickerField('time', formatTime(start))
+          )}
+        </View>
+      </View>
+      {androidPicker ? (
         <DateTimePicker
-          display="default"
-          value={new Date()}
-          mode="time"
+          value={start}
+          mode={androidPicker}
           is24Hour={false}
-          onChange={(event) => props.inputChangeHandler(event, "time")}
+          minimumDate={androidPicker === 'date' ? new Date() : undefined}
+          onChange={(event, date) => {
+            const mode = androidPicker;
+            setAndroidPicker(null);
+            if (event.type === 'set' && date) {
+              mode === 'date' ? changeDate(date) : changeTime(date);
+            }
+          }}
+        />
+      ) : null}
+
+      <Text style={styles.label}>Time zone</Text>
+      <SelectList
+        key={deviceTimezone ? 'timezones' : 'loading'}
+        {...selectListStyles}
+        placeholder={timezone || 'Select a time zone'}
+        searchPlaceholder="Search time zones"
+        data={timezones}
+        save="value"
+        defaultOption={deviceTimezone}
+        setSelected={value => {
+          // Called with the key for the default option, and with the value otherwise.
+          const item = timezones.find(
+            zone => zone.value === value || zone.key === value,
+          );
+          if (item) {
+            setTimezone(item.value);
+          }
+        }}
+      />
+      {timezonesError ? (
+        <View style={styles.notice}>
+          <Text style={styles.noticeText}>
+            Could not load time zones: {timezonesError}
+          </Text>
+          <ButtonComponent
+            title="Retry time zones"
+            variant="ghost"
+            onPress={loadTimezones}
+          />
+        </View>
+      ) : null}
+
+      <Text style={styles.label}>Participants</Text>
+      {contacts.length > 0 ? (
+        <ContactPicker
+          placeholder="Add participants"
+          contacts={contacts}
+          onAdd={add(participants, setParticipants)}
         />
       ) : (
-        props.mode === "date" ? <DateTimePicker
-        display="default"
-        value={new Date()}
-        mode="date"
-        onChange={(event) => props.inputChangeHandler(event, "date")}
-      /> : <></>
+        <View style={styles.notice}>
+          <Text style={styles.noticeText}>
+            {isLoadingContacts
+              ? 'Loading contacts…'
+              : contactsError || 'No contacts are available to select.'}
+          </Text>
+          {!isLoadingContacts ? (
+            <ButtonComponent
+              title="Retry contacts"
+              variant="ghost"
+              onPress={loadContacts}
+            />
+          ) : null}
+        </View>
       )}
-      <SelectList
-        placeholder="Select Timezone"
-        setSelected={(val) => props.inputChangeHandler(val, 'timezone')}
-        data={timezone}
-        save="value"
+      <Chips
+        ids={participants}
+        contacts={contacts}
+        onRemove={remove(participants, setParticipants)}
       />
 
-      <SelectList
-        placeholder="Add Participants"
-        setSelected={(val) => props.addParticipant(val)}
-        data={contacts}
-        save="key"
-      />
-      {contacts?.map((user) => {
-        if (props.requestBody.attend?.includes(user.key) === false) {
-          return null;
-        }
-
-        return (
-          <View key={user.key}>
-            <Text>{user.value}</Text>
-            <Pressable
-              onPress={() => {
-                props.removeParticipant(user.key);
-              }}>
-              <Text>Remove</Text>
-            </Pressable>
-          </View>
-        );
-      })}
-      <SelectList
-        placeholder="Add Moderators"
-        setSelected={(val) => props.addModerator(val)}
-        data={contacts}
-        save="key"
-      />
-      {contacts?.map((user) => {
-        if (props.requestBody.hostusers?.includes(user.key) === false) {
-          return null;
-        }
-
-        return (
-          <View key={user.key}>
-            <Text>{user.value}</Text>
-            <Pressable
-              onPress={() => {
-                props.removeModerator(user.key);
-              }}>
-              <Text>Remove</Text>
-            </Pressable>
-          </View>
-        );
-      })}
-
-      <View>
-      </View>
-
-      <View style={{flex: 1, zIndex: -10}}>
-        <ButtonComponent
-        isLoading={props.isLoading}
-          title="Schedule a Meeting"
-          backgroundColor="red"
-          width={230}
-          height={50}
-          onPress={() => props.onSubmitHandler()}
+      <Text style={styles.label}>Moderators</Text>
+      {contacts.length > 0 ? (
+        <ContactPicker
+          placeholder="Add moderators"
+          contacts={contacts}
+          onAdd={add(moderators, setModerators)}
         />
-      </View>
-      <View style={{flex: 1, zIndex: -10}}>
-        <ButtonComponent
+      ) : (
+        <Text style={styles.cardSubtitle}>
+          Contacts must load before moderators can be selected.
+        </Text>
+      )}
+      <Chips
+        ids={moderators}
+        contacts={contacts}
+        onRemove={remove(moderators, setModerators)}
+      />
+
+      <ButtonComponent
+        title="Schedule meeting"
         isLoading={isLoading}
-          title="Instant Meeting"
-          backgroundColor="gray"
-          width={230}
-          height={50}
-          onPress={() => instantMeeting(props.setOpen, props.setPopupFields, setIsLoading)}
-        />
-      </View>
+        onPress={submit}
+      />
     </View>
   );
 };
 
-const styles = StyleSheet.create({
-  button: {
+const local = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    marginHorizontal: -6,
+  },
+  column: {
+    flex: 1,
+    paddingHorizontal: 6,
+  },
+  pickerField: {
+    justifyContent: 'center',
+  },
+  iosPicker: {
+    alignSelf: 'flex-start',
+    marginLeft: -8,
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 8,
+  },
+  chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#efefef',
-    height: 50,
-    width: '90%',
+    maxWidth: '100%',
+    paddingLeft: 12,
+    paddingVertical: 4,
+    marginRight: 8,
+    marginBottom: 8,
+    borderRadius: 16,
+    backgroundColor: colors.primarySoft,
+  },
+  chipText: {
+    flexShrink: 1,
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.primary,
+  },
+  chipRemove: {
     paddingHorizontal: 10,
-    zIndex: 1,
   },
-  buttonText: {
-    flex: 1,
-    textAlign: 'center',
-  },
-  dropdown: {
-    position: 'absolute',
-    backgroundColor: '#fff',
-    top: 50,
+  chipRemoveText: {
+    fontSize: 18,
+    lineHeight: 20,
+    fontWeight: '700',
+    color: colors.primary,
   },
 });
 
