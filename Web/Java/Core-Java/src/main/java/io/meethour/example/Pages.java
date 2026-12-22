@@ -542,7 +542,6 @@ public final class Pages {
                 .add("items", Ui.check("options", "ALLOW_GUEST", "Guest join", post ? opts.contains("ALLOW_GUEST") : !editing || J.truthy(settings.get("ALLOW_GUEST"))))
                 .add("items", Ui.check("options", "ENABLE_LOBBY", "Lobby", post ? opts.contains("ENABLE_LOBBY") : J.truthy(settings.get("ENABLE_LOBBY"))))
                 .add("items", Ui.check("options", "JOIN_ANYTIME", "Join anytime", post ? opts.contains("JOIN_ANYTIME") : !editing || J.truthy(settings.get("JOIN_ANYTIME"))))
-                .add("items", Ui.check("enable_visitors_mode", "1", "Visitors mode", post && !ctx.param("enable_visitors_mode").isEmpty()))
                 .add("items", Ui.check("send_calendar_invite", "1", "Send calendar invite", !post || !ctx.param("send_calendar_invite").isEmpty())));
         o.add("items", Ui.formRow().add("items", Ui.select("default_recording_storage", "Recording storage",
                 ctx.param("default_recording_storage", "Local"), Ui.options("Local", "Meet Hour cloud", "Dropbox", "Dropbox", "OneDrive", "OneDrive", "Custom", "Custom (S3)"))));
@@ -581,7 +580,6 @@ public final class Pages {
         b.put("presentation_mode", ctx.param("presentation_mode").isEmpty() ? 0 : 1);
         b.put("share_audio", ctx.param("share_audio").isEmpty() ? 0 : 1);
         b.put("share_video", ctx.param("share_video").isEmpty() ? 0 : 1);
-        b.put("enable_visitors_mode", ctx.param("enable_visitors_mode").isEmpty() ? 0 : 1);
         b.put("send_calendar_invite", ctx.param("send_calendar_invite").isEmpty() ? 0 : 1);
         b.put("default_recording_storage", ctx.param("default_recording_storage", "Local"));
         String type = ctx.param("recurring_type");

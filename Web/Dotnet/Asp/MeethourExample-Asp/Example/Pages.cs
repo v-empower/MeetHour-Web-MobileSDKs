@@ -504,7 +504,6 @@ public static class Pages
             .Add("items", Ui.Check("options", "ALLOW_GUEST", "Guest join", post ? opts.Contains("ALLOW_GUEST") : !editing || On("ALLOW_GUEST")))
             .Add("items", Ui.Check("options", "ENABLE_LOBBY", "Lobby", post ? opts.Contains("ENABLE_LOBBY") : On("ENABLE_LOBBY")))
             .Add("items", Ui.Check("options", "JOIN_ANYTIME", "Join anytime", post ? opts.Contains("JOIN_ANYTIME") : !editing || On("JOIN_ANYTIME")))
-            .Add("items", Ui.Check("enable_visitors_mode", "1", "Visitors mode", post && ctx.Param("enable_visitors_mode") != ""))
             .Add("items", Ui.Check("send_calendar_invite", "1", "Send calendar invite", !post || ctx.Param("send_calendar_invite") != "")));
         o.Add("items", Ui.FormRow().Add("items", Ui.Select("default_recording_storage", "Recording storage",
             ctx.Param("default_recording_storage", "Local"), Ui.Options("Local", "Meet Hour cloud", "Dropbox", "Dropbox", "OneDrive", "OneDrive", "Custom", "Custom (S3)"))));
@@ -534,7 +533,6 @@ public static class Pages
             "presentation_mode", ctx.Param("presentation_mode") == "" ? 0 : 1,
             "share_audio", ctx.Param("share_audio") == "" ? 0 : 1,
             "share_video", ctx.Param("share_video") == "" ? 0 : 1,
-            "enable_visitors_mode", ctx.Param("enable_visitors_mode") == "" ? 0 : 1,
             "send_calendar_invite", ctx.Param("send_calendar_invite") == "" ? 0 : 1,
             "default_recording_storage", ctx.Param("default_recording_storage", "Local"));
         var type = ctx.Param("recurring_type");
