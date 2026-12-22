@@ -28,6 +28,14 @@ npm run android   # or: npm run ios
 npm test && npm run typecheck
 ```
 
+End-to-end against a real API (your token backend and the API it points at; nothing secret is read by the test):
+
+```bash
+MEETHOUR_E2E_BACKEND=http://127.0.0.1:3000/api MEETHOUR_E2E_API=https://api.meethour.io npx jest e2e
+```
+
+It creates a meeting, a contact and a webinar meeting, and deletes the meeting and the contact again.
+
 ## Config (`src/config.ts`)
 
 | Name | Default | Use |
