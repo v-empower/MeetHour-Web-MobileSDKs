@@ -16,12 +16,12 @@
   {% if rows %}
   <div class="mh-table-wrap">
     <table class="mh-table">
-      <thead><tr><th>Meeting</th><th>Date</th><th>Size</th><th>Duration</th><th><span class="mh-sr-only">Actions</span></th></tr></thead>
+      <thead><tr><th>Meeting</th><th>Storage</th><th>Date</th><th>Size</th><th>Duration</th><th><span class="mh-sr-only">Actions</span></th></tr></thead>
       <tbody>
       {% for r in rows %}
       <tr>
         <td><strong>{{ r.topic }}</strong><br><span class="mh-muted mh-mono">{{ r.meeting_id }}</span></td>
-        <td>{{ r.date }}</td><td>{{ r.size }}</td><td>{{ r.duration }}</td>
+        <td>{{ r.storage }}</td><td>{{ r.date }}</td><td>{{ r.size }}</td><td>{{ r.duration }}</td>
         <td class="mh-actions">
           <a class="mh-btn mh-btn-sm" href="/recordings?recording_id={{ r.id }}">Play</a>
           {% if r.url %}<a class="mh-btn mh-btn-sm mh-btn-secondary" href="{{ r.url }}" download target="_blank" rel="noopener">Download</a>{% endif %}

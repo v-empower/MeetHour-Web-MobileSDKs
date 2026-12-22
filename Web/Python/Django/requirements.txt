@@ -3,6 +3,8 @@ Django>=6.1,<6.2; python_version >= "3.12"
 Django>=5.2,<5.3; python_version < "3.12"
 Jinja2>=3.1.6,<4
 python-dotenv>=1.2,<2
+# Time zone data for zoneinfo on Windows (Linux and macOS ship it)
+tzdata; sys_platform == "win32"
 # pymeethour 1.1 (full v1.2 API). Until it is on PyPI, install it from the SDK's release branch;
 # after the release this line becomes: pymeethour>=1.1,<2
 pymeethour @ git+https://github.com/v-empower/MeetHour-Python-SDK@feat/v1.2-full-coverage

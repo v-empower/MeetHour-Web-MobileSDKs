@@ -77,6 +77,12 @@ class CallResult:
     message: str = ""
     errors: dict[str, list[str]] = field(default_factory=dict)
     code: Any = None
+    status: int | None = None
+
+    @property
+    def refused_by_plan(self) -> bool:
+        """HTTP 403 / code 1181: the account's plan lacks the feature. Shown as a warning, not an error."""
+        return self.status == 403 or str(self.code) in ("403", "1181")
 
     def __bool__(self) -> bool:
         return self.ok
@@ -151,6 +157,7 @@ class Api:
                 message=_message(exc.message) or "The API refused the request (HTTP {}).".format(exc.status),
                 errors=_field_errors(exc.errors),
                 code=exc.code,
+                status=exc.status,
             )
         except MeetHourNetworkError as exc:
             return CallResult(False, message="Could not reach {}: {}".format(self.config.base_url, exc.cause or exc))
@@ -168,7 +175,7 @@ class Api:
         except MeetHourValidationError as exc:
             return CallResult(False, message="Missing required fields: " + ", ".join(exc.missing))
         except MeetHourApiError as exc:
-            return CallResult(False, data=exc.body, message=_message(exc.message), errors=_field_errors(exc.errors), code=exc.code)
+            return CallResult(False, data=exc.body, message=_message(exc.message), errors=_field_errors(exc.errors), code=exc.code, status=exc.status)
         except (MeetHourError, ValueError) as exc:
             return CallResult(False, message=str(exc))
         finally:

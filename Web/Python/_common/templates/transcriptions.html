@@ -3,9 +3,9 @@
 {% if not_connected %}{{ mh.not_connected_card() }}
 {% else %}
 <div class="mh-grid mh-grid-3 mh-mb">
-  <div class="mh-card mh-stat"><span class="mh-stat-label">Quota used</span><span class="mh-stat-value">{{ stats.used }}</span></div>
-  <div class="mh-card mh-stat"><span class="mh-stat-label">Quota</span><span class="mh-stat-value">{{ stats.total }}</span></div>
-  <div class="mh-card mh-stat"><span class="mh-stat-label">Remaining</span><span class="mh-stat-value">{{ stats.remaining }}</span></div>
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Minutes used</span><span class="mh-stat-value">{{ stats.used }}</span></div>
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Monthly quota (min)</span><span class="mh-stat-value">{{ stats.total }}</span></div>
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Remaining{% if stats.resets %} · resets {{ stats.resets }}{% endif %}</span><span class="mh-stat-value">{{ stats.remaining }}</span></div>
 </div>
 {% if viewing %}
 <section class="mh-card">

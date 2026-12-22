@@ -70,6 +70,8 @@ HOST_PERMISSIONS = [
     ("developer_settings", "Developer settings"),
 ]
 STORAGES = ["Local", "Dropbox", "OneDrive", "Custom"]
+# listRecordings answers one list per storage.
+RECORDING_LISTS = [("meethour_recordings", "Meet Hour"), ("dropbox_recordings", "Dropbox"), ("onedrive_recordings", "OneDrive"), ("custom_recordings", "Custom")]
 WEEKDAYS = [(1, "Sun"), (2, "Mon"), (3, "Tue"), (4, "Wed"), (5, "Thu"), (6, "Fri"), (7, "Sat")]
 DURATIONS = [(15, "15 min"), (30, "30 min"), (45, "45 min"), (60, "1 h"), (90, "1 h 30 min"), (120, "2 h"), (180, "3 h"), (240, "4 h")]
 
@@ -95,7 +97,10 @@ class Page:
         """Run ``client.<method>(**fields)``; on failure show the API's message (and field errors)."""
         result = self.api.call(method, **fields)
         if not result.ok and not quiet:
-            self.alert("danger", failure or "The request failed", result.message)
+            if result.refused_by_plan:
+                self.alert("warning", (failure or "Not available") + ": not on your plan", result.message)
+            else:
+                self.alert("danger", failure or "The request failed", result.message)
             self.field_errors.update(result.errors)
         return result
 
@@ -184,9 +189,35 @@ def _join_link(config: Config, meeting_id: str, pcode: str = "") -> str:
     return link + ("?pcode=" + quote(str(pcode)) if pcode else "")
 
 
-def _meeting_row(item: dict[str, Any], config: Config) -> dict[str, Any]:
+def _start(item: dict[str, Any], tz_name: str | None = None) -> tuple[str, str]:
+    """Meetings carry ``start_time`` and occurrences ``meeting_at``, both in UTC ("2026-12-28 10:00:00").
+    Shown (and edited) in the meeting's own time zone."""
+    stamp = str(first(item, "start_time", "meeting_at", default=""))
+    try:
+        parsed = datetime.strptime(stamp[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+        try:
+            from zoneinfo import ZoneInfo
+
+            parsed = parsed.astimezone(ZoneInfo(tz_name or str(first(item, "timezone", default="UTC")) or "UTC"))
+        except Exception:  # unknown zone name: keep UTC
+            pass
+        return parsed.strftime("%Y-%m-%d"), parsed.strftime("%H:%M")
+    except ValueError:
+        return _to_ymd(first(item, "meeting_date", "date")), _to_hm(first(item, "meeting_time", "time"))
+
+
+def _pretty_start(day: str, hm: str) -> str:
+    try:
+        return datetime.strptime(day + " " + (hm or "00:00"), "%Y-%m-%d %H:%M").strftime("%d %b %Y, %I:%M %p")
+    except ValueError:
+        return " ".join(v for v in (day, hm) if v)
+
+
+def _meeting_row(item: dict[str, Any], config: Config, me: Any = None) -> dict[str, Any]:
     meeting_id = str(first(item, "meeting_id", "meetingId"))
-    pcode = str(first(item, "pcode", "passcode", "meeting_password"))
+    pcode = str(first(item, "passcode", "pcode", "meeting_password"))
+    day, hm = _start(item)
+    owner = first(item, "user_id", default=None)
     duration = first(item, "duration", default="")
     if isinstance(duration, str) and ":" in duration:
         hours, _, minutes = duration.partition(":")
@@ -197,13 +228,15 @@ def _meeting_row(item: dict[str, Any], config: Config) -> dict[str, Any]:
         "meeting_id": meeting_id,
         "occurrence_id": first(item, "occurrence_id", "meeting_occurrence_id"),
         "topic": first(item, "topic", "meeting_name", "title", default="(untitled)"),
-        "date": first(item, "meeting_date", "date", "start_date"),
-        "time": first(item, "meeting_time", "start_time", "time"),
-        "meridiem": first(item, "meeting_meridiem", "meridiem"),
+        "date": day,
+        "time": hm,
+        "starts": _pretty_start(day, hm),
         "timezone": first(item, "timezone", "time_zone"),
         "duration": duration,
         "recurring": recurring,
-        "recurring_type": str(first(item, "recurring_type", default="")).capitalize(),
+        "recurring_type": str(first(item, "recurrence_type", "recurring_type", default="")).capitalize(),
+        # Your own meetings can be archived or deleted; meetings you were invited to can only be declined.
+        "mine": me is None or owner is None or str(owner) == str(me),
         "pcode": pcode,
         "join_url": first(item, "joinURL", "join_url", "meeting_link", default=_join_link(config, meeting_id, pcode)),
     }
@@ -231,6 +264,16 @@ def _timezones(page: Page) -> list[dict[str, str]]:
     return zones or [{"value": "UTC", "label": "UTC"}]
 
 
+def _remember_me(page: Page) -> dict[str, Any]:
+    """The signed-in user (GET userdetails), kept in the session: its id tells your meetings from invitations."""
+    result = page.call("account.get_user_details_from_token", quiet=True)
+    me = result.data.get("success") if result.ok and isinstance(result.data, dict) else None
+    if isinstance(me, dict):
+        page.req.state["me"] = {k: me.get(k) for k in ("id", "name", "email", "timezone", "email_notification", "sms_notification", "push_notification", "participant_notify_email")}
+        page.req.state["user_label"] = me.get("email") or page.req.state.get("user_label")
+    return page.req.state.get("me") or {}
+
+
 def _not_connected(page: Page, template: str, **context: Any) -> Render:
     return page.render(template, not_connected=True, **context)
 
@@ -253,9 +296,10 @@ def home(page: Page) -> Response:
         "contacts": count("total_user_contacts", "total_contacts", "contacts_count"),
         "recordings": count("total_user_recordings", "total_recordings", "recordings_count"),
     }
+    me = page.req.state.get("me") or {}
     profile = {
-        "name": deep_get(user.data, "name", "first_name", default=""),
-        "email": deep_get(user.data, "email", default=page.req.state.get("user_label", "")),
+        "name": deep_get(user.data, "name", "first_name", default=me.get("name", "")),
+        "email": deep_get(user.data, "email", default=me.get("email") or page.req.state.get("user_label", "")),
         "plan": deep_get(user.data, "plan_name", "subscription_name", "package_name", default=""),
     }
     return page.render("home.html", stats=stats, profile=profile)
@@ -294,22 +338,28 @@ def settings(page: Page) -> Response:
                 page.alert("danger", "Credentials missing", "Fill in: " + ", ".join(m.replace("_", " ") for m in missing) + ".")
                 page.field_errors.update({m: ["Required."] for m in missing})
             else:
+                previous = req.state.get("creds")
                 req.state["creds"] = creds
                 page.api = Api(cfg, req.state)  # a client with the new client id / secret
                 result = page.call(
                     "auth.login", "Could not connect",
                     username=creds["username"], password=creds["password"],
                 )
-                if result.ok and isinstance(result.data, dict) and result.data.get("access_token"):
+                if not result.ok:
+                    # Keep only credentials that worked, so a typo is not reused by the next attempt.
+                    if previous is None:
+                        req.state.pop("creds", None)
+                    else:
+                        req.state["creds"] = previous
+                # pymeethour raises MeetHourApiError for wrong credentials (oauth/token answers HTTP 200 with
+                # "invalid_grant"), so a successful result always carries an access token.
+                if result.ok:
                     req.state["access_token"] = result.data["access_token"]
                     req.state["refresh_token"] = result.data.get("refresh_token")
                     req.state["user_label"] = creds["username"]
-                    page.flash("success", "Connected", "Signed in as {}.".format(creds["username"]))
+                    _remember_me(page)
+                    page.flash("success", "Connected", "Signed in as {}.".format(req.state["user_label"]))
                     return Redirect("/")
-                if result.ok:
-                    # oauth/token answers HTTP 200 with {"error": "invalid_grant", ...} for wrong credentials.
-                    data = result.data if isinstance(result.data, dict) else {}
-                    page.alert("danger", "Could not connect", str(data.get("message") or data.get("error_description") or data.get("error") or "No access token was returned."))
     values = {
         "client_id": creds.get("client_id") or cfg.client_id,
         "username": creds.get("username") or cfg.username,
@@ -345,9 +395,11 @@ def meetings(page: Page) -> Response:
         return _not_connected(page, "meetings.html", tabs=MEETING_LISTS, tab=tab)
     if req.is_post:
         action, meeting_id = req.form.get("action"), req.form.get("meeting_id")
-        if action == "cancel":
+        if action == "decline":
+            # cancelMeeting is the invitee's decline: the API answers 403 when the organizer calls it,
+            # so it is only offered on meetings you were invited to. Organizers archive or delete.
             return page.done(page.call("meetings.cancel_meeting", quiet=True, meeting_id=meeting_id),
-                             "Meeting cancelled", "The meeting could not be cancelled", back)
+                             "Invitation declined", "The invitation could not be declined", back)
         if action == "delete":
             return page.done(page.call("meetings.delete_meeting", quiet=True, meeting_id=meeting_id),
                              "Meeting deleted", "The meeting could not be deleted", back)
@@ -356,7 +408,8 @@ def meetings(page: Page) -> Response:
                              "Meeting archived", "The meeting could not be archived", back)
     method, _, _, _ = MEETING_LISTS[tab]
     result = page.call(method, "The meetings could not be loaded", limit=10, page=current)
-    rows = [_meeting_row(m, page.config) for m in find_list(result.data, "meetings", "data")]
+    me = (req.state.get("me") or _remember_me(page)).get("id")
+    rows = [_meeting_row(m, page.config, me) for m in find_list(result.data, "meetings", "data")]
     paging = pages(deep_get(result.data, "total_pages", default=1), current)
     total = deep_get(result.data, "total_records", default=len(rows))
     return page.render("meetings.html", tabs=MEETING_LISTS, tab=tab, rows=rows, paging=paging, total=total, loaded=result.ok)
@@ -403,10 +456,11 @@ def meeting_view(page: Page) -> Response:
     ]
     occurrences = [
         {
-            "id": first(o, "id", "occurrence_id", "meeting_occurrence_id"),
-            "date": _to_ymd(first(o, "meeting_date", "date", "occurrence_date", "meeting_at")),
-            "time": _to_hm(first(o, "meeting_time", "start_time", "time")) or _to_hm(str(first(o, "meeting_at"))[11:16]),
-            "label": "{} {}".format(first(o, "meeting_date", "date", "meeting_at"), first(o, "meeting_time", "start_time", default="")).strip(),
+            # update-occurrence and delete-meeting-occurrence take occurrence_id (a timestamp), not the row id.
+            "id": first(o, "occurrence_id", "id"),
+            "date": _start(o, row["timezone"])[0],
+            "time": _start(o, row["timezone"])[1],
+            "label": _pretty_start(*_start(o, row["timezone"])),
         }
         for o in (data.get("occurrences") if isinstance(data.get("occurrences"), list) else [])
         if isinstance(o, dict)
@@ -479,15 +533,17 @@ def _schedule_defaults(meeting: dict[str, Any] | None) -> dict[str, Any]:
     }
     if meeting:
         settings_ = as_dict(meeting.get("settings") or meeting.get("meeting_settings"))
-        time_text = "{} {}".format(first(meeting, "meeting_time", "start_time"), first(meeting, "meeting_meridiem", default="")).strip()
+        day, hm = _start(meeting)
+        recurring = to_int(first(meeting, "is_recurring", default=0)) == 1
+        end_date = _to_ymd(str(first(meeting, "end_date_time", default=""))[:10])
         duration = str(first(meeting, "duration", default="1:00"))
         hours, _, minutes = duration.partition(":")
         values.update(
             meeting_name=first(meeting, "topic", "meeting_name"),
-            passcode=first(meeting, "pcode", "passcode", "meeting_password"),
+            passcode=first(meeting, "passcode", "pcode", "meeting_password"),
             agenda=first(meeting, "agenda", "meeting_agenda"),
-            meeting_date=_to_ymd(first(meeting, "meeting_date", "date")) or values["meeting_date"],
-            meeting_time=_to_hm(time_text) or _to_hm(first(meeting, "meeting_time")) or values["meeting_time"],
+            meeting_date=day or values["meeting_date"],
+            meeting_time=hm or values["meeting_time"],
             duration=to_int(hours) * 60 + to_int(minutes) or 60,
             timezone=first(meeting, "timezone", default="UTC"),
             options=[k for k in ("ALLOW_GUEST", "ENABLE_LOBBY", "JOIN_ANYTIME", "WHITE_BOARD", "LIVEPAD") if flag(settings_, k)],
@@ -495,7 +551,13 @@ def _schedule_defaults(meeting: dict[str, Any] | None) -> dict[str, Any]:
             share_audio=flag(settings_, "SHARE_AUDIO") is not False,
             share_video=flag(settings_, "SHARE_VIDEO") is not False,
             enable_visitors_mode=bool(flag(settings_, "ENABLE_VISITORS_MODE")),
-            recurring_type=str(first(meeting, "recurring_type", default="")) if to_int(first(meeting, "is_recurring", default=0)) else "",
+            recurring_type=str(first(meeting, "recurrence_type", "recurring_type", default="")).lower() if recurring else "",
+            repeat_interval=to_int(first(meeting, "repeat_interval", default=1), 1) or 1,
+            weekly_days=[to_int(d) for d in str(first(meeting, "weekly_days", default="")).split(",") if d.strip()],
+            monthly_day=to_int(first(meeting, "monthly_day", default=values["monthly_day"]), values["monthly_day"]),
+            end_by="END_TIMES" if first(meeting, "end_times", default=None) else "END_DATETIME",
+            end_date=end_date or values["end_date"],
+            end_times=to_int(first(meeting, "end_times", default=5), 5),
         )
     return values
 
@@ -691,15 +753,18 @@ def hosts(page: Page) -> Response:
         if action == "delete_host":
             return page.done(page.call("hosts.delete_host", quiet=True, host_id=to_int(f.get("host_id"))), "Host removed", "The host could not be removed", "/hosts")
         if action == "save_permissions":
-            values = {key: 1 if f.checked(key) else 0 for key, _ in HOST_PERMISSIONS}
+            values = {key: 1 if f.checked(key) else 0 for key in f.getlist("permission_keys")}
             return page.done(page.call("hosts.save_host_permissions", quiet=True, host_id=to_int(f.get("host_id")), **values), "Permissions saved", "The permissions could not be saved", "/hosts?host_id=" + f.get("host_id"))
     result = page.call("hosts.list_hosts", "The hosts could not be loaded")
     rows = [{"id": first(h, "id", "host_id"), "name": _contact_name(h), "email": first(h, "email"), "contact_id": first(h, "usercontact_id", "contact_id"), "status": first(h, "status", default="")} for h in find_list(result.data, "hosts", "data")]
-    subscription = page.call("subscriptions.my_subscription", quiet=True)
-    subscription_id = deep_get(subscription.data, "subscription_id", "id", default="")
+    accounts = page.call("subscriptions.list_user_subscriptions", quiet=True)
+    subscription_id = deep_get(accounts.data, "subscription_id", default="")
+    # listHostPermissions groups the keys: {"Contacts": {"create_contact": "Create Contact", ...}, ...}
+    names = page.call("hosts.list_host_permissions", quiet=True)
+    groups = deep_get(names.data, "hostpermissions", default={})
+    permissions = [(k, str(v)) for group in (groups.values() if isinstance(groups, dict) else []) if isinstance(group, dict) for k, v in group.items()] or HOST_PERMISSIONS
     selected = None
     if host_id:
-        permission_names = page.call("hosts.list_host_permissions", quiet=True)
         current = page.call("hosts.get_host_permissions", "The host's permissions could not be loaded", host_id=to_int(host_id))
         stored = deep_get(current.data, "hostpermissions", "permissions", "data", default={})
         stored = stored[0] if isinstance(stored, list) and stored else stored
@@ -707,10 +772,9 @@ def hosts(page: Page) -> Response:
         selected = {
             "id": host_id,
             "name": next((r["name"] for r in rows if str(r["id"]) == host_id), "Host " + host_id),
-            "values": {key: flag(stored, key) or False for key, _ in HOST_PERMISSIONS},
-            "catalogue": bool(permission_names.ok),
+            "values": {key: flag(stored, key) or False for key, _ in permissions},
         }
-    return page.render("hosts.html", rows=rows, contacts=_contacts(page), subscription_id=subscription_id, selected=selected, permissions=HOST_PERMISSIONS)
+    return page.render("hosts.html", rows=rows, contacts=_contacts(page), subscription_id=subscription_id, selected=selected, permissions=permissions)
 
 
 # --------------------------------------------------------------------------------------------- Content
@@ -737,8 +801,10 @@ def recordings(page: Page) -> Response:
             "size": first(r, "recording_size", "size", "file_size"),
             "duration": first(r, "duration", "recording_duration"),
             "url": first(r, "recording_path", "recording_url", "url", "download_url"),
+            "storage": storage_name,
         }
-        for r in find_list(result.data, "recordings", "meetings", "data")
+        for storage_key, storage_name in RECORDING_LISTS
+        for r in (find_list(result.data, storage_key) if storage_key else [])
     ]
     playing = None
     if req.arg("recording_id"):
@@ -768,9 +834,10 @@ def transcriptions(page: Page) -> Response:
             viewing = {"id": req.arg("transcription_id"), "text": text if isinstance(text, str) else pretty(text if text is not None else one.data)}
     q = quota.data if isinstance(quota.data, dict) else {}
     stats = {
-        "used": deep_get(q, "used", "used_minutes", "consumed", default="–"),
-        "total": deep_get(q, "total", "quota", "total_minutes", "limit", default="–"),
-        "remaining": deep_get(q, "remaining", "remaining_minutes", "balance", default="–"),
+        "used": deep_get(q, "used_min", "used", default="–"),
+        "total": deep_get(q, "max_transcription_min", "total", default="–"),
+        "remaining": deep_get(q, "remaining_min", "remaining", default="–"),
+        "resets": deep_get(q, "resets_on", default=""),
     }
     return page.render("transcriptions.html", rows=rows, stats=stats, viewing=viewing, paging=pages(deep_get(result.data, "total_pages", default=1), current))
 
@@ -795,7 +862,7 @@ def analytics(page: Page) -> Response:
     listing = page.call("analytics.list_analytics", "Meeting analytics could not be loaded", limit=10, page=1)
     rows = [
         {"meeting_id": first(a, "meeting_id"), "topic": first(a, "topic", "meeting_name", default="(untitled)"), "date": first(a, "meeting_date", "date", "created_at"), "participants": first(a, "participants", "total_participants", "participants_count"), "minutes": first(a, "duration", "minutes", "total_minutes")}
-        for a in find_list(listing.data, "analytics", "meetings", "data")
+        for a in find_list(listing.data, "meeting_analytics", "analytics", "meetings", "data")
     ]
     feedback = page.call("analytics.meeting_feedback", "Feedback could not be loaded", from_date=from_date, to_date=to_date, limit=10)
     ratings = [
@@ -869,7 +936,7 @@ def webinars(page: Page) -> Response:
     plan_message = None if result.ok else (result.message or "Webinars need the Webinar plan.")
     rows = [
         {"room": first(w, "room", "meeting_id"), "title": first(w, "title", "topic", default="(untitled)"), "start": first(w, "startAt", "start_at", "meeting_date"), "end": first(w, "endAt", "end_at")}
-        for w in find_list(result.data, "webinars", "data")
+        for w in find_list(result.data, "schedules", "webinars", "data")
     ] if result.ok else []
     selected = None
     if room and result.ok:
@@ -925,12 +992,14 @@ def subscription(page: Page) -> Response:
     features = []
     for item in find_list(features_result.data, "features", "data"):
         features.append({"name": first(item, "name", "feature_name", "title", "slug"), "on": to_int(first(item, "is_available", "enabled", "value", default=0)) == 1})
-    if not features and isinstance(deep_get(features_result.data, "features", "data"), dict):
-        for name, value in deep_get(features_result.data, "features", "data").items():
+    feature_map = deep_get(features_result.data, "subscription_feature", "features", "data")
+    if not features and isinstance(feature_map, dict):
+        for name, value in feature_map.items():
             available = value.get("is_available") if isinstance(value, dict) else value
-            features.append({"name": str(name).replace("_", " "), "on": str(available) in ("1", "True", "true")})
+            label = value.get("feature_name") if isinstance(value, dict) else None
+            features.append({"name": label or str(name).replace("_", " ").replace("-", " "), "on": str(available) in ("1", "True", "true")})
     others = page.call("subscriptions.list_user_subscriptions", quiet=True)
-    accounts = [{"id": first(s, "id", "subscription_id"), "name": first(s, "name", "plan_name", "company_name", "title", default="Subscription")} for s in find_list(others.data, "subscriptions", "data")]
+    accounts = [{"id": first(s, "subscription_id", "id"), "name": first(s, "display_text", "subscription_name", "name", default="Subscription")} for s in find_list(others.data, "accounts", "subscriptions", "data")]
     return page.render("subscription.html", plan=plan, features=features, accounts=accounts, preview=preview)
 
 
@@ -954,8 +1023,8 @@ def notifications(page: Page) -> Response:
         {"id": first(n, "id"), "title": first(n, "title", "subject", default="Notification"), "body": first(n, "message", "body", "description"), "date": first(n, "created_at", "date"), "unread": not first(n, "read_at", "is_read", default=None)}
         for n in find_list(result.data, "notifications", "data")
     ]
-    user = page.call("account.get_user_details", quiet=True)
-    prefs = {k: bool(flag(deep_get(user.data, "notification_settings", default={}) if isinstance(deep_get(user.data, "notification_settings", default={}), dict) else {}, k) or flag(user.data if isinstance(user.data, dict) else {}, k)) for k in ("email_notification", "participant_notify_email", "push_notification", "sms_notification")}
+    me = _remember_me(page)  # GET userdetails carries the current notification switches
+    prefs = {k: bool(flag(me, k)) for k in ("email_notification", "participant_notify_email", "push_notification", "sms_notification")}
     unread = deep_get(result.data, "unread_count", "unread", default=sum(1 for r in rows if r["unread"]))
     return page.render("notifications.html", rows=rows, prefs=prefs, unread=unread, unread_only=unread_only)
 

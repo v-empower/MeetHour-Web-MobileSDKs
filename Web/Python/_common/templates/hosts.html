@@ -41,7 +41,7 @@
   <form class="mh-form" method="post" action="/hosts">
     {{ csrf_input|safe }}<input type="hidden" name="host_id" value="{{ selected.id }}">
     <div class="mh-checks">
-      {% for key, label in permissions %}<label class="mh-check"><input type="checkbox" name="{{ key }}" value="1"{% if selected['values'][key] %} checked{% endif %}> {{ label }}</label>{% endfor %}
+      {% for key, label in permissions %}<input type="hidden" name="permission_keys" value="{{ key }}"><label class="mh-check"><input type="checkbox" name="{{ key }}" value="1"{% if selected['values'][key] %} checked{% endif %}> {{ label }}</label>{% endfor %}
     </div>
     <div class="mh-form-actions"><button class="mh-btn" name="action" value="save_permissions">Save permissions</button></div>
   </form>

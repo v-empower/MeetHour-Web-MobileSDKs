@@ -8,7 +8,7 @@
   <dl class="mh-kv">
     <dt>Meeting ID</dt><dd class="mh-mono">{{ meeting.meeting_id }} <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="{{ meeting.meeting_id }}">Copy</button></dd>
     <dt>Passcode</dt><dd class="mh-mono">{{ meeting.pcode or '–' }}</dd>
-    <dt>Starts</dt><dd>{{ meeting.date }} {{ meeting.time }} {{ meeting.meridiem }} {{ meeting.timezone }}</dd>
+    <dt>Starts</dt><dd>{{ meeting.starts }} {{ meeting.timezone }}</dd>
     <dt>Duration</dt><dd>{{ meeting.duration or '–' }}</dd>
     <dt>Type</dt><dd>{{ meeting.recurring_type or 'Recurring' if meeting.recurring else 'One-time' }}</dd>
     {% if organizer %}<dt>Organizer</dt><dd>{{ organizer }}</dd>{% endif %}
