@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:meet_hour/meet_hour_api.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import 'package:MeetHourSDKTest/services/csv_download.dart';
 import 'package:MeetHourSDKTest/services/session.dart';
 import 'package:MeetHourSDKTest/theme/app_theme.dart';
 import 'package:MeetHourSDKTest/widgets/common.dart';
@@ -331,7 +331,7 @@ class _RegistrationTabState extends State<RegistrationTab> with _Loader {
     final file = picked?.files.single;
     if (file?.bytes == null) return;
     setState(() {
-      _banner = MeetHourUpload(file!.bytes!, filename: file.name);
+      _banner = MeetHourUpload(file!.bytes!, filename: file.name, contentType: mimeOf(file.name));
       _removeBanner = false;
     });
   }
@@ -343,7 +343,11 @@ class _RegistrationTabState extends State<RegistrationTab> with _Loader {
     if (file?.bytes == null || !mounted) return;
     const videos = {'mp4', 'webm', 'mov', 'm4v'};
     final kind = videos.contains((file!.extension ?? '').toLowerCase()) ? 'video' : 'photo';
-    final params = {'room': widget.room, 'kind': kind, 'file': MeetHourUpload(file.bytes!, filename: file.name)};
+    final params = {
+      'room': widget.room,
+      'kind': kind,
+      'file': MeetHourUpload(file.bytes!, filename: file.name, contentType: mimeOf(file.name)),
+    };
     try {
       final r = await _s.run('webinars.uploadRegistrationMedia', {...params, 'file': file.name},
           (c) => c.webinars.uploadRegistrationMedia(params));
@@ -589,6 +593,24 @@ class _RegistrationTabState extends State<RegistrationTab> with _Loader {
   }
 }
 
+/// The MIME type of an image or video by its extension; null lets the API work it out.
+String? mimeOf(String filename) {
+  const types = {
+    'png': 'image/png',
+    'jpg': 'image/jpeg',
+    'jpeg': 'image/jpeg',
+    'gif': 'image/gif',
+    'webp': 'image/webp',
+    'svg': 'image/svg+xml',
+    'mp4': 'video/mp4',
+    'webm': 'video/webm',
+    'mov': 'video/quicktime',
+    'm4v': 'video/x-m4v',
+  };
+  final dot = filename.lastIndexOf('.');
+  return dot < 0 ? null : types[filename.substring(dot + 1).toLowerCase()];
+}
+
 /// An amount in minor units (cents) as "19.99 USD". Currencies without decimals (JPY, KRW…) are not divided.
 String formatMinor(dynamic minor, dynamic currency, {bool withCurrency = true}) {
   final amount = num.tryParse('$minor') ?? 0;
@@ -808,6 +830,12 @@ class _RegistrantsTabState extends State<RegistrantsTab> with _Loader {
         return {'csv': text};
       });
       final text = textOf(csv['csv'], '');
+      final filename = 'registrants-${widget.room}.csv';
+      // In the browser the CSV is saved as a file; on phones it is shown with a copy button.
+      if (await downloadCsv(filename, text)) {
+        if (mounted) showMessage(context, 'Downloaded $filename.');
+        return;
+      }
       if (!mounted) return;
       await showDialog<void>(
         context: context,
@@ -816,10 +844,6 @@ class _RegistrantsTabState extends State<RegistrantsTab> with _Loader {
           content: SizedBox(width: 520, child: CodeBlock(text)),
           actions: [
             CopyButton(text, label: 'Copy CSV'),
-            TextButton(
-              onPressed: () => launchUrl(Uri.dataFromString(text, mimeType: 'text/csv', encoding: utf8)),
-              child: const Text('Download'),
-            ),
             TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Close')),
           ],
         ),
