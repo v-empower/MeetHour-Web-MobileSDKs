@@ -25,6 +25,8 @@ end
 # NSExtensionPrincipalClass = MHBroadcastSampleHandler and RTCAppGroupIdentifier.
 # Keep this version the same as the MeetHourSDK pod above.
 target 'MeetHour Broadcast Extension' do
-  use_frameworks!
+  # Frameworks like the app target, but static: the extension's MeetHourSDK subspec is compiled from source, and
+  # a second dynamic MeetHourSDK.framework would clash with the app's in the app bundle.
+  use_frameworks! :linkage => :static
   pod 'MeetHourSDK/BroadcastExtension', '~> 5.0.31'
 end

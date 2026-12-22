@@ -1,11 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <!-- Base application theme. -->
-    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
-        <!-- Customize your theme here. -->
-        <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
-        <item name="colorAccent">@color/colorAccent</item>
+    <style name="AppTheme" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/mh_primary</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">@color/mh_primary_soft</item>
+        <item name="colorSurface">@color/mh_card</item>
+        <item name="colorOnSurface">@color/mh_text</item>
+        <item name="colorOutline">@color/mh_border</item>
+        <item name="android:colorBackground">@color/mh_background</item>
+        <item name="android:windowBackground">@color/mh_background</item>
+        <item name="android:statusBarColor">@color/mh_card</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 
+    <style name="MhCard" parent="Widget.Material3.CardView.Outlined">
+        <item name="cardCornerRadius">14dp</item>
+        <item name="cardBackgroundColor">@color/mh_card</item>
+        <item name="strokeColor">@color/mh_border</item>
+        <item name="contentPadding">16dp</item>
+        <item name="android:layout_marginBottom">16dp</item>
+    </style>
+
+    <style name="MhCardTitle">
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/mh_text</item>
+        <item name="android:layout_marginBottom">8dp</item>
+    </style>
+
+    <style name="MhInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">10dp</item>
+        <item name="boxCornerRadiusTopEnd">10dp</item>
+        <item name="boxCornerRadiusBottomStart">10dp</item>
+        <item name="boxCornerRadiusBottomEnd">10dp</item>
+        <item name="boxStrokeColor">@color/mh_primary</item>
+        <item name="android:layout_marginTop">8dp</item>
+    </style>
 </resources>

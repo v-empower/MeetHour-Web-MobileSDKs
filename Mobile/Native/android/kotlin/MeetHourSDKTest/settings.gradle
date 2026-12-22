@@ -1,2 +1,20 @@
-include ':meethour-android-sdk'
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        // The Meet Hour Android SDK and the React Native modules it bundles.
+        maven { url = uri("https://repo.meethour.io/maven/releases/") }
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "MeetHourSDKTest"
 include ':app'

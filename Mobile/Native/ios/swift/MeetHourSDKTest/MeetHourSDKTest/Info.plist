@@ -28,7 +28,7 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
@@ -282,5 +282,14 @@
 		<string>3qcr597p9d.skadnetwork</string>
 	</dict>
 	</array>
+	<key>MeetHourBackendURL</key>
+	<string>http://localhost:3000/api</string>
+	<key>MeetHourServerURL</key>
+	<string>https://meethour.io</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 </dict>
 </plist>

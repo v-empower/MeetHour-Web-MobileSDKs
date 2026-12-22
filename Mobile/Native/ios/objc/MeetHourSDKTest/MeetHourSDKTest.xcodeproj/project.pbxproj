@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		5A0000010000000000000004 /* MeetHourBroadcastExtension.m in Sources */ = {isa = PBXBuildFile; fileRef = 5A0000010000000000000003 /* MeetHourBroadcastExtension.m */; };
+		5C4F1A1E4E1ABD83AF557918 /* Pods_MeetHour_Broadcast_Extension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 41111BD4DD1DC4E5E31570A6 /* Pods_MeetHour_Broadcast_Extension.framework */; };
 		69936EA72668B59C002418B9 /* AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 69936EA62668B59C002418B9 /* AppDelegate.m */; };
 		69936EAA2668B59C002418B9 /* SceneDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 69936EA92668B59C002418B9 /* SceneDelegate.m */; };
 		69936EAD2668B59C002418B9 /* ViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 69936EAC2668B59C002418B9 /* ViewController.m */; };
@@ -47,9 +48,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		5A0000010000000000000003 /* MeetHourBroadcastExtension.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MeetHourBroadcastExtension.m; sourceTree = "<group>"; };
 		3B6E3F2D85E5BF49ED6110A6 /* Pods-MeetHourSDKTest.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-MeetHourSDKTest.debug.xcconfig"; path = "Target Support Files/Pods-MeetHourSDKTest/Pods-MeetHourSDKTest.debug.xcconfig"; sourceTree = "<group>"; };
+		41111BD4DD1DC4E5E31570A6 /* Pods_MeetHour_Broadcast_Extension.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_MeetHour_Broadcast_Extension.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		5254C9DCEC1B9E129F9F4EB5 /* Pods-MeetHourSDKTest.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-MeetHourSDKTest.release.xcconfig"; path = "Target Support Files/Pods-MeetHourSDKTest/Pods-MeetHourSDKTest.release.xcconfig"; sourceTree = "<group>"; };
+		5A0000010000000000000003 /* MeetHourBroadcastExtension.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MeetHourBroadcastExtension.m; sourceTree = "<group>"; };
 		69936EA22668B59C002418B9 /* MeetHourSDKTest.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MeetHourSDKTest.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		69936EA52668B59C002418B9 /* AppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AppDelegate.h; sourceTree = "<group>"; };
 		69936EA62668B59C002418B9 /* AppDelegate.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AppDelegate.m; sourceTree = "<group>"; };
@@ -72,6 +74,8 @@
 		69B6A8D626690E3C00E9CCFC /* MHTextField.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MHTextField.h; sourceTree = "<group>"; };
 		69B6A8D726690E3C00E9CCFC /* MHTextField.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MHTextField.m; sourceTree = "<group>"; };
 		7B07CEEC900C669EEA1E478A /* Pods_MeetHourSDKTest.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_MeetHourSDKTest.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		7D0DAA1D87AE96F133FFC56B /* Pods-MeetHour Broadcast Extension.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-MeetHour Broadcast Extension.release.xcconfig"; path = "Target Support Files/Pods-MeetHour Broadcast Extension/Pods-MeetHour Broadcast Extension.release.xcconfig"; sourceTree = "<group>"; };
+		D6FEF60C40C36401EC90D080 /* Pods-MeetHour Broadcast Extension.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-MeetHour Broadcast Extension.debug.xcconfig"; path = "Target Support Files/Pods-MeetHour Broadcast Extension/Pods-MeetHour Broadcast Extension.debug.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -88,6 +92,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				69936EC72668BBF4002418B9 /* ReplayKit.framework in Frameworks */,
+				5C4F1A1E4E1ABD83AF557918 /* Pods_MeetHour_Broadcast_Extension.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -152,6 +157,8 @@
 			children = (
 				3B6E3F2D85E5BF49ED6110A6 /* Pods-MeetHourSDKTest.debug.xcconfig */,
 				5254C9DCEC1B9E129F9F4EB5 /* Pods-MeetHourSDKTest.release.xcconfig */,
+				D6FEF60C40C36401EC90D080 /* Pods-MeetHour Broadcast Extension.debug.xcconfig */,
+				7D0DAA1D87AE96F133FFC56B /* Pods-MeetHour Broadcast Extension.release.xcconfig */,
 			);
 			path = Pods;
 			sourceTree = "<group>";
@@ -161,6 +168,7 @@
 			children = (
 				7B07CEEC900C669EEA1E478A /* Pods_MeetHourSDKTest.framework */,
 				69936EC62668BBF4002418B9 /* ReplayKit.framework */,
+				41111BD4DD1DC4E5E31570A6 /* Pods_MeetHour_Broadcast_Extension.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -193,6 +201,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 69936ED02668BBF4002418B9 /* Build configuration list for PBXNativeTarget "MeetHour Broadcast Extension" */;
 			buildPhases = (
+				6ED42E5FFFA9E77647CF9052 /* [CP] Check Pods Manifest.lock */,
 				69936EC12668BBF4002418B9 /* Sources */,
 				69936EC22668BBF4002418B9 /* Frameworks */,
 				69936EC32668BBF4002418B9 /* Resources */,
@@ -278,6 +287,28 @@
 			);
 			outputPaths = (
 				"$(DERIVED_FILE_DIR)/Pods-MeetHourSDKTest-checkManifestLockResult.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+		6ED42E5FFFA9E77647CF9052 /* [CP] Check Pods Manifest.lock */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
+				"${PODS_ROOT}/Manifest.lock",
+			);
+			name = "[CP] Check Pods Manifest.lock";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Pods-MeetHour Broadcast Extension-checkManifestLockResult.txt",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -519,6 +550,7 @@
 		};
 		69936ED12668BBF4002418B9 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = D6FEF60C40C36401EC90D080 /* Pods-MeetHour Broadcast Extension.debug.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = "MeetHour Broadcast Extension/MeetHour Broadcast Extension.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
@@ -541,6 +573,7 @@
 		};
 		69936ED22668BBF4002418B9 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7D0DAA1D87AE96F133FFC56B /* Pods-MeetHour Broadcast Extension.release.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = "MeetHour Broadcast Extension/MeetHour Broadcast Extension.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
