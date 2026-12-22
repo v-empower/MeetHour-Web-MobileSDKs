@@ -1,59 +1,82 @@
-# angular-meethour
+# Meet Hour example: Angular
 
-Meet Hour Angular SDK
+Every page of the Meet Hour v1.2 API as an Angular app (standalone components, signals, zoneless), with the shared
+UI kit and the Angular SDK (`angular-meethour`):
 
-[Meet Hour - HD Quality Video conference solution](https://meethour.io)
-Meet Hour is HD Quality Video conference solution with End to End Encrypted and many other features such as lobby mode, Donor box & Click&Pledge Connect for fundraising, Video call recording, Youtube Live Stream etc.
+- `MeetHourApiService` for every API call (grouped methods such as `api.meetings.scheduleMeeting()`, and
+  `api.call(name, body)` with the SDK's `ENDPOINTS` table in the API Explorer);
+- `<meet-hour-meeting>` for the conference on the Join page;
+- `provideMeetHour({ baseUrl })` to point the SDK at the token backend.
 
-# Features: 
+## Requirements
 
-    ✅  Free Unlimited Time Group Video Conference
-    ✅  Upto 100 Participants Group Meeting
-    ✅  Free Video Conference Recording
-    ✅  YouTube Live Stream
-    ✅  Raise funds via Click&Pledge Connect & DonorBox
-    ✅  Virtual Background
-    ✅  Live Pad
-    ✅  Screensharing on Desktop & Mobile and many other features.
+| | Oldest | Newest | Tested |
+|---|---|---|---|
+| Node.js (to build) | 22.22 | 26 | 22.24.0 (build) and 26.15.1 (dev server) |
+| Angular | 22.3 (the SDK itself supports Angular 16 and later) | | |
+| TypeScript | 6.0 (what Angular 22's compiler accepts) | | |
 
-# Try out one free session -
+## Setup
 
-    1. Website - https://meethour.io
-    2. Android - https://bit.ly/2U239ll
-    3. iOS - https://apple.co/3k8Rpbn
-
-# MeetHour SDK Implementation - Steps
-
-1. SDK Example Link - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/PHP/CorePHP
-2. API Documentation Link - https://docs.v-empower.com/docs/MeetHour-API/
-
-### Pre-requisites
-1. Go to meethour.io and signup for Developer or Higher plan. Currently we offer 28 days free trial.
-2. Later go to Developer menu and be ready to use the credentials in this SDK below.
-
-## NPM Package
-
-```
-    https://www.npmjs.com/package/angular-meethour
+```bash
+# 1. Start the Node.js example (it holds the credentials): see ../NodeJS
+cd Web/Javascript/Angular
+npm install
+npm start              # http://localhost:4200
 ```
 
-## Install
+`npm run build` builds to `dist/` with strict template checks.
 
-```
-    npm install angular-meethour@1.0.2
+> **SDK version.** Until the v1.2 SDK release is on npm, `package.json` installs it from `vendor/angular-meethour-1.1.0.tgz`, a pack of
+> the SDK's `feat/v1.2-full-coverage` branch (https://github.com/v-empower/MeetHour-Angular-SDK/pull/1, commit `c640a7e`). After the release, replace that line with
+> `"angular-meethour": "^1.1.0"` and delete `vendor/`.
 
-```
+## Configuration
 
-### Steps to run the Example
+The token backend's URL is `BACKEND` in `src/app/backend.service.ts` (default `http://localhost:3000`). The Meet
+Hour credentials are not set here: they live in `Web/Javascript/NodeJS/.env`.
 
-1. First create a developer account in Meet Hour.
-2. Go to the dashboard and then click on developers menu.
-3. Later in this source code go to src/constants.ts and enter all the credentials of Meet Hour.
-4. Now run two commands `npm install` && `npm start`
-5. On Home page Click on Get Access Token
-6. Then Try Schedule a Meeting or Instant Meeting -> Click on Join Meeting in the popup.
+## How it talks to Meet Hour
 
-![](screenshot.png)
+This app runs entirely in the browser, so it can't hold the client secret or the account password. It uses the
+[Node.js example](../NodeJS) as its backend:
 
+1. On start it calls `POST http://localhost:3000/api/token`. The backend signs in to Meet Hour with the
+   credentials in its own `.env` and answers with an access token, which this app keeps in memory only.
+2. Every API call goes to `http://localhost:3000/api/v1.2/<path>` with `Authorization: Bearer <token>`. The
+   backend runs the same endpoint with the Meet Hour SDK and returns Meet Hour's answer unchanged.
+3. Webhooks are received and verified by the backend; the Webhooks page reads them from `/api/webhooks/events`.
 
-### Full Instructions - Coming Soon
+Start the Node.js example first (with credentials in `Web/Javascript/NodeJS/.env`). Without it, or without
+credentials, every page still opens and says it is not connected.
+
+## Pages
+
+| Page | What you can do | SDK calls |
+|---|---|---|
+| Home | Connection status, stats, next steps | `account.getUserDetails, account.getDashboard` |
+| Settings | Credentials and connect / disconnect | `auth.login, auth.refreshToken` |
+| Meetings | Upcoming, completed, missed, archived; view, join, edit, cancel, archive, delete; meeting details with tools and occurrences | `meetings.upcomingMeetings, completedMeetings, missedMeetings, archivedMeetings, viewMeeting, cancelMeeting, deleteMeeting, archiveMeeting, updateOccurrence, deleteOccurrence` |
+| Schedule | Create or edit a meeting: people, recurrence, options, Whiteboard, LivePad, Presentation mode, Share audio, Share video | `utility.getTimezones, contacts.listContacts, meetings.scheduleMeeting, editMeeting` |
+| Join | Join as moderator (JWT), participant (contact JWT) or guest; embedded conference | `meetings.generateJwt, viewMeeting` |
+| Contacts | Contacts and groups: search, add/edit in a modal, delete, bulk add to group, remove, CSV import | `contacts.listContacts, searchContacts, addContact, editContact, deleteContact, listGroups, addGroup, editGroup, deleteGroup, listGroupContacts, addContactsToGroup, removeContactsFromGroup, importGroupContacts` |
+| Hosts | Hosts, add from contacts, permissions per host | `hosts.listHosts, addHost, editHost, deleteHost, listHostPermissions, getHostPermissions, saveHostPermissions` |
+| Recordings | List, play, download, delete; default storage | `recordings.listRecordings, getRecording, deleteRecording, storage.saveDefaultStorage` |
+| Transcriptions | Quota, list, transcript viewer | `recordings.getTranscriptionQuota, listTranscriptions, viewTranscription` |
+| Analytics | Date range, usage tiles, per-meeting analytics (v1.2 and v1.3), feedback | `analytics.usageAnalytics, listAnalytics, meetingAnalytics, meetingAnalyticsV13, meetingFeedback` |
+| Webinars | List, schedule, role links, registrants; plan notice when the plan lacks webinars | `webinars.listWebinars, scheduleWebinar, viewWebinar, deleteWebinar, webinarToken, createRegistrant, listRegistrants` |
+| Subscription | Plan, features, licences; pause, resume, cancel, switch (each asks first) | `subscriptions.mySubscription, listUserSubscriptions, refundPreview, updateLicenceQuantity, pauseSubscription, resumeSubscription, cancelSubscription, cancelScheduledChange, switchSubscription, account.getCurrentSubscriptionFeatures` |
+| Notifications | Inbox with unread badges, mark read, settings | `notifications.notificationCentre, markNotificationsRead, saveNotificationSettings` |
+| Webhooks | Receiver URL (on the Node.js example) and the events it received and verified | `webhooks.verifySignature, parseEvent` |
+| API Explorer | Any endpoint from the SDK table, JSON body prefilled with required fields, raw response | `any endpoint by name` |
+
+## Rules this example follows
+
+- Same shell, page titles, sidebar and components as every other web example (`Web/_shared/layout.html`,
+  `Web/_shared/PAGES.md`). The kit's CSS and JS are copied in by `Web/_shared/sync.sh`; don't edit the copies.
+- The client secret and the account password never reach a browser.
+- API errors show the API's `message` (and field errors next to the fields), never a stack trace. Without
+  credentials every page shows a clear "Not connected" state instead of an error.
+- Every page has an "API calls on this page" panel with the SDK methods it uses and the raw requests and responses.
+
+API reference: https://docs.v-empower.com/docs/MeetHour-API/
