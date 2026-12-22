@@ -10,7 +10,7 @@ The [Flutter web example](../../Web/Flutter) runs this same app.
 
 | | Oldest supported | Newest tested |
 |---|---|---|
-| Flutter / Dart | 3.22 / 3.4 | 3.44 stable |
+| Flutter / Dart | 3.22 / 3.4 | 3.50.4 stable |
 | Android | 7.0 (API 24) | API 36 |
 | iOS | 15.1 | Xcode 27 |
 

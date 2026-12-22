@@ -10,7 +10,7 @@ script; the JWT and passcode are passed to it.
 
 | | Oldest supported | Newest tested |
 |---|---|---|
-| Flutter / Dart | 3.22 / 3.4 | 3.44 stable |
+| Flutter / Dart | 3.22 / 3.4 | 3.50.4 stable |
 | Browser | Current Chrome, Edge, Firefox, Safari | |
 
 ## Setup
