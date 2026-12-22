@@ -1,252 +1,332 @@
+import React, {useCallback, useEffect, useState} from 'react';
 import {
-  View,
-  Text,
-  ImageBackground,
-  TextInput,
   Alert,
-  Pressable,
-  Button,
-  Dimensions,
   Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
-import React, { useEffect, useState } from 'react';
-import MeetHour, { MeetHourView, ApiServices } from 'react-native-meet-hour-sdk';
-import styles from '../styles/styles';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import LoaderCompenent from '../components/LoaderComponent';
+import MeetHour, {ApiServices} from 'react-native-meet-hour-sdk';
+import ButtonComponent from '../components/ButtonComponent';
+import LoaderComponent from '../components/LoaderComponent';
+import styles, {colors} from '../styles/styles';
+import {meetingIdFrom, personName} from '../utils/meeting';
 
-export default function JoinMeeting(props) {
+const SERVER_URL = 'https://meethour.io';
 
-  const [isContinued, setIsContinued] = useState(false);
-  const [meetingAttendees, setMeetingAttendees] = React.useState({
-    organizer: {},
-    hosts: [],
-    attendees: [],
-  });
-  const [isViewSelected, setIsViewSelected] = useState(false);
-  const [viewType, setViewType] = useState('');
-  const [conferenceOptions, setConferenceOptions] = useState({
-    room: 'MHR251117177297',
-    // token: '',
-    // pcode: '',
-    serverUrl: 'https://meethour.io',
-    prejoinPageEnabled: true, // Make it false to Skip PrejoinPage
-    disableInviteFunctions: true // To disable invite functions in Mobile SDK.
-  });
-  const [meetingId, setMeetingId] = useState('');
-  const [isLoading, setIsLoading] = React.useState(false);
+/**
+ * Who you can join the meeting as: the organizer and the moderators join as
+ * moderators, the invited contacts as participants, and anyone as a guest
+ * (without a JWT token, like someone opening the meeting link).
+ */
+function joinOptionsFor(response) {
+  const hosts = Array.isArray(response?.meeting?.hosts)
+    ? response.meeting.hosts
+    : [];
+  const hostIds = hosts.map(host => String(host.id));
+  const attendees = (
+    Array.isArray(response?.meeting_attendees) ? response.meeting_attendees : []
+  ).filter(
+    attendee => !hostIds.includes(String(attendee.contact_id)), // Already listed as a moderator.
+  );
 
-  const startMeetHourAsNativeController = async () => {
-    /*
-          Mode 1 - Starts a new MeetHour Activity/UIViewController on top of RN Application (outside of JS).
-          It doesn't require rendering MeetHourView Component.
-        */
-    await MeetHour.launchMeetHourView(conferenceOptions);
+  return [
+    // No contact ID: the JWT is for the organizer / account owner.
+    {
+      key: 'organizer',
+      title: response?.organizer?.name || 'Organizer',
+      role: 'Organizer · Moderator',
+      withToken: true,
+    },
+    ...hosts.map(host => ({
+      key: `host-${host.id}`,
+      title: personName(host, 'Moderator'),
+      role: 'Moderator',
+      withToken: true,
+      contactId: host.id,
+    })),
+    ...attendees.map(attendee => ({
+      key: `attendee-${attendee.id}`,
+      title: personName(attendee, 'Participant'),
+      role: 'Participant',
+      withToken: true,
+      contactId: attendee.contact_id,
+    })),
+    {
+      key: 'guest',
+      title: 'Guest',
+      role: 'Joins without logging in',
+      withToken: false,
+    },
+  ];
+}
 
-    /*
-          Note:
-            MeetHour.launchMeetHourView will return a promise, which is resolved once the conference is terminated and the MeetHourView is dismissed.
-        */
-  };
-  const generateJwtToken = async (id) => {
+export default function JoinMeeting({
+  setSelectedScreen,
+  onShowMeeting,
+  initialMeetingId,
+}) {
+  const [accessToken, setAccessToken] = useState(null);
+  const [isStarting, setIsStarting] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isJoining, setIsJoining] = useState(false);
+  const [meetingIdText, setMeetingIdText] = useState('');
+  const [meeting, setMeeting] = useState(null); // { id, pcode, options }
+  const [selectedKey, setSelectedKey] = useState(null);
+
+  const loadMeeting = useCallback(async (token, id) => {
+    setIsLoading(true);
+    setMeeting(null);
     let response;
     try {
-      const meetingId = await AsyncStorage.getItem('meetingId')
-      let body = {
-        meeting_id: meetingId,
-      };
-      if (id !== undefined) Object.assign(body, { contact_id: id });
-      response = await ApiServices.generateJwt(
-        await AsyncStorage.getItem('accessToken'),
-        body,
-      );
-      const jwtToken = response.jwt;
-      const pCode = await AsyncStorage.getItem('pCode');
-      setConferenceOptions((previousDetails) => ({
-        ...previousDetails,
-        room: meetingId,
-        pcode: pCode,
-        token: jwtToken
-      }));
+      response = await ApiServices.viewMeeting(token, {meeting_id: id});
+      if (!response?.meeting) {
+        throw new Error(response?.message || 'Meeting not found');
+      }
+      const options = joinOptionsFor(response);
+      await AsyncStorage.setItem('meetingId', id);
+      setMeeting({id, pcode: response.meeting.pcode, options});
+      setSelectedKey(options[0].key);
     } catch (error) {
-      console.log('GenerateJWTToken', error);
+      console.log('View meeting', error);
+      setMeeting(null);
       Alert.alert(
-        'Error',
-        response.message,
+        'Could not load the meeting',
+        response?.message || String(error?.message || error),
       );
-    }
-  };
-
-  const viewMeeting = async (isManual = false) => {
-    setIsLoading(true);
-    let response;
-    try {
-      if ((await AsyncStorage.getItem('accessToken')) === undefined) {
-        Alert.alert('Please generate your access token.');
-        return;
-      }
-      if (isManual === true) {
-        if (meetingId.includes('https://')) {
-          const modifiedId = meetingId.slice(20, 34)
-          setMeetingId(modifiedId);
-          await AsyncStorage.setItem('meetingId', modifiedId);
-        } else {
-          const id = meetingId
-          await AsyncStorage.setItem('meetingId', id);
-        }
-      }
-      if (!(await AsyncStorage.getItem('meetingId'))) {
-        setIsContinued(false);
-        return;
-      }
-      setIsLoading(true);
-      const id = await AsyncStorage.getItem('meetingId');
-      response = await ApiServices.viewMeeting(
-        await AsyncStorage.getItem('accessToken'),
-        {
-          meeting_id: id,
-        },
-      );
-      await AsyncStorage.setItem("pCode", response?.meeting?.pcode);
-      const meetingBody = {
-        organizer: response?.organizer,
-        hosts: response?.meeting?.hosts,
-        attendees: response?.meeting_attendees,
-      };
-      setIsContinued(true);
-      setMeetingAttendees(meetingBody);
-    } catch (error) {
-      console.log('ViewMeeting Error', error);
-      Alert.alert("Error", response.message)
-      resetMeetingDetails()
     } finally {
       setIsLoading(false);
     }
-  };
-  const resetMeetingDetails = async () => {
-    setIsLoading(true);
-    try {
-      await AsyncStorage.removeItem('meetingId');
-      await AsyncStorage.removeItem('pCode');
-      props.setSelectedScreen('ScheduleMeeting');
-    } catch (error) {
-      console.log('Reset Meeting Details', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (conferenceOptions.room !== '') {
-      if (Platform.OS === 'android') {
-        console.log('Testing', conferenceOptions);
-        startMeetHourAsNativeController(); // Recommeneded to use for Android if you require Screen Sharing functionality.
-      }
-      else {
-        props.setShowMeetHourView((prev) => true);
-      }
-    }
-  }, [conferenceOptions]);
-
-  React.useEffect(() => {
-    viewMeeting();
   }, []);
 
-  return isLoading ? (
-    <View style={{ marginTop: 80 }}>
-      <LoaderCompenent />
-    </View>
-  ) : (
-    props.showMeetHourView ? (
-      <View
-        style={{
-          height: Dimensions.get('screen').height,
-          width: Dimensions.get('screen').width,
-        }}>
-        <MeetHourView
-          style={styles.meetHourViewContainer}
-          options={conferenceOptions}
-          onConferenceTerminated={(_) => props.setShowMeetHourView(false)}
-          onConferenceJoined={(e) => console.log(e.nativeEvent)}
-          onConferenceWillJoin={e => {
-              console.log('onConferenceWillJoin', conferenceOptions, e.nativeEvent)
-            }}
-        />
-      </View>
-    ) : <View style={{ marginTop: 80 }}>
-      <ImageBackground
-        source={require('../images/MeetHour_logo.png')}
-        style={styles.image}
-        resizeMode="contain"
-      />
+  // The meeting just created on the Schedule page is remembered as 'meetingId'.
+  useEffect(() => {
+    (async () => {
+      const token = await AsyncStorage.getItem('accessToken');
+      const savedId = await AsyncStorage.getItem('meetingId');
+      setAccessToken(token);
+      const meetingId = initialMeetingId || savedId;
+      if (token && meetingId) {
+        setMeetingIdText(meetingId);
+        await loadMeeting(token, meetingId);
+      }
+      setIsStarting(false);
+    })();
+  }, [initialMeetingId, loadMeeting]);
 
-      {isContinued ? (
-        <View>
-          <View style={{ padding: 10 }}>
-            <Text style={{ fontSize: 25 }}>Whom would you like to join as?</Text>
-            <Pressable style={{ borderColor: "gray", marginBottom: 4, borderWidth: 2, paddingLeft: 4, paddingVertical: 10, borderRadius: 5 }}
-              onPress={() => {
-                generateJwtToken(); // If organizer/account owner is trying to join, no need of passing contact id as arguments for getjwt api.
-              }}
-              key={meetingAttendees?.organizer?.id}>
-              <Text>
-                {meetingAttendees?.organizer?.name}(Organizer / Account Owner)
-              </Text>
-            </Pressable>
-            {meetingAttendees?.hosts?.map((host) => (
-              <Pressable style={{ borderColor: "gray", marginBottom: 4, borderWidth: 2, paddingLeft: 4, paddingVertical: 10, borderRadius: 5 }}
-                onPress={() => {
-                  generateJwtToken(host.id);
-                }}
-                key={host.id}>
-                <Text>{host.first_name} {host.last_name} (Moderator / Host)</Text>
-              </Pressable>
-            ))}
-            {meetingAttendees.attendees ? (
-              meetingAttendees.attendees.map((attendee) => (
-                <Pressable style={{ borderColor: "gray", borderWidth: 2, marginBottom: 4, paddingLeft: 4, paddingVertical: 10, borderRadius: 5 }}
-                  onPress={() => {
-                    generateJwtToken(attendee.contact_id);
-                  }}
-                  key={attendee.id}>
-                  <Text>{attendee.first_name}</Text>
-                  <Text>{attendee.last_name} (Attendee)</Text>
+  const join = async () => {
+    const option = meeting.options.find(item => item.key === selectedKey);
+    let token;
+
+    if (option.withToken) {
+      setIsJoining(true);
+      let response;
+      try {
+        const body = {meeting_id: meeting.id};
+        if (option.contactId !== undefined && option.contactId !== null) {
+          body.contact_id = option.contactId;
+        }
+        response = await ApiServices.generateJwt(accessToken, body);
+        token = response?.jwt;
+        if (!token) {
+          throw new Error(response?.message || 'No token received');
+        }
+      } catch (error) {
+        console.log('Generate JWT', error);
+        Alert.alert(
+          'Could not join',
+          response?.message || String(error?.message || error),
+        );
+        return;
+      } finally {
+        setIsJoining(false);
+      }
+    }
+
+    const conferenceOptions = {
+      room: meeting.id,
+      serverUrl: SERVER_URL,
+      pcode: meeting.pcode,
+      prejoinPageEnabled: true, // Set to false to skip the prejoin page.
+      disableInviteFunctions: true, // Hides the invite functions in the meeting.
+      ...(token ? {token} : {}),
+    };
+
+    if (Platform.OS === 'android') {
+      // Opens the meeting in its own screen (recommended on Android, needed for
+      // screen sharing). Resolves when the meeting ends.
+      await MeetHour.launchMeetHourView(conferenceOptions);
+    } else {
+      // Shows the meeting in a MeetHourView inside this app (see App.js).
+      onShowMeeting(conferenceOptions);
+    }
+  };
+
+  const reset = async () => {
+    await AsyncStorage.removeItem('meetingId');
+    setMeeting(null);
+    setMeetingIdText('');
+  };
+
+  if (isStarting || isLoading) {
+    return (
+      <LoaderComponent label={isLoading ? 'Loading the meeting…' : undefined} />
+    );
+  }
+
+  return (
+    <ScrollView
+      contentContainerStyle={styles.page}
+      keyboardShouldPersistTaps="handled">
+      <Text style={styles.pageTitle}>Join</Text>
+      <Text style={styles.pageIntro}>
+        Pick a meeting, then choose who you join as.
+      </Text>
+
+      {!accessToken ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Access token needed</Text>
+          <Text style={styles.cardSubtitle}>
+            Get an access token on the Home page first.
+          </Text>
+          <ButtonComponent
+            title="Go to Home"
+            onPress={() => setSelectedScreen('HomePage')}
+          />
+        </View>
+      ) : meeting ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Join as</Text>
+          <Text style={styles.cardSubtitle}>Meeting ID {meeting.id}</Text>
+
+          <View accessibilityRole="radiogroup" style={local.options}>
+            {meeting.options.map(option => {
+              const checked = option.key === selectedKey;
+
+              return (
+                <Pressable
+                  key={option.key}
+                  accessibilityRole="radio"
+                  accessibilityState={{checked}}
+                  onPress={() => setSelectedKey(option.key)}
+                  style={[local.option, checked && local.optionChecked]}>
+                  <View style={[local.radio, checked && local.radioChecked]}>
+                    {checked ? <View style={local.radioDot} /> : null}
+                  </View>
+                  <View style={local.optionText}>
+                    <Text style={local.optionTitle}>{option.title}</Text>
+                    <Text style={local.optionRole}>{option.role}</Text>
+                  </View>
                 </Pressable>
-              ))
-            ) : (
-              <></>
-            )}
-            <Button
-              title="Reset Meeting ID"
-              onPress={() => {
-                resetMeetingDetails();
-              }}
-            />
+              );
+            })}
           </View>
 
+          <ButtonComponent
+            title="Join meeting"
+            isLoading={isJoining}
+            onPress={join}
+          />
+          <ButtonComponent
+            title="Join another meeting"
+            variant="ghost"
+            onPress={reset}
+          />
         </View>
       ) : (
-        <View style={styles.container}>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Which meeting?</Text>
+          <Text style={styles.cardSubtitle}>
+            Enter a meeting ID or link, or create a meeting on the Schedule
+            page.
+          </Text>
+
+          <Text style={styles.label}>Meeting ID or link</Text>
           <TextInput
-            style={styles.textInput}
-            placeholder="Enter your Meeting ID or Meeting URL here."
-            onChangeText={(text) => {
-              setMeetingId(text);
-            }}
+            style={styles.input}
+            placeholder="e.g. MHR123456789"
+            placeholderTextColor={colors.placeholder}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            value={meetingIdText}
+            onChangeText={setMeetingIdText}
+            returnKeyType="go"
+            onSubmitEditing={() =>
+              meetingIdText.trim() &&
+              loadMeeting(accessToken, meetingIdFrom(meetingIdText))
+            }
           />
 
-          <Pressable
-            onPress={() => {
-              props.setShowMeetHourView((prev) => true);
-            }}
-            style={({ pressed }) => [
-              styles.button,
-              { opacity: pressed ? 0.5 : 1 },
-            ]}>
-            <Text style={styles.buttonText}>Join</Text>
-          </Pressable>
+          <ButtonComponent
+            title="Continue"
+            disabled={!meetingIdText.trim()}
+            onPress={() =>
+              loadMeeting(accessToken, meetingIdFrom(meetingIdText))
+            }
+          />
+          <ButtonComponent
+            title="Schedule a meeting"
+            variant="ghost"
+            onPress={() => setSelectedScreen('ScheduleMeeting')}
+          />
         </View>
       )}
-    </View>
+    </ScrollView>
   );
 }
+
+const local = StyleSheet.create({
+  options: {
+    marginTop: 12,
+  },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    backgroundColor: colors.white,
+  },
+  optionChecked: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+  },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: colors.placeholder,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  radioChecked: {
+    borderColor: colors.primary,
+  },
+  radioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.primary,
+  },
+  optionText: {
+    flex: 1,
+  },
+  optionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.text,
+  },
+  optionRole: {
+    fontSize: 13,
+    color: colors.muted,
+    marginTop: 2,
+  },
+});

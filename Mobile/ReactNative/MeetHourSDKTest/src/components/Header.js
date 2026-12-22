@@ -1,31 +1,52 @@
-import { View, Text, StyleSheet } from 'react-native'
-import React from 'react'
-import Button from './ButtonComponent'
-import ScheduleMeetingPage from '../pages/ScheduleMeetingPage'
+import React from 'react';
+import {Image, StyleSheet, Text, View} from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {colors} from '../styles/styles';
 
-export default function Header(props) {
-  
+/** Top bar. Its padding keeps it below the status bar / notch. */
+export default function Header() {
+  const insets = useSafeAreaInsets();
+
   return (
-    <View style={styles.container}>
-      <Button title="Home" backgroundColor="blue" width= {130}
-      height={70} onPress={() => props.setSelectedScreen("HomePage")}/>
-      <Button title="Schedule a Meeting"  backgroundColor="green" width= {130}
-      height={70} onPress={() => props.setSelectedScreen("ScheduleMeeting")}/>
-      <Button title="Join Meeting"  backgroundColor="orange" width= {130}
-      height={70} onPress={() => props.setSelectedScreen("JoinMeeting")}/>
+    <View
+      style={[
+        styles.container,
+        {
+          paddingTop: insets.top + 12,
+          paddingLeft: insets.left + 16,
+          paddingRight: insets.right + 16,
+        },
+      ]}>
+      <Image
+        source={require('../images/MeetHour_logo.png')}
+        style={styles.logo}
+        resizeMode="contain"
+        accessibilityLabel="Meet Hour"
+      />
+      <Text style={styles.subtitle}>React Native SDK example</Text>
     </View>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    zIndex: 10,
-    position: 'absolute',
-    top: 5,
-    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-evenly',
-  }
-})
+    justifyContent: 'space-between',
+    paddingBottom: 12,
+    backgroundColor: colors.card,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  logo: {
+    // The same proportions as the logo file (1266 x 286), so the rounded
+    // corners sit on the edges of its blue background.
+    width: 133,
+    height: 30,
+    borderRadius: 6,
+  },
+  subtitle: {
+    fontSize: 13,
+    color: colors.muted,
+  },
+});

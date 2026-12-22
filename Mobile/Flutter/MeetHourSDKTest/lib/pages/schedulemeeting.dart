@@ -1,4 +1,3 @@
-import 'package:MeetHourSDKTest/pages/homepage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_datetime_picker_plus/flutter_datetime_picker_plus.dart' as picker;
 import 'package:meet_hour/meet_hour.dart';
@@ -8,30 +7,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:syncfusion_flutter_datepicker/datepicker.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_native_timezone/flutter_native_timezone.dart';
-import 'joinmeeting.dart';
-
-void main() {
-  runApp(ScheduleMeeting());
-}
-
-class ScheduleMeeting extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    const appTitle = 'Schedule a Meeting';
-    return MaterialApp(
-      title: appTitle,
-      home: Scaffold(
-        appBar: AppBar(
-          title: const Text(appTitle),
-        ),
-        body: MyCustomForm(),
-      ),
-    );
-  }
-}
+import 'package:MeetHourSDKTest/theme/app_theme.dart';
 
 // Create a Form widget.
 class MyCustomForm extends StatefulWidget {
+  const MyCustomForm({
+    super.key,
+    required this.onNavigateJoin,
+    required this.onNavigateHome,
+  });
+
+  final ValueChanged<String> onNavigateJoin;
+  final VoidCallback onNavigateHome;
+
   @override
   MyCustomFormState createState() {
     return MyCustomFormState();
@@ -53,26 +41,42 @@ class MyCustomFormState extends State<MyCustomForm> {
   var hostusers = [];
   List<String> timezones = [];
   List<String> contacts = [];
+  bool isLoadingContacts = false;
+  bool isLoadingTimezones = false;
+  bool contactsLoaded = false;
+  String? contactsError;
+  String? timezonesError;
   var contactIds = [];
   final _formKey = GlobalKey<FormState>();
   bool isLoader = false;
   bool isInstant = false;
-  int _selectedIndex = 0;
-  static const TextStyle optionStyle =
-      TextStyle(fontSize: 30, fontWeight: FontWeight.bold);
-
-  void _onItemTapped(int index) {
-    print(index);
-    setState(() {
-      _selectedIndex = index;
-    });
-  }
+  bool hasToken = false;
 
   @override
   void initState() {
     super.initState();
-    this.getContacts();
-    this.getTimezone();
+    _loadTokenAndContacts();
+  }
+
+  Future<void> _loadTokenAndContacts() async {
+    final prefs = await SharedPreferences.getInstance();
+    final accessToken = prefs.getString('access_token');
+    if (!mounted) return;
+    setState(() => hasToken = (accessToken ?? '').isNotEmpty);
+    if (hasToken) await _loadContactsAndTimezones();
+  }
+
+  Future<void> refreshTokenStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('access_token');
+    final updatedStatus = (token ?? '').isNotEmpty;
+    if (!mounted || updatedStatus == hasToken) return;
+    setState(() => hasToken = updatedStatus);
+    if (hasToken) await _loadContactsAndTimezones();
+  }
+
+  Future<void> _loadContactsAndTimezones() async {
+    await Future.wait([getContacts(), getTimezone()]);
   }
 
   // Create a global key that uniquely identifies the Form widget
@@ -98,31 +102,44 @@ class MyCustomFormState extends State<MyCustomForm> {
   }
 
   Future<void> getTimezone() async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    final String? access_token = prefs.getString('access_token');
-    if (access_token == null) {
-      print('Error: access_token is null');
-      return;
-    }
-
-    Map<String, dynamic> response = await ApiServices.timezone(access_token);
-
+    if (isLoadingTimezones) return;
     setState(() {
-      timezones.clear(); // Clear the list to avoid duplicates
-      if (response['timezones'] != null && response['timezones'] is List) {
-        for (var timezone in response['timezones']) {
-          timezones.add(timezone['value'].toString()); // Ensure value is converted to String
-        }
-        timezones.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())); // Case-insensitive sort
-      } else {
-        print('Error: response["timezones"] is null or not a list');
-      }
+      isLoadingTimezones = true;
+      timezonesError = null;
     });
-  } catch (e) {
-    print('Error in getTimezone: $e');
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final accessToken = prefs.getString('access_token');
+      if (accessToken == null || accessToken.isEmpty) {
+        throw StateError('Get an access token on the Home page first.');
+      }
+
+      final response = await ApiServices.timezone(accessToken);
+      if (response is! Map || response['timezones'] is! List) {
+        throw StateError(response is Map
+            ? response['message']?.toString() ?? 'No time zones were returned.'
+            : 'The time zone request returned an invalid response.');
+      }
+      final fetched = (response['timezones'] as List)
+          .whereType<Map>()
+          .map((zone) => zone['value']?.toString() ?? '')
+          .where((zone) => zone.isNotEmpty)
+          .toSet()
+          .toList()
+        ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+      if (mounted) {
+        setState(() {
+          timezones = fetched;
+          if (fetched.isEmpty) timezonesError = 'No time zones were returned.';
+        });
+      }
+    } catch (error) {
+      debugPrint('Load time zones: $error');
+      if (mounted) setState(() => timezonesError = error.toString());
+    } finally {
+      if (mounted) setState(() => isLoadingTimezones = false);
+    }
   }
-}
 
   void addParticipant(List participants) {
     var attendees = [];
@@ -142,21 +159,101 @@ class MyCustomFormState extends State<MyCustomForm> {
     });
   }
 
-  Future<dynamic> getContacts() async {
-    final prefs = await SharedPreferences.getInstance();
-    final String? access_token = prefs.getString('access_token');
-    Map<String, dynamic> response = await ApiServices.contactsList(
-        access_token.toString(),
-        ContactsType(exclude_hosts: 0, limit: 0, page: 0));
+  Future<void> getContacts() async {
+    if (isLoadingContacts) return;
     setState(() {
-      for (var contact in response['contacts']) {
-        contacts.add('ID-' +
-            contact['id'].toString() +
-            ', Email-' +
-            contact['email'].toString());
-        ;
-      }
+      isLoadingContacts = true;
+      contactsError = null;
     });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final accessToken = prefs.getString('access_token');
+      if (accessToken == null || accessToken.isEmpty) {
+        throw StateError('Get an access token on the Home page first.');
+      }
+      const pageSize = 10;
+      final fetchedContacts = <Map>[];
+      final seenIds = <String>{};
+      for (var page = 1; page <= 100; page++) {
+        final response = await ApiServices.contactsList(
+          accessToken,
+          ContactsType(exclude_hosts: 0, limit: pageSize, page: page),
+        );
+        if (response is! Map || response['contacts'] is! List) {
+          throw StateError(response is Map
+              ? response['message']?.toString() ?? 'No contacts were returned.'
+              : 'The contacts request returned an invalid response.');
+        }
+        final pageContacts = (response['contacts'] as List)
+            .whereType<Map>()
+            .where((contact) => contact['id'] != null)
+            .toList();
+        final newContacts = pageContacts
+            .where((contact) => seenIds.add(contact['id'].toString()))
+            .toList();
+        fetchedContacts.addAll(newContacts);
+        if (pageContacts.length < pageSize || newContacts.isEmpty) break;
+      }
+      final fetched = fetchedContacts
+          .map((contact) =>
+              'ID-${contact['id']}, Email-${contact['email'] ?? ''}')
+          .toList();
+      if (mounted) {
+        setState(() {
+          contacts = fetched;
+          contactsLoaded = true;
+          if (fetched.isEmpty) {
+            contactsError = 'No contacts found in this Meet Hour account.';
+          }
+        });
+      }
+    } catch (error) {
+      debugPrint('Load contacts: $error');
+      if (mounted) setState(() => contactsError = error.toString());
+    } finally {
+      if (mounted) setState(() => isLoadingContacts = false);
+    }
+  }
+
+  Future<void> _openContactPicker({
+    required String title,
+    required List<String> selectedItems,
+    required void Function(List<String>) onConfirm,
+  }) async {
+    if (!contactsLoaded && !isLoadingContacts) {
+      await getContacts();
+    }
+    if (!mounted) return;
+    if (contacts.isEmpty) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Contacts unavailable'),
+          content: Text(contactsError ?? 'No contacts are available to select.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Close'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                getContacts();
+              },
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    await _showMultiSelectDialog(
+      context: context,
+      items: contacts,
+      selectedItems: selectedItems,
+      title: title,
+      onConfirm: onConfirm,
+    );
   }
 
   Future<dynamic> instantMeeting() async {
@@ -198,7 +295,7 @@ class MyCustomFormState extends State<MyCustomForm> {
               is_show_portal: 1,
               timezone: timezoneResponse));
       if (response['success'] == true) {
-        prefs.setString('meeting_id', response['data']['meeting_id']);
+        await prefs.setString('meeting_id', response['data']['meeting_id']);
         return response;
       }
     } catch (e) {
@@ -267,10 +364,6 @@ class MyCustomFormState extends State<MyCustomForm> {
       isLoader = true;
     });
     try {
-      var time = '';
-      if (meetingTime.split(':')[0].length == 1) {
-        time = '0' + meetingTime;
-      }
       final prefs = await SharedPreferences.getInstance();
       final String? access_token = prefs.getString('access_token');
 
@@ -288,7 +381,7 @@ class MyCustomFormState extends State<MyCustomForm> {
               attend: attend,
               hostusers: hostusers));
       if (response['success'] == true) {
-        prefs.setString('meeting_id', response['data']['meeting_id']);
+        await prefs.setString('meeting_id', response['data']['meeting_id']);
         return response;
       }
     } catch (error) {
@@ -300,103 +393,107 @@ class MyCustomFormState extends State<MyCustomForm> {
     }
   }
 
+  Future<void> _showMeetingCreated(Map<String, dynamic> response) async {
+    final data = response['data'] as Map<String, dynamic>? ?? {};
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Icon(Icons.check_circle, color: AppColors.success, size: 44),
+            const SizedBox(height: 10),
+            const Center(
+              child: Text(
+                'Meeting created',
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _MeetingDetail(label: 'Meeting name', value: data['topic']),
+            _MeetingDetail(label: 'Meeting ID', value: data['meeting_id']),
+            _MeetingDetail(label: 'Passcode', value: data['pcode']),
+            _MeetingDetail(label: 'Join link', value: data['joinURL']),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(sheetContext).pop();
+                final meetingId = data['meeting_id']?.toString();
+                if (meetingId != null && meetingId.isNotEmpty) {
+                  widget.onNavigateJoin(meetingId);
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('The created meeting did not include a meeting ID.'),
+                    ),
+                  );
+                }
+              },
+              child: const Text('Choose how to join'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(sheetContext).pop(),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Build a Form widget using the _formKey created above.
-    return Scaffold(
-        bottomNavigationBar: BottomNavigationBar(
-          items: const <BottomNavigationBarItem>[
-            BottomNavigationBarItem(
-              icon: Icon(Icons.home),
-              label: 'Home',
-              backgroundColor: Colors.pink,
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const AppPageHeading(
+            title: 'Schedule',
+            subtitle: 'Create a meeting now, or schedule one for later.',
+          ),
+          if (!hasToken)
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const AppCardTitle('Access token needed'),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Get an access token on the Home page first.',
+                    style: TextStyle(color: AppColors.muted),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed: widget.onNavigateHome,
+                    child: const Text('Go to Home'),
+                  ),
+                ],
+              ),
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.meeting_room_sharp),
-              label: 'Schedule',
-              backgroundColor: Colors.green,
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.meeting_room_rounded),
-              label: 'Join',
-              backgroundColor: Color.fromARGB(255, 5, 5, 5),
-            )
-          ],
-          currentIndex: _selectedIndex,
-          selectedItemColor: Colors.black,
-          onTap: (index) {
-            if (index == 0) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => Homepage()),
-              );
-            } else if (index == 1) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => ScheduleMeeting()),
-              );
-            } else {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => JoinMeeting()),
-              );
-            }
-          },
-        ),
-        body: SingleChildScrollView(
-          padding: EdgeInsets.all(10),
-          child: Form(
+          AppCard(
+            child: Form(
               key: _formKey,
               child: Column(
                 children: [
-                  Container(
-                    child: Column(
-                      children: [
-                        Container(
-                            margin: EdgeInsets.all(15),
-                            child: Text("MeetHour Example - Flutter",
-                                style: TextStyle(
-                                    fontSize: 25,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.blueAccent))),
-                        Container(
-                            child: Text(
-                                "Step One -  Fill the required fields like meeting name, passcode, meeting date, meeting time, meeting meridiem and timezone in the Schedule a Meeting Form.",
-                                style: TextStyle(fontSize: 20))),
-                        SizedBox(
-                          height: 30, // <-- SEE HERE
-                        ),
-                        Container(
-                            child: Text(
-                                "Step Two - After adding all the necessary fields, now add participants and moderators. Note: To start a meeting, atleast one moderator is required.",
-                                style: TextStyle(fontSize: 20))),
-                        SizedBox(
-                          height: 30, // <-- SEE HERE
-                        ),
-                        Container(
-                            child: Text(
-                                "Step Three - You can choose general options according to your requirements.",
-                                style: TextStyle(fontSize: 20))),
-                        SizedBox(
-                          height: 30, // <-- SEE HERE
-                        ),
-                        Container(
-                            child: Text(
-                                "Step Four - After filling all the fields, now you can click on Schedule a Meeting button which will take you to the joining page.",
-                                style: TextStyle(fontSize: 20))),
-                        SizedBox(
-                          height: 30, // <-- SEE HERE
-                        ),
-                        Container(
-                            child: Text(
-                                "Step Five - In joining page you will be asked, whom do you want to join as. Choose and go ahead to the meeting.",
-                                style: TextStyle(fontSize: 20))),
-                        SizedBox(
-                          height: 30, // <-- SEE HERE
-                        )
-                      ],
-                    ),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: AppCardTitle('Schedule a meeting'),
                   ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Pick a time and invite people from your Meet Hour contacts. Moderators can start and manage the meeting.',
+                    style: TextStyle(color: AppColors.muted, height: 1.4),
+                  ),
+                  const SizedBox(height: 12),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -531,7 +628,7 @@ class MyCustomFormState extends State<MyCustomForm> {
       hintText: "Select your timezone",
       border: OutlineInputBorder(),
     ),
-    value: meetingTimezone.isNotEmpty ? meetingTimezone : null,
+    initialValue: meetingTimezone.isNotEmpty ? meetingTimezone : null,
     items: timezones.map((String timezone) {
       return DropdownMenuItem<String>(
         value: timezone,
@@ -548,6 +645,27 @@ class MyCustomFormState extends State<MyCustomForm> {
   ),
 ),
 
+                      if (isLoadingTimezones)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 8),
+                          child: LinearProgressIndicator(),
+                        ),
+                      if (timezonesError != null)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Text(
+                            'Could not load time zones: $timezonesError',
+                            style: const TextStyle(color: AppColors.warning),
+                          ),
+                        ),
+                      if (timezonesError != null)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: isLoadingTimezones ? null : getTimezone,
+                            child: const Text('Retry time zones'),
+                          ),
+                        ),
 
                       Padding(
   padding: const EdgeInsets.symmetric(vertical: 5.0, horizontal: 8.0),
@@ -557,23 +675,38 @@ class MyCustomFormState extends State<MyCustomForm> {
       const Text("Select Participant/s"),
       const SizedBox(height: 5),
       ElevatedButton(
-        onPressed: () {
-          _showMultiSelectDialog(
-            context: context,
-            items: contacts,
+        onPressed: isLoadingContacts
+            ? null
+            : () {
+          _openContactPicker(
             selectedItems: selectedParticipants,
             title: "Select Participant/s",
             onConfirm: (selected) {
               setState(() {
                 selectedParticipants = selected;
-                selectedModerators.retainWhere((moderator) => selectedParticipants.contains(moderator));
               });
               addParticipant(selected);
             },
           );
         },
-        child: const Text("Choose Participants"),
+        child: Text(isLoadingContacts ? "Loading contacts..." : "Choose Participants"),
       ),
+      if (contactsError != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            contactsError!,
+            style: const TextStyle(color: AppColors.warning),
+          ),
+        ),
+      if (contactsError != null)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: isLoadingContacts ? null : getContacts,
+            child: const Text('Retry contacts'),
+          ),
+        ),
       Wrap(
         spacing: 6.0,
         children: selectedParticipants.map((e) => Chip(label: Text(e))).toList(),
@@ -590,10 +723,10 @@ class MyCustomFormState extends State<MyCustomForm> {
       const Text("Select Moderator/s"),
       const SizedBox(height: 5),
       ElevatedButton(
-        onPressed: () {
-          _showMultiSelectDialog(
-            context: context,
-            items: selectedParticipants,
+        onPressed: isLoadingContacts
+            ? null
+            : () {
+          _openContactPicker(
             selectedItems: selectedModerators,
             title: "Select Moderator/s",
             onConfirm: (selected) {
@@ -620,67 +753,13 @@ class MyCustomFormState extends State<MyCustomForm> {
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 16.0),
                         child: ElevatedButton(
-                          onPressed: () async {
+                          onPressed: !hasToken || isLoader
+                              ? null
+                              : () async {
                             // Validate returns true if the form is valid, or false otherwise.
                             var response = await scheduleMeeting();
-                            if (response['success'] == true) {
-                              var meetingId = response['data']['meeting_id'];
-                              var topic = response['data']['topic'];
-                              var joinURL = response['data']['joinURL'];
-                              var pcode = response['data']['pcode'];
-                              showModalBottomSheet<void>(
-                                context: context,
-                                builder: (BuildContext context) {
-                                  return Container(
-                                    height: 400,
-                                    child: Center(
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: <Widget>[
-                                          Container(
-                                              child:
-                                                  Text("Meeting name - $topic",
-                                                      style: TextStyle(
-                                                        fontSize: 20,
-                                                      ))),
-                                          Container(
-                                              child: SelectableText(
-                                                  "Meeting Id - $meetingId",
-                                                  style:
-                                                      TextStyle(fontSize: 20))),
-                                          Container(
-                                              child: Text("Pcode - $pcode",
-                                                  style:
-                                                      TextStyle(fontSize: 20))),
-                                          Container(
-                                              child: SelectableText(
-                                                  "Meeting Join Url - $joinURL",
-                                                  style:
-                                                      TextStyle(fontSize: 20))),
-                                          ElevatedButton(
-                                            child:
-                                                const Text('Close BottomSheet'),
-                                            onPressed: () =>
-                                                Navigator.pop(context),
-                                          ),
-                                          ElevatedButton(
-                                            child: const Text('Join Meeting'),
-                                            onPressed: () {
-                                              Navigator.of(context).push(
-                                                MaterialPageRoute(
-                                                    builder: (context) =>
-                                                        JoinMeeting()),
-                                              );
-                                            },
-                                          )
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
-                              );
+                            if (response != null && response['success'] == true) {
+                              await _showMeetingCreated(response);
                             }
                           },
                           child: const Text('Schedule a meeting',
@@ -691,66 +770,13 @@ class MyCustomFormState extends State<MyCustomForm> {
                         child: isInstant ? loader() : emptyWidget(),
                       ),
                       ElevatedButton(
-                        onPressed: () async {
+                        onPressed: !hasToken || isInstant
+                            ? null
+                            : () async {
                           // Validate returns true if the form is valid, or false otherwise.
                           var response = await instantMeeting();
-                          if (response['success'] == true) {
-                            var meetingId = response['data']['meeting_id'];
-                            var topic = response['data']['topic'];
-                            var joinURL = response['data']['joinURL'];
-                            var pcode = response['data']['pcode'];
-                            showModalBottomSheet<void>(
-                              context: context,
-                              builder: (BuildContext context) {
-                                return Container(
-                                  height: 400,
-                                  child: Center(
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: <Widget>[
-                                        Container(
-                                            child: Text("Meeting name - $topic",
-                                                style: TextStyle(
-                                                  fontSize: 20,
-                                                ))),
-                                        Container(
-                                            child: SelectableText(
-                                                "Meeting Id - $meetingId",
-                                                style:
-                                                    TextStyle(fontSize: 20))),
-                                        Container(
-                                            child: Text("Pcode - $pcode",
-                                                style:
-                                                    TextStyle(fontSize: 20))),
-                                        Container(
-                                            child: SelectableText(
-                                                "Meeting Join Url - $joinURL",
-                                                style:
-                                                    TextStyle(fontSize: 20))),
-                                        ElevatedButton(
-                                          child:
-                                              const Text('Close BottomSheet'),
-                                          onPressed: () =>
-                                              Navigator.pop(context),
-                                        ),
-                                        ElevatedButton(
-                                          child: const Text('Join Meeting'),
-                                          onPressed: () {
-                                            Navigator.of(context).push(
-                                                MaterialPageRoute(
-                                                    builder: (context) =>
-                                                        JoinMeeting()),
-                                              );
-                                          },
-                                        )
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            );
+                          if (response != null && response['success'] == true) {
+                            await _showMeetingCreated(response);
                           }
                         },
                         child: const Text(
@@ -761,7 +787,45 @@ class MyCustomFormState extends State<MyCustomForm> {
                     ],
                   ),
                 ],
-              )),
-        ));
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MeetingDetail extends StatelessWidget {
+  const _MeetingDetail({required this.label, required this.value});
+
+  final String label;
+  final dynamic value;
+
+  @override
+  Widget build(BuildContext context) {
+    if (value == null || value.toString().isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.muted,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 3),
+          SelectableText(
+            value.toString(),
+            style: const TextStyle(color: AppColors.text, fontSize: 16),
+          ),
+          const Divider(height: 16),
+        ],
+      ),
+    );
   }
 }

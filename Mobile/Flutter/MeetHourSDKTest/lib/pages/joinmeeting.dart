@@ -1,70 +1,62 @@
 import 'dart:io';
 
-import 'package:MeetHourSDKTest/pages/homepage.dart';
-import 'package:MeetHourSDKTest/pages/schedulemeeting.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:meet_hour/meet_hour.dart';
 import 'package:meet_hour/types/generate_jwt_type.dart';
 import 'package:meet_hour/types/view_meeting_type.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-void main() => runApp(JoinMeeting());
+import 'package:MeetHourSDKTest/theme/app_theme.dart';
 
 class JoinMeeting extends StatelessWidget {
   @override
-  Widget build(BuildContext context) {
-    const appTitle = 'Join Meeting';
-    return MaterialApp(
-      title: appTitle,
-      home: Scaffold(
-        appBar: AppBar(
-          title: const Text(appTitle),
-        ),
-        body: Meeting(),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Meeting();
 }
 
 class Meeting extends StatefulWidget {
+  const Meeting({super.key, this.onNavigateHome});
+
+  final VoidCallback? onNavigateHome;
+
   @override
-  _MeetingState createState() => _MeetingState();
+  MeetingState createState() => MeetingState();
 }
 
-class _MeetingState extends State<Meeting> {
-  // Create a global key that uniquely identifies the Form widget
-  // and allows validation of the form.
-  //
-  // Note: This is a GlobalKey<FormState>,
-  // not a GlobalKey<MyCustomFormState>.
+/// One way of joining the meeting, offered under "Join as".
+class JoinOption {
+  const JoinOption(this.label, {this.withToken = true, this.contactId});
+
+  final String label;
+
+  /// false: join as a guest, without a JWT token (like opening the meeting link).
+  final bool withToken;
+
+  /// The contact to generate the JWT token for. null with [withToken] means the
+  /// organizer / account owner.
+  final int? contactId;
+}
+
+class MeetingState extends State<Meeting> {
   final serverText = TextEditingController(text: "https://meethour.io");
+  final meetingIdText = TextEditingController();
   bool? isAudioOnly = true;
   bool? isAudioMuted = true;
   bool? isVideoMuted = true;
-  bool? isLoader = false;
+  bool hasToken = false;
+  String? _loadingMeetingId;
   final _formKey = GlobalKey<FormState>();
-  String meeting_id = "";
-  String meetingToken = "";
-  bool? isLoading = false;
+  String meetingId = "";
   String pCode = "";
-  bool isScheduled = false;
-  List<String> meetingAttendees = [];
-  int _selectedIndex = 0;
-  static const TextStyle optionStyle =
-      TextStyle(fontSize: 30, fontWeight: FontWeight.bold);
+  bool isLoading = false;
 
-  void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
-  }
+  /// Filled after the meeting details are loaded: who you can join as.
+  List<JoinOption> joinOptions = [];
+  JoinOption? selectedOption;
 
   @override
   void initState() {
     super.initState();
-    // this.resetMeetingDetails();
-    this.meetingCheck();
+    loadSavedMeeting();
     MeetHour.addListener(MeetHourMeetingListener(
         onConferenceWillJoin: _onConferenceWillJoin,
         onConferenceJoined: _onConferenceJoined,
@@ -72,78 +64,201 @@ class _MeetingState extends State<Meeting> {
         onError: _onError));
   }
 
-  void meetingCheck() async {
+  @override
+  void dispose() {
+    MeetHour.removeAllListeners();
+    serverText.dispose();
+    meetingIdText.dispose();
+    super.dispose();
+  }
+
+  /// The instant / scheduled meeting just created on the Schedule page is saved
+  /// as 'meeting_id'. Load it so you can choose how to join.
+  void loadSavedMeeting() async {
     final prefs = await SharedPreferences.getInstance();
-    final String? meeting_id = prefs.getString('meeting_id');
-    if (meeting_id != null) {
-      // this.viewMeeting();
+    if (!mounted) return;
+    setState(() {
+      hasToken = (prefs.getString('access_token') ?? '').isNotEmpty;
+    });
+    final String? savedMeetingId = prefs.getString('meeting_id');
+    if (savedMeetingId != null && savedMeetingId.isNotEmpty) {
+      await loadMeetingId(savedMeetingId);
     }
   }
 
+  Future<void> refreshTokenStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+    final updatedStatus = (prefs.getString('access_token') ?? '').isNotEmpty;
+    if (!mounted || updatedStatus == hasToken) return;
+    setState(() => hasToken = updatedStatus);
+    if (updatedStatus) {
+      final savedMeetingId = prefs.getString('meeting_id');
+      if (savedMeetingId != null && savedMeetingId.isNotEmpty) {
+        await loadMeetingId(savedMeetingId);
+      }
+    }
+  }
+
+  Future<void> loadMeetingId(String id) async {
+    final normalizedId = meetingIdFrom(id);
+    if (normalizedId.isEmpty ||
+        _loadingMeetingId == normalizedId ||
+        (meetingId == normalizedId && joinOptions.isNotEmpty)) {
+      return;
+    }
+    meetingId = normalizedId;
+    meetingIdText.text = normalizedId;
+    setState(() {
+      joinOptions = [];
+      selectedOption = null;
+    });
+    _loadingMeetingId = normalizedId;
+    try {
+      await viewMeeting();
+    } finally {
+      if (_loadingMeetingId == normalizedId) _loadingMeetingId = null;
+    }
+  }
+
+  /// Accepts a meeting ID or a meeting link like https://meethour.io/MHR123456.
+  String meetingIdFrom(String text) {
+    final value = text.trim();
+    final uri = Uri.tryParse(value);
+    if (uri != null && uri.hasScheme && uri.pathSegments.isNotEmpty) {
+      return uri.pathSegments.lastWhere((segment) => segment.isNotEmpty,
+          orElse: () => value);
+    }
+    return value;
+  }
+
+  String personName(dynamic person, String fallback) {
+    final name = '${person['first_name'] ?? ''} ${person['last_name'] ?? ''}'.trim();
+    if (name.isNotEmpty) return name;
+    return (person['name'] ?? person['email'] ?? fallback).toString();
+  }
+
+  int? toInt(dynamic value) => value == null ? null : int.tryParse(value.toString());
+
+  void showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Loads the meeting and builds the "Join as" list: organizer and moderators
+  /// join as moderators, attendees as participants, and anyone as a guest.
+  Future<void> viewMeeting() async {
+    final prefs = await SharedPreferences.getInstance();
+    final String? accessToken = prefs.getString('access_token');
+    if (accessToken == null || accessToken.isEmpty) {
+      if (mounted) setState(() => hasToken = false);
+      showMessage('Please get the access token on the Home page first.');
+      return;
+    }
+    if (mounted) setState(() => hasToken = true);
+
+    setState(() => isLoading = true);
+    try {
+      final response = await ApiServices.viewMeeting(
+          accessToken, ViewMeetingType(meeting_id: meetingId));
+      final meeting = response?['meeting'];
+      if (meeting == null) {
+        throw response?['message'] ?? 'Meeting not found';
+      }
+
+      final options = <JoinOption>[
+        JoinOption('${personName(response['organizer'] ?? {}, 'Organizer')} (Organizer - Moderator)'),
+      ];
+      final hostIds = <int?>{};
+      final hosts = meeting['hosts'];
+      if (hosts is List) {
+        for (var host in hosts) {
+          hostIds.add(toInt(host['id']));
+          options.add(JoinOption('${personName(host, 'Host')} (Moderator)',
+              contactId: toInt(host['id'])));
+        }
+      }
+      final attendees = response['meeting_attendees'];
+      if (attendees is List) {
+        for (var attendee in attendees) {
+          final contactId = toInt(attendee['contact_id']);
+          if (hostIds.contains(contactId)) continue; // Already listed as a moderator.
+          options.add(JoinOption('${personName(attendee, 'Attendee')} (Participant)',
+              contactId: contactId));
+        }
+      }
+      options.add(const JoinOption('Guest (without login)', withToken: false));
+
+      pCode = (meeting['pcode'] ?? '').toString();
+      prefs.setString('meeting_id', meetingId);
+      prefs.setString('pCode', pCode);
+      setState(() {
+        joinOptions = options;
+        selectedOption = options.first;
+      });
+    } catch (error) {
+      print(error);
+      showMessage('Could not load the meeting: $error');
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+    }
+  }
+
+  /// Gets a JWT token for the chosen person (not for a guest) and joins.
+  Future<void> joinAs(JoinOption option) async {
+    String? token;
+    if (option.withToken) {
+      setState(() => isLoading = true);
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final response = await ApiServices.generateJwt(
+            prefs.getString('access_token').toString(),
+            GenerateJwtType(meetingid: meetingId, contactid: option.contactId));
+        token = response?['jwt'];
+        if (token == null) {
+          throw response?['message'] ?? 'No token received';
+        }
+      } catch (error) {
+        print(error);
+        showMessage('Could not get the join token: $error');
+        return;
+      } finally {
+        if (mounted) setState(() => isLoading = false);
+      }
+    }
+    await _joinMeeting(token);
+  }
+
+  /// Forgets this meeting, to join another one.
   void resetMeetingDetails() async {
     final prefs = await SharedPreferences.getInstance();
     prefs.remove('meeting_id');
     prefs.remove('pCode');
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => Homepage()),
-    );
+    setState(() {
+      meetingId = "";
+      pCode = "";
+      meetingIdText.clear();
+      joinOptions = [];
+      selectedOption = null;
+    });
   }
 
-  @override
-  void dispose() {
-    super.dispose();
-    MeetHour.removeAllListeners();
-  }
-
-
-  Future<dynamic> getJwtToken(String details) async {
-    var contactId;
-    if (details.contains(", Email")) {
-      contactId = int.parse(details.toString().split(',')[0].split('-')[1]);
-    }
+  Future<void> continueToMeeting() async {
     final prefs = await SharedPreferences.getInstance();
-    final String? meetingId = prefs.getString('meeting_id');
-    final String? access_token = prefs.getString('access_token');
-    try {
-      // var response = await ApiServices.generateJwt(
-      //     access_token.toString(),
-      //     GenerateJwtType(
-      //         meetingid: meetingId != null ? meetingId.toString() : meeting_id,
-      //         contactid: contactId));
-      var response = await ApiServices.generateJwt(
-          access_token.toString(),
-          GenerateJwtType(
-              meetingid: meetingId != null ? meetingId.toString() : meeting_id, contactid: contactId));
-      setState(() {
-        meetingToken = response['jwt'];
-      });
-      await _joinMeeting(response['jwt']);
-    } catch (error) {
-      print(error);
+    final accessToken = prefs.getString('access_token');
+    if (mounted) {
+      setState(() => hasToken = (accessToken ?? '').isNotEmpty);
     }
+    if (accessToken == null || accessToken.isEmpty) {
+      showMessage('Please get the access token on the Home page first.');
+      return;
+    }
+    if (_formKey.currentState?.validate() != true) return;
+    meetingId = meetingIdFrom(meetingIdText.text);
+    await viewMeeting();
   }
 
-  _onAudioOnlyChanged(bool? value) {
-    setState(() {
-      isAudioOnly = value;
-    });
-  }
-
-  _onAudioMutedChanged(bool? value) {
-    setState(() {
-      isAudioMuted = value;
-    });
-  }
-
-  _onVideoMutedChanged(bool? value) {
-    setState(() {
-      isVideoMuted = value;
-    });
-  }
-
-  _joinMeeting(String token) async {
+  _joinMeeting(String? token) async {
     String? serverUrl = serverText.text.trim().isEmpty ? null : serverText.text;
-    // final String? meetingId = prefs.getString('meeting_id');
 
     // Enable or disable any feature flag here
     // If feature flag are not provided, default values will be used
@@ -165,18 +280,24 @@ class _MeetingState extends State<Meeting> {
 
     // Enabling Recording
     featureFlags[FeatureFlagEnum.IOS_RECORDING_ENABLED] = true;
-    var options = MeetHourMeetingOptions(
-        room: 'MHR251117177297')
+    var options = MeetHourMeetingOptions(room: meetingId)
       ..serverURL = serverUrl
-      // ..token = token
-      // ..pcode = pCode
+      ..token = token // null when joining as a guest
+      ..pcode = pCode
       // ..iosAppBarRGBAColor = iosAppBarRGBAColor.text
       ..featureFlags.addAll(featureFlags)
       ..audioOnly = isAudioOnly
       ..audioMuted = isAudioMuted
       ..videoMuted = isVideoMuted
       ..prejoinPageEnabled = true // set this to false if you want to skip the prejoin page.
-      ..disableInviteFunctions = true;
+      ..disableInviteFunctions = true
+      ..webOptions = {
+        "roomName": meetingId,
+        "width": "100%",
+        "height": "100%",
+        "enableWelcomePage": false,
+        "chromeExtensionBanner": null,
+      };
 
     debugPrint("MeetHourMeetingOptions: $options");
     await MeetHour.joinMeeting(
@@ -203,81 +324,27 @@ class _MeetingState extends State<Meeting> {
 
   @override
   Widget build(BuildContext context) {
-    double width = MediaQuery.of(context).size.width;
-    Padding child;
-    return MaterialApp(
-      home: Scaffold(
-        bottomNavigationBar: BottomNavigationBar(
-          items: const <BottomNavigationBarItem>[
-            BottomNavigationBarItem(
-              icon: Icon(Icons.home),
-              label: 'Home',
-              backgroundColor: Colors.pink,
+    if (!kIsWeb) return meetConfig();
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(flex: 4, child: meetConfig()),
+        Expanded(
+          flex: 6,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(0, 16, 16, 16),
+            child: Card(
+              color: AppColors.card,
+              child: MeetHourConferencing(
+                extraJS: [
+                  '<script>function echo(){console.log("echo!!!")};</script>',
+                  '<script src="https://code.jquery.com/jquery-3.5.1.slim.js" integrity="sha256-DrT5NfxfbHvMHux31Lkhxg42LY6of8TaYyK50jnxRnM=" crossorigin="anonymous"></script>'
+                ],
+              ),
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.meeting_room_sharp),
-              label: 'Schedule',
-              backgroundColor: Colors.green,
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.meeting_room_rounded),
-              label: 'Join',
-              backgroundColor: Colors.purple,
-            )
-          ],
-          currentIndex: _selectedIndex,
-          selectedItemColor: Colors.black,
-          onTap: (index) {
-            if (index == 0) {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (context) => Homepage()),
-              );
-            } else if (index == 1) {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (context) => ScheduleMeeting()),
-              );
-            } else {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (context) => JoinMeeting()),
-              );
-            }
-          },
-        ),
-        body: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 16.0,
           ),
-          child: kIsWeb
-              ? Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      width: width * 0.30,
-                      child: meetConfig(),
-                    ),
-                    Container(
-                        width: width * 0.60,
-                  child: child= Padding(
-                          padding: const EdgeInsets.all(8.0),
-                          child: Card(
-                              color: Colors.white54,
-                              child: SizedBox(
-                                width: width * 0.60 * 0.70,
-                                height: width * 0.60 * 0.70,
-                                child: MeetHourConferencing(
-                                  extraJS: [
-                                    // extraJs setup example
-                                    '<script>function echo(){console.log("echo!!!")};</script>',
-                                    '<script src="https://code.jquery.com/jquery-3.5.1.slim.js" integrity="sha256-DrT5NfxfbHvMHux31Lkhxg42LY6of8TaYyK50jnxRnM=" crossorigin="anonymous"></script>'
-                                  ],
-                                ),
-                              )),
-                        ))
-                  ],
-                )
-              : meetConfig(),
         ),
-      ),
+      ],
     );
   }
 
@@ -290,80 +357,119 @@ class _MeetingState extends State<Meeting> {
   }
 
   Widget meetConfig() {
-  return Scaffold(
-    body: isLoading == true
-        ? loader()
-        : Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Form(
-              key: _formKey,
-              child: isScheduled
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        DropdownButtonFormField<String>(
-                          decoration: const InputDecoration(
-                            labelText: "You would like to join as -",
-                            border: OutlineInputBorder(),
-                          ),
-                          value: meetingAttendees.isNotEmpty
-                              ? meetingAttendees[0]
-                              : null,
-                          items: meetingAttendees.map((String attendee) {
-                            return DropdownMenuItem<String>(
-                              value: attendee,
-                              child: Text(
-                                attendee,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            );
-                          }).toList(),
-                          onChanged: (String? selectedAttendee) {
-                            if (selectedAttendee != null) {
-                              _joinMeeting('token');
-                            }
-                          },
-                        ),
-                        const SizedBox(height: 20),
-                        ElevatedButton(
-                          onPressed: resetMeetingDetails,
-                          child: const Text('Reset Meeting Details'),
-                        ),
-                      ],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        TextFormField(
-                          onChanged: (text) {
-                            setState(() {
-                              meeting_id = text;
-                            });
-                          },
-                          decoration: const InputDecoration(
-                            hintText: "Please enter meeting ID",
-                            border: OutlineInputBorder(),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter meeting ID';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 20),
-                        ElevatedButton(
-                          onPressed: _joinMeeting(''),
-                          child: const Text('Join Meeting'),
-                        ),
-                      ],
-                    ),
-            ),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const AppPageHeading(
+            title: 'Join',
+            subtitle: 'Choose a meeting and how you want to join.',
           ),
-  );
-}
-
+          if (!hasToken)
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const AppCardTitle('Access token needed'),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Get an access token on the Home page before looking up a meeting.',
+                    style: TextStyle(color: AppColors.muted),
+                  ),
+                  if (widget.onNavigateHome != null) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: widget.onNavigateHome,
+                      child: const Text('Go to Home'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          AppCard(
+            child: isLoading
+                ? Center(child: loader())
+                : Form(
+                    key: _formKey,
+                    child: joinOptions.isNotEmpty
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const AppCardTitle('Choose how to join'),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Meeting ID · $meetingId',
+                                style: const TextStyle(color: AppColors.muted),
+                              ),
+                              const SizedBox(height: 12),
+                              RadioGroup<JoinOption>(
+                                groupValue: selectedOption,
+                                onChanged: (value) =>
+                                    setState(() => selectedOption = value),
+                                child: Column(
+                                  children: joinOptions
+                                      .map(
+                                        (option) => RadioListTile<JoinOption>(
+                                          title: Text(option.label),
+                                          value: option,
+                                        ),
+                                      )
+                                      .toList(),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              ElevatedButton(
+                                onPressed: selectedOption == null
+                                    ? null
+                                    : () => joinAs(selectedOption!),
+                                child: const Text('Join Meeting'),
+                              ),
+                              TextButton(
+                                onPressed: resetMeetingDetails,
+                                child: const Text('Join another meeting'),
+                              ),
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const AppCardTitle('Enter meeting details'),
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Schedule a meeting on the Schedule page, or enter a meeting ID or link.',
+                                style: TextStyle(
+                                  color: AppColors.muted,
+                                  height: 1.4,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              TextFormField(
+                                controller: meetingIdText,
+                                decoration: const InputDecoration(
+                                  labelText: 'Meeting ID or meeting link',
+                                  hintText: 'e.g. MHR123456',
+                                ),
+                                validator: (value) {
+                                  if (value == null || value.trim().isEmpty) {
+                                    return 'Please enter meeting ID';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 20),
+                              ElevatedButton(
+                                onPressed: continueToMeeting,
+                                child: const Text('Continue'),
+                              ),
+                            ],
+                          ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 void _onConferenceWillJoin(message) {

@@ -13,11 +13,14 @@ as follows:
 * [ios/objc](ios/objc): iOS examples, written in Objective-C
 * [ios/swift](ios/swift): iOS example, written in Swift and showing how Picture-in-Picture
 
+Both iOS examples include a screen-sharing broadcast extension that uses the SDK's
+`MHBroadcastSampleHandler` (no code of its own). See [ios/README.md](ios/README.md#screen-sharing-on-ios-with-share-your-devices-audio).
+
 NOTE: You must be using Xcode >= 12.2 for the iOS examples to run.
 
 [Meet Hour]: https://meethour.io
 
-# Latest version - 5.0.25
+# Latest version - 5.0.27
 
 # MeetHour SDK Implementation - Steps
 

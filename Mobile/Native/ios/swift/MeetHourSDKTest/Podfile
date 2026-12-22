@@ -6,14 +6,24 @@ target 'MeetHourSDKTest' do
   use_frameworks!
 
   # Pods for MeetHourSDKTest
-        pod 'MeetHourSDK', '~> 5.0.25'
+        pod 'MeetHourSDK', '~> 5.0.31'
 
     post_install do |installer|
         installer.pods_project.targets.each do |target|
             target.build_configurations.each do |config|
                 config.build_settings['ENABLE_BITCODE'] = 'NO'
+                # Xcode 27 refuses pods (e.g. Giphy, libwebp) set below iOS 15.
+                config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
             end
         end
     end
 
+end
+
+# iOS screen sharing. The broadcast extension's code comes from the SDK, so the
+# extension target has no code of its own. Its Info.plist only sets
+# NSExtensionPrincipalClass = MHBroadcastSampleHandler and RTCAppGroupIdentifier.
+# Keep this version the same as the MeetHourSDK pod above.
+target 'MeetHour Broadcast Extension' do
+  pod 'MeetHourSDK/BroadcastExtension', '~> 5.0.31'
 end

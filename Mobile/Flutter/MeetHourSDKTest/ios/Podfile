@@ -1,5 +1,5 @@
 # Uncomment this line to define a global platform for your project
-platform :ios, '13.1'
+platform :ios, '15.1'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -34,11 +34,21 @@ target 'Runner' do
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
 end
 
+# iOS screen sharing (and "Share your device's audio"): the broadcast
+# extension has no code of its own, the SDK provides it. Keep the version
+# exactly the same as the MeetHourSDK version the meet_hour plugin asks for.
+target 'MeetHour Broadcast Extension' do
+  use_frameworks! :linkage => :static
+  pod 'MeetHourSDK/BroadcastExtension', '5.0.27'
+end
+
 post_install do |installer|
   installer.pods_project.targets.each do |target|
   flutter_additional_ios_build_settings(target)
       target.build_configurations.each do |config|
         config.build_settings['ENABLE_BITCODE'] = 'NO'
+        # Xcode 27 refuses pods (e.g. Giphy, libwebp) set below iOS 15.
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
          end
      end
    end

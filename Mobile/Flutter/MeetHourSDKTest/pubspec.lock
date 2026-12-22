@@ -173,10 +173,10 @@ packages:
     dependency: "direct main"
     description:
       name: meet_hour
-      sha256: "896926117f64ae328cfbea331e11cd8eb509fe75261b93f8f797ef101a4c65d1"
+      sha256: "598dfa4fa41b82cbdb22807e634c413bf12f9746b3269b67cfdcbad3f1dd2527"
       url: "https://pub.dev"
     source: hosted
-    version: "5.0.42"
+    version: "5.0.43"
   meta:
     dependency: transitive
     description:

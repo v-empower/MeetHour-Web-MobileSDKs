@@ -42,7 +42,7 @@ For Apple M1 Silicon Chip
 arch -x86_64 pod update MeetHourSDK or arch -x86_64 pod install --repo-update
 ```
 
-## Latest Verion - 5.0.25
+## Latest Verion - 5.0.31
 
 This repository contains the binaries for the **[Meet Hour]() iOS SDK**. Each
 release is tagged in this repository and is composed of 2 frameworks:
@@ -67,7 +67,7 @@ a new one following this example:
 platform :ios, '13.1'
 
 target 'MeetHourSDKTest' do
-    pod 'MeetHourSDK', '~> 5.0.14'
+    pod 'MeetHourSDK', '~> 5.0.31'
 
     post_install do |installer|
         installer.pods_project.targets.each do |target|
@@ -97,6 +97,55 @@ Last, since the SDK shows and hides the status bar based on the conference state
 you may want to set `UIViewControllerBasedStatusBarAppearance` to `NO` in your
 `Info.plist` file.
 
+
+## Screen sharing on iOS (with "Share your device's audio")
+
+Apple only allows screen sharing through a **Broadcast Upload Extension** inside
+your app. The Meet Hour SDK ships that extension's code, so you don't write any.
+Users can share their screen and, when they tick **Share your device's audio**,
+also the sound other apps are playing (for example a YouTube video).
+
+### Already have a broadcast extension?
+
+Two changes, after updating to MeetHourSDK 5.0.27 or later:
+
+1. **Podfile** - add the SDK's extension code to your extension target, then run `pod install`:
+   ```ruby
+   target 'YourBroadcastExtension' do
+     pod 'MeetHourSDK/BroadcastExtension', '~> 5.0.31'
+   end
+   ```
+   Use the same version as your `MeetHourSDK` pod. With Swift Package Manager,
+   add the `MeetHourBroadcastExtension` product to the extension target instead.
+2. **Your extension's `Info.plist`**:
+   - under `NSExtension`, set `NSExtensionPrincipalClass` to `MHBroadcastSampleHandler`
+   - add `RTCAppGroupIdentifier` = your app group (the same value as in your app's `Info.plist`)
+
+Your old extension files (`SampleHandler`, `SampleUploader`, `SocketConnection`,
+`DarwinNotificationCenter`) are no longer used; you can delete them. Keep at
+least one source file in the extension target (an empty `.m` file is enough),
+otherwise Xcode builds the extension without its executable and the app won't install.
+
+If you don't make these changes, screen sharing keeps working as before, just
+without the device-audio option.
+
+### Setting up screen sharing for the first time
+
+1. In Xcode, add a **Broadcast Upload Extension** target (File > New > Target)
+   and delete the `SampleHandler` file Xcode creates in it. Then add one empty
+   `.m` file to the extension target (File > New > File > Objective-C File):
+   Xcode only builds the extension when it has at least one source file.
+2. Create an **App Group** and enable it for both the app and the extension
+   (Signing & Capabilities).
+3. Do steps 1 and 2 from the section above.
+4. In your **app's** `Info.plist`, add:
+   - `RTCAppGroupIdentifier` = your app group
+   - `RTCScreenSharingExtension` = the extension's bundle identifier
+   - `UIBackgroundModes` with `audio` and `voip`, so your voice and the shared
+     device audio keep reaching the meeting while you are in another app
+
+All future screen-sharing updates arrive with SDK updates; the extension never
+needs changing again.
 
 # POD INSTALL
 ```

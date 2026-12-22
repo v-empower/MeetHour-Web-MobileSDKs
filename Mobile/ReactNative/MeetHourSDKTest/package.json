@@ -17,7 +17,8 @@
     "react-native": "^0.84.1",
     "react-native-dropdown-select-list": "^2.0.5",
     "react-native-localize": "^3.7.0",
-    "react-native-meet-hour-sdk": "^3.0.46"
+    "react-native-meet-hour-sdk": "^3.0.47",
+    "react-native-safe-area-context": "5.7.0"
   },
   "devDependencies": {
     "@babel/core": "^7.29.0",
