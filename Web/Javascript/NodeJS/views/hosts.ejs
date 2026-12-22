@@ -1,0 +1,54 @@
+<%- include('partials/top') %>
+<div class="mh-grid mh-grid-2">
+  <section class="mh-card">
+    <div class="mh-card-header"><h2>Hosts</h2></div>
+    <% if (!connected) { %><%- include('partials/empty', { heading: 'Connect to see your hosts' }) %>
+    <% } else if (!hosts.length) { %><%- include('partials/empty', { heading: 'No hosts yet', text: 'Hosts are contacts with a licence on your subscription.' }) %>
+    <% } else { %>
+    <div class="mh-table-wrap"><table class="mh-table">
+      <thead><tr><th>Host</th><th><span class="mh-sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      <% hosts.forEach(function (h) { %>
+        <tr>
+          <td><strong><%= h.name %></strong><br><span class="mh-muted"><%= h.email %></span></td>
+          <td class="mh-actions">
+            <a class="mh-btn mh-btn-sm mh-btn-secondary" href="/hosts?host_id=<%= h.id %>">Permissions</a>
+            <form method="post" action="/hosts" data-mh-confirm="Remove <%= h.name %> as a host? The licence becomes free." style="display:inline">
+              <input type="hidden" name="op" value="delete"><input type="hidden" name="host_id" value="<%= h.id %>">
+              <button class="mh-btn mh-btn-sm mh-btn-ghost">Remove</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+    <form class="mh-form mh-mt" method="post" action="/hosts">
+      <h3>Add host from contacts</h3>
+      <input type="hidden" name="op" value="add">
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="h-contact">Contact</label>
+          <select class="mh-select" id="h-contact" name="usercontact_id" required>
+            <% contacts.forEach(function (c) { %><option value="<%= c.id %>"><%= c.name %><%= c.email ? ' · ' + c.email : '' %></option><% }) %>
+          </select>
+        </div>
+        <div class="mh-field"><label for="h-sub">Subscription ID</label><input class="mh-input" id="h-sub" name="subscription_id" required value="<%= subscriptionId %>"></div>
+      </div>
+      <div class="mh-form-actions"><button class="mh-btn"<%= connected && contacts.length ? '' : ' disabled' %>>Add host</button></div>
+    </form>
+  </section>
+  <section class="mh-card">
+    <div class="mh-card-header"><h2>Permissions</h2><% if (selected) { %><span class="mh-muted"><%= selected.name %></span><% } %></div>
+    <% if (!selected) { %><%- include('partials/empty', { heading: 'Pick a host', text: 'Choose Permissions next to a host to see what they may do.' }) %>
+    <% } else { %>
+    <form class="mh-form" method="post" action="/hosts">
+      <input type="hidden" name="op" value="permissions"><input type="hidden" name="host_id" value="<%= selected.id %>">
+      <div class="mh-checks">
+        <% permissions.forEach(function (p) { %><label class="mh-check"><input type="checkbox" name="<%= p[0] %>" value="1"<%= granted[p[0]] ? ' checked' : '' %>> <%= p[1] %></label><% }) %>
+      </div>
+      <div class="mh-form-actions"><button class="mh-btn">Save permissions</button></div>
+    </form>
+    <% } %>
+  </section>
+</div>
+<%- include('partials/bottom') %>

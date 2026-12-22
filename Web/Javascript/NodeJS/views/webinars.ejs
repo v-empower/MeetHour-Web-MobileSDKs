@@ -1,0 +1,83 @@
+<%- include('partials/top') %>
+<% if (planMessage) { %>
+<div class="mh-alert mh-alert-warning" role="status"><strong>Webinars need the Webinar plan</strong><%= planMessage %> <a href="https://meethour.io/pricing" target="_blank" rel="noopener">See plans</a></div>
+<% } %>
+<% if (webinar) { %>
+<section class="mh-card">
+  <div class="mh-card-header"><h2><%= webinar.title %></h2><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/webinars">All webinars</a></div>
+  <dl class="mh-kv">
+    <dt>Room</dt><dd class="mh-mono"><%= webinar.room %></dd>
+    <dt>Starts</dt><dd><%= webinar.startAt %></dd><dt>Ends</dt><dd><%= webinar.endAt %></dd><dt>Time zone</dt><dd><%= webinar.timezone %></dd>
+  </dl>
+  <h3 class="mh-mt">Role links</h3>
+  <div class="mh-table-wrap"><table class="mh-table">
+    <thead><tr><th>Role</th><th>Link</th><th><span class="mh-sr-only">Copy</span></th></tr></thead>
+    <tbody>
+    <% links.forEach(function (l) { %>
+      <tr><td><span class="mh-badge"><%= l.role %></span></td>
+        <td><% if (l.url) { %><a href="<%= l.url %>" target="_blank" rel="noopener" class="mh-mono"><%= l.url %></a><% } else { %><span class="mh-muted"><%= l.error || 'No link returned' %></span><% } %></td>
+        <td class="mh-actions"><% if (l.url) { %><button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="<%= l.url %>">Copy</button><% } %></td></tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <h3 class="mh-mt">Registrants</h3>
+  <% if (!registrants.length) { %><p class="mh-muted">Nobody has registered yet.</p><% } else { %>
+  <div class="mh-table-wrap"><table class="mh-table">
+    <thead><tr><th>Name</th><th>Email</th><th>Registered</th></tr></thead>
+    <tbody><% registrants.forEach(function (r) { %><tr><td><%= r.name %></td><td><%= r.email %></td><td><%= r.at %></td></tr><% }) %></tbody>
+  </table></div>
+  <% } %>
+  <form class="mh-form mh-mt" method="post" action="/webinars">
+    <h3>Add registrant</h3>
+    <input type="hidden" name="op" value="registrant"><input type="hidden" name="room" value="<%= webinar.room %>">
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="r-first">First name</label><input class="mh-input" id="r-first" name="first_name" required></div>
+      <div class="mh-field"><label for="r-last">Last name</label><input class="mh-input" id="r-last" name="last_name"></div>
+      <div class="mh-field"><label for="r-email">Email</label><input class="mh-input" id="r-email" name="email" type="email" required></div>
+    </div>
+    <div class="mh-form-actions"><button class="mh-btn">Add registrant</button></div>
+  </form>
+  <form method="post" action="/webinars" data-mh-confirm="Delete this webinar? Registrants lose their links." class="mh-mt">
+    <input type="hidden" name="op" value="delete"><input type="hidden" name="room" value="<%= webinar.room %>">
+    <button class="mh-btn mh-btn-danger">Delete webinar</button>
+  </form>
+</section>
+<% } %>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Webinars</h2></div>
+  <% if (!connected) { %><%- include('partials/empty', { heading: 'Connect to see your webinars' }) %>
+  <% } else if (!rows.length) { %><%- include('partials/empty', { heading: 'No webinars yet', text: planMessage ? '' : 'Schedule one below.' }) %>
+  <% } else { %>
+  <div class="mh-table-wrap"><table class="mh-table">
+    <thead><tr><th>Title</th><th>Starts</th><th><span class="mh-sr-only">Actions</span></th></tr></thead>
+    <tbody><% rows.forEach(function (w) { %><tr><td><strong><%= w.title %></strong><br><span class="mh-muted mh-mono"><%= w.room %></span></td><td><%= w.startAt %> <span class="mh-muted"><%= w.timezone %></span></td>
+      <td class="mh-actions"><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/webinars?room=<%= encodeURIComponent(w.room) %>">Open</a></td></tr><% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Schedule a webinar</h2></div>
+  <form class="mh-form" method="post" action="/webinars">
+    <input type="hidden" name="op" value="schedule">
+    <div class="mh-field"><label for="w-title">Title</label><input class="mh-input" id="w-title" name="title" required placeholder="Product launch"></div>
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="w-start">Starts</label><input class="mh-input" id="w-start" name="start_at" type="datetime-local" required></div>
+      <div class="mh-field"><label for="w-end">Ends</label><input class="mh-input" id="w-end" name="end_at" type="datetime-local" required></div>
+      <div class="mh-field"><label for="w-tz">Time zone</label><select class="mh-select" id="w-tz" name="timezone" data-mh-default-tz="UTC"><% timezones.forEach(function (tz) { %><option><%= tz %></option><% }) %></select></div>
+    </div>
+    <label class="mh-check"><input type="checkbox" name="visitors" value="1" checked> Visitors mode (audience watches, can be promoted)</label>
+    <fieldset class="mh-fieldset">
+      <legend>People</legend>
+      <% [0, 1, 2].forEach(function (i) { %>
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="p-name-<%= i %>">Name</label><input class="mh-input" id="p-name-<%= i %>" name="person_name"></div>
+        <div class="mh-field"><label for="p-email-<%= i %>">Email</label><input class="mh-input" id="p-email-<%= i %>" name="person_email" type="email"></div>
+        <div class="mh-field"><label for="p-role-<%= i %>">Role</label><select class="mh-select" id="p-role-<%= i %>" name="person_role"><% roles.forEach(function (r) { %><option<%= r === (i === 0 ? 'moderator' : 'panelist') ? ' selected' : '' %>><%= r %></option><% }) %></select></div>
+      </div>
+      <% }) %>
+    </fieldset>
+    <div class="mh-field"><label for="w-video">Pre-recorded video URL (optional)</label><input class="mh-input" id="w-video" name="video_url" type="url" placeholder="https://…/video.mp4"></div>
+    <div class="mh-form-actions"><button class="mh-btn"<%= connected ? '' : ' disabled' %>>Schedule webinar</button></div>
+  </form>
+</section>
+<%- include('partials/bottom') %>

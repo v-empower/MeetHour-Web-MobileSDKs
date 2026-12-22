@@ -1,0 +1,58 @@
+<% locals.headerLink = { href: '/schedule', label: 'Schedule a meeting' } %>
+<%- include('partials/top') %>
+<section class="mh-card">
+  <div class="mh-tabs" role="tablist">
+    <% [['upcoming', 'Upcoming'], ['completed', 'Completed'], ['missed', 'Missed'], ['archived', 'Archived']].forEach(function (t) { %>
+    <a role="tab" href="/meetings?tab=<%= t[0] %>" aria-selected="<%= tab === t[0] ? 'true' : 'false' %>"><%= t[1] %></a>
+    <% }) %>
+  </div>
+  <% if (!connected) { %>
+  <%- include('partials/empty', { heading: 'Connect to see your meetings', text: 'Meetings load once Settings has your credentials.' }) %>
+  <% } else if (!rows.length) { %>
+  <%- include('partials/empty', { heading: 'No ' + tab + ' meetings', text: tab === 'upcoming' ? 'Schedule one to see it here.' : '' }) %>
+  <% } else { %>
+  <div class="mh-table-wrap">
+    <table class="mh-table">
+      <thead><tr><th>Topic</th><th>Starts</th><th>Duration</th><th>Type</th><th><span class="mh-sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      <% rows.forEach(function (m) { %>
+        <tr>
+          <td><strong><%= m.topic %></strong><br><span class="mh-muted mh-mono"><%= m.meetingId %></span></td>
+          <td><%= m.starts %><% if (m.timezone) { %><br><span class="mh-muted"><%= m.timezone %></span><% } %></td>
+          <td><%= m.duration %></td>
+          <td><% if (m.recurring) { %><span class="mh-badge"><%= m.recurring %></span><% } else { %><span class="mh-badge mh-badge-muted">One-time</span><% } %></td>
+          <td class="mh-actions">
+            <a class="mh-btn mh-btn-sm mh-btn-secondary" href="/meetings/view?meeting_id=<%= encodeURIComponent(m.meetingId) %>">View</a>
+            <% if (tab === 'upcoming') { %>
+            <a class="mh-btn mh-btn-sm" href="/join?meeting_id=<%= encodeURIComponent(m.meetingId) %>">Join</a>
+            <a class="mh-btn mh-btn-sm mh-btn-secondary" href="/schedule?meeting_id=<%= encodeURIComponent(m.meetingId) %>">Edit</a>
+            <form method="post" action="/meetings/action" data-mh-confirm="Cancel &quot;<%= m.topic %>&quot;? Attendees are notified." style="display:inline">
+              <input type="hidden" name="op" value="cancel"><input type="hidden" name="meeting_id" value="<%= m.meetingId %>"><input type="hidden" name="return_to" value="/meetings?tab=<%= tab %>&page=<%= pageNo %>">
+              <button class="mh-btn mh-btn-sm mh-btn-ghost">Cancel</button>
+            </form>
+            <% } %>
+            <% if (tab !== 'archived') { %>
+            <form method="post" action="/meetings/action" data-mh-confirm="Archive &quot;<%= m.topic %>&quot;?" style="display:inline">
+              <input type="hidden" name="op" value="archive"><input type="hidden" name="id" value="<%= m.id %>"><input type="hidden" name="meeting_id" value="<%= m.meetingId %>"><input type="hidden" name="return_to" value="/meetings?tab=<%= tab %>&page=<%= pageNo %>">
+              <button class="mh-btn mh-btn-sm mh-btn-ghost">Archive</button>
+            </form>
+            <% } %>
+            <form method="post" action="/meetings/action" data-mh-confirm="Delete &quot;<%= m.topic %>&quot; (<%= m.meetingId %>) and all its occurrences? This cannot be undone." style="display:inline">
+              <input type="hidden" name="op" value="delete"><input type="hidden" name="meeting_id" value="<%= m.meetingId %>">
+              <button class="mh-btn mh-btn-sm mh-btn-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+  <div class="mh-pagination"><span>Page <%= pageNo %> of <%= totalPages %></span>
+    <span class="mh-btn-group">
+      <% if (pageNo > 1) { %><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/meetings?tab=<%= tab %>&page=<%= pageNo - 1 %>">Previous</a><% } else { %><button class="mh-btn mh-btn-sm mh-btn-secondary" disabled>Previous</button><% } %>
+      <% if (pageNo < totalPages) { %><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/meetings?tab=<%= tab %>&page=<%= pageNo + 1 %>">Next</a><% } else { %><button class="mh-btn mh-btn-sm mh-btn-secondary" disabled>Next</button><% } %>
+    </span>
+  </div>
+</section>
+<%- include('partials/bottom') %>
