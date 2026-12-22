@@ -1,5 +1,5 @@
-import { client, download, hasEndpoint, pendingMessage, sdkCall } from '../backend';
-import { Copy, Empty, Form, Kv, Loading, NotConnected, Page, Tabs, type ApiError, settled, useAction, useLoad, useSession } from '../ui';
+import { client, download } from '../backend';
+import { Copy, Empty, Form, Kv, Loading, NotConnected, Page, Tabs, settled, useAction, useLoad, useSession } from '../ui';
 import { arr, bool, browserTz, first, listFrom, num, objFrom, planMessage, text, timezones } from '../util';
 import * as W from '../webinar';
 
@@ -12,7 +12,7 @@ const METHODS = ['webinars.listWebinars', 'webinars.scheduleWebinar', 'webinars.
   'webinars.listWebinarPayments', 'webinars.listParticipants', 'webinars.addParticipant', 'webinars.updateParticipant', 'webinars.removeParticipant', 'contacts.listGroups'];
 
 // People actions: a 404 means portal PR #1581 isn't deployed on this API; shown as a notice, not an error.
-const people = (p: Promise<unknown>) => p.catch(e => { if (W.isNotDeployed(e)) throw { pending: true, message: W.PEOPLE_NOT_DEPLOYED }; throw e; });
+const people = (p: Promise<unknown>) => p.catch(e => { if (W.isNotDeployed(e)) throw { info: true, message: W.PEOPLE_NOT_DEPLOYED }; throw e; });
 
 export function Webinars({ params }: { params: Record<string, string> }) {
   const s = useSession();
@@ -20,12 +20,9 @@ export function Webinars({ params }: { params: Record<string, string> }) {
   const tab = TABS.some(([k]) => k === params.tab) ? params.tab : 'overview';
   const { data, error, loading, reload } = useLoad(async () => {
     if (!s.token) return null;
-    const pending: string[] = [];
-    // Methods the installed SDK doesn't have yet answer { pending }: shown as a notice, not an error.
-    const note = <T,>(r: { data?: T; error?: ApiError }) => { if (r.error?.pending) { pending.push(r.error.message); r.error = undefined; } return r; };
     const list = await settled(client.webinars.listWebinars());
     const plan = planMessage(list.error);
-    const out: any = { plan, error: plan ? undefined : list.error, pending, links: [], registration: null, registrants: [], groups: [], registrant: null, payments: [], participants: [], peopleNotice: '',
+    const out: any = { plan, error: plan ? undefined : list.error, links: [], registration: null, registrants: [], groups: [], registrant: null, payments: [], participants: [], peopleNotice: '',
       rows: listFrom(list.data, ['schedules', 'webinars', 'meetings', 'items']).map(w => ({ id: text(first(w, ['meeting_id', 'room'], null), ''), title: text(first(w, ['title', 'topic'], null)),
         startAt: text(first(w, ['startAt', 'start_time', 'start_at'], null)), timezone: text(w.timezone, '') })) };
     if (!id) return out;
@@ -38,27 +35,25 @@ export function Webinars({ params }: { params: Record<string, string> }) {
       const t = await Promise.all(W.ROLES.map(role => settled(client.webinars.webinarToken({ room: id, role, name: role === 'visitor' ? 'Audience' : `Example ${role}` }))));
       out.links = W.ROLES.map((role, i) => { const td: any = t[i].data || {}; return { role, url: first(td, ['url', 'join_url', 'link'], first(td.data || {}, ['url', 'join_url', 'link'], '')), error: t[i].error?.message || '' }; });
     } else if (tab === 'registration') {
-      const r = note(await settled(sdkCall('viewRegistration', room)));
+      const r = await settled(client.webinars.viewRegistration(room));
       out.error = out.error || r.error;
       out.registration = W.registrationValues(r.data || {});
     } else if (tab === 'registrants') {
       const [r, g, one] = await Promise.all([settled(client.webinars.listRegistrants({ room: id, limit: 100, offset: 0 })), settled(client.contacts.listGroups()),
-        params.registrant ? settled(sdkCall('viewRegistrant', { room: id, registrant_id: num(params.registrant) || params.registrant })).then(note) : Promise.resolve({ data: undefined, error: undefined })]);
+        params.registrant ? settled(client.webinars.viewRegistrant({ room: id, registrant_id: num(params.registrant) || params.registrant })) : Promise.resolve({ data: undefined, error: undefined })]);
       out.error = out.error || r.error || one.error;
       out.registrants = W.registrantRows(r.data);
       out.groups = listFrom(g.data, ['groups', 'contact_groups']);
       if (one.data) { const x = objFrom(one.data, ['registrant']); out.registrant = { name: [x.first_name, x.last_name].filter(Boolean).join(' ') || text(x.name), email: text(x.email, ''), joinUrl: text(x.join_url, '') }; }
-      if (!hasEndpoint('exportRegistrants')) pending.push(pendingMessage('exportRegistrants'));
     } else if (tab === 'payments') {
-      const r = note(await settled(sdkCall('listWebinarPayments', room)));
+      const r = await settled(client.webinars.listWebinarPayments(room));
       out.error = out.error || r.error;
       out.payments = W.paymentRows(r.data);
     } else if (tab === 'people') {
-      const r = note(await settled(sdkCall('listParticipants', room)));
+      const r = await settled(client.webinars.listParticipants(room));
       if (W.isNotDeployed(r.error)) out.peopleNotice = W.PEOPLE_NOT_DEPLOYED; else out.error = out.error || r.error;
       out.participants = W.participantRows(r.data);
     }
-    out.pending = [...new Set(pending)];
     return out;
   }, [s.token, id, tab, params.registrant]);
   const act = useAction(reload);
@@ -66,7 +61,7 @@ export function Webinars({ params }: { params: Record<string, string> }) {
   const d = data;
   const r = d?.registration || W.registrationValues({});
   return (
-    <Page title="Webinars" subtitle="Webinars with registration, panelists and an audience." methods={METHODS} errors={[act.error, error, d?.error]} notice={act.notice} infos={[act.info, ...(d?.pending || [])]}>
+    <Page title="Webinars" subtitle="Webinars with registration, panelists and an audience." methods={METHODS} errors={[act.error, error, d?.error]} notice={act.notice} infos={[act.info]}>
       {d?.plan && <div className="mh-alert mh-alert-warning" role="status"><strong>Webinars need the Webinar plan</strong>{d.plan} <a href="https://meethour.io/pricing" target="_blank" rel="noopener">See plans</a></div>}
       {id && d?.webinar && (
         <section className="mh-card">
@@ -90,11 +85,11 @@ export function Webinars({ params }: { params: Record<string, string> }) {
           </>}
 
           {tab === 'registration' && (
-            <Form key={JSON.stringify(r)} className="mh-form" onValues={f => act.run(() => {
-              const body: Record<string, any> = { room: id, ...W.registrationBody(f) };
-              // A chosen banner is a File: the SDK then sends the request as multipart/form-data.
-              if (f.banner instanceof Blob && f.banner.size) body.banner = f.banner;
-              return sdkCall('updateRegistration', body);
+            <Form key={JSON.stringify(r)} className="mh-form" onValues={f => act.run(async () => {
+              // A chosen banner is a File: the SDK sends it as multipart/form-data. If the save also clears a list,
+              // the banner goes in a second call (multipart leaves empty lists out).
+              const banner = f.banner instanceof Blob && f.banner.size ? f.banner : null;
+              for (const body of W.registrationRequests({ room: id, ...W.registrationBody(f) }, banner)) await client.webinars.updateRegistration(body);
             }, 'Registration saved.')}>
               <div className="mh-form-row">
                 <div className="mh-field"><label htmlFor="r-mode">Registration</label><select className="mh-select" id="r-mode" name="mode" defaultValue={r.mode}>{MODES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
@@ -144,8 +139,8 @@ export function Webinars({ params }: { params: Record<string, string> }) {
           {tab === 'registrants' && <>
             <div className="mh-row mh-between mh-mb"><span className="mh-muted">{d.registrants.length} registrant(s)</span>
               <button type="button" className="mh-btn mh-btn-secondary mh-btn-sm" onClick={() => act.run(async () => {
-                // The SDK returns the CSV as text; the browser saves it as a .csv file.
-                download(`webinar-${id}-registrants.csv`, String(await sdkCall<string>('exportRegistrants', { room: id }) || ''));
+                // The SDK returns the CSV as a string; the browser saves it as a .csv file.
+                download(W.exportFilename(id), String(await client.webinars.exportRegistrants({ room: id }) || ''));
               }, 'Registrants exported.')}>Export CSV</button></div>
             {d.registrant && (
               <div className="mh-card"><div className="mh-card-header"><h3>{d.registrant.name}</h3><a className="mh-btn mh-btn-sm mh-btn-secondary" href={hash(id, 'registrants')}>Close</a></div>
@@ -155,7 +150,7 @@ export function Webinars({ params }: { params: Record<string, string> }) {
               <Form confirm="Delete the selected registrants? They lose their join links." onValues={f => act.run(() => {
                 const ids = arr(f.registrant_ids).map(x => num(x) || x);
                 if (!ids.length) throw new Error('Select at least one registrant.');
-                return sdkCall('deleteRegistrants', { room: id, registrant_ids: ids });
+                return client.webinars.deleteRegistrants({ room: id, registrant_ids: ids });
               }, 'Registrants deleted.')}>
                 <div className="mh-table-wrap"><table className="mh-table">
                   <thead><tr><th><span className="mh-sr-only">Select</span></th><th>Name</th><th>Email</th><th>Registered</th><th><span className="mh-sr-only">Actions</span></th></tr></thead>
@@ -163,9 +158,9 @@ export function Webinars({ params }: { params: Record<string, string> }) {
                     <tr key={x.id}><td><input type="checkbox" name="registrant_ids" value={x.id} aria-label={`Select ${x.name}`} /></td><td>{x.name}</td><td>{x.email}</td><td>{x.at}</td>
                       <td className="mh-actions">
                         <a className="mh-btn mh-btn-sm mh-btn-secondary" href={`${hash(id, 'registrants')}&registrant=${encodeURIComponent(x.id)}`}>View</a>{' '}
-                        <button type="button" className="mh-btn mh-btn-sm mh-btn-ghost" onClick={() => act.run(() => sdkCall('resendRegistrantEmail', { room: id, registrant_id: num(x.id) || x.id }), 'Registration e-mail sent again.')}>Resend e-mail</button>{' '}
+                        <button type="button" className="mh-btn mh-btn-sm mh-btn-ghost" onClick={() => act.run(() => client.webinars.resendRegistrantEmail({ room: id, registrant_id: num(x.id) || x.id }), 'Registration e-mail sent again.')}>Resend e-mail</button>{' '}
                         <button type="button" className="mh-btn mh-btn-sm mh-btn-ghost" onClick={async () => {
-                          if (await window.MH.confirm(`Delete ${x.name}? They lose their join link.`)) act.run(() => sdkCall('deleteRegistrants', { room: id, registrant_id: num(x.id) || x.id }), 'Registrant deleted.');
+                          if (await window.MH.confirm(`Delete ${x.name}? They lose their join link.`)) act.run(() => client.webinars.deleteRegistrants({ room: id, registrant_id: num(x.id) || x.id }), 'Registrant deleted.');
                         }}>Delete</button>
                       </td></tr>
                   ))}</tbody>
@@ -191,7 +186,7 @@ export function Webinars({ params }: { params: Record<string, string> }) {
                 let summary = '';
                 await act.run(async () => {
                   if (!rows.length && !f.contact_group_id) throw new Error('Paste rows with an email column, or choose a contact group.');
-                  summary = W.importSummary(await sdkCall('importRegistrants', body));
+                  summary = W.importSummary(await client.webinars.importRegistrants(body));
                 });
                 if (summary) window.MH.toast(summary, 'success');
               }}>
@@ -223,18 +218,18 @@ export function Webinars({ params }: { params: Record<string, string> }) {
                 <thead><tr><th>Name</th><th>Email</th><th>Role and destination</th><th>Join link</th><th><span className="mh-sr-only">Actions</span></th></tr></thead>
                 <tbody>{d.participants.map((p: any) => (
                   <tr key={p.id}><td>{p.name}</td><td>{p.email}</td>
-                    <td><Form className="mh-row" onValues={f => act.run(() => people(sdkCall('updateParticipant', { room: id, participant_id: num(p.id) || p.id, role: f.role, initial_destination: f.initial_destination === 'backstage' ? 'backstage' : 'main' })), 'Person updated.')}>
+                    <td><Form className="mh-row" onValues={f => act.run(() => people(client.webinars.updateParticipant({ room: id, participant_id: num(p.id) || p.id, role: f.role, initial_destination: f.initial_destination === 'backstage' ? 'backstage' : 'main' })), 'Person updated.')}>
                       <label className="mh-sr-only" htmlFor={`pr-${p.id}`}>Role</label><select className="mh-select" id={`pr-${p.id}`} name="role" defaultValue={p.role}>{W.ROLES.map(x => <option key={x}>{x}</option>)}</select>
                       <label className="mh-sr-only" htmlFor={`pd-${p.id}`}>Destination</label><select className="mh-select" id={`pd-${p.id}`} name="initial_destination" defaultValue={p.destination}><option>main</option><option>backstage</option></select>
                       <button className="mh-btn mh-btn-sm mh-btn-secondary">Change</button>
                     </Form></td>
                     <td>{p.joinUrl ? <button type="button" className="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy={p.joinUrl}>Copy link</button> : '—'}</td>
-                    <td className="mh-actions"><Form confirm={`Remove ${p.name} from this webinar? They are told by e-mail.`} onValues={() => act.run(() => people(sdkCall('removeParticipant', { room: id, participant_id: num(p.id) || p.id, notify: 1 })), 'Person removed.')}>
+                    <td className="mh-actions"><Form confirm={`Remove ${p.name} from this webinar? They are told by e-mail.`} onValues={() => act.run(() => people(client.webinars.removeParticipant({ room: id, participant_id: num(p.id) || p.id, notify: true })), 'Person removed.')}>
                       <button className="mh-btn mh-btn-sm mh-btn-ghost">Remove</button></Form></td></tr>
                 ))}</tbody>
               </table></div>
             )}
-            <Form className="mh-form mh-mt" onValues={f => act.run(() => people(sdkCall('addParticipant', { room: id, ...W.participantBody(f) })), 'Person added.')}>
+            <Form className="mh-form mh-mt" onValues={f => act.run(() => people(client.webinars.addParticipant({ room: id, ...(W.participantBody(f) as { name: string; role: string }) })), 'Person added.')}>
               <h3>Add a person</h3>
               <div className="mh-form-row">
                 <div className="mh-field"><label htmlFor="np-name">Name</label><input className="mh-input" id="np-name" name="name" required /></div>

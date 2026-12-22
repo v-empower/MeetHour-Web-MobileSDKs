@@ -42,11 +42,22 @@ test('schedule registration, import rows, people bodies, payments and 404', () =
   assert.ok(!W.isNotDeployed({ status: 500 }));
 });
 
+test('banner saves: one multipart call, or settings first and the banner second when a list is cleared', () => {
+  const banner = new Blob(['PNG'], { type: 'image/png' });
+  const full = { room: 'W1', mode: 'page', reminders: [60], questions: [{ label: 'Q' }], highlights: ['H'] };
+  assert.deepStrictEqual(W.registrationRequests(full, null), [full]);
+  assert.deepStrictEqual(W.registrationRequests(full, banner), [{ ...full, banner }]);
+  const cleared = { ...full, reminders: [] };
+  assert.deepStrictEqual(W.registrationRequests(cleared, banner), [cleared, { banner, room: 'W1' }]);
+  assert.strictEqual(W.exportFilename('W1'), 'registrants-W1.csv');
+});
+
 test('the page calls every webinar SDK method from the spec', () => {
   const src = readFileSync(PAGE, 'utf8');
-  for (const m of ['viewRegistration', 'updateRegistration', 'viewRegistrant', 'deleteRegistrants', 'resendRegistrantEmail', 'importRegistrants', 'exportRegistrants',
+  for (const m of ['listWebinars', 'scheduleWebinar', 'viewWebinar', 'deleteWebinar', 'webinarToken', 'createRegistrant', 'listRegistrants',
+    'viewRegistration', 'updateRegistration', 'viewRegistrant', 'deleteRegistrants', 'resendRegistrantEmail', 'importRegistrants', 'exportRegistrants',
     'listWebinarPayments', 'listParticipants', 'addParticipant', 'updateParticipant', 'removeParticipant']) {
-    assert.match(src, new RegExp(`sdkCall(<[^>]+>)?\\('${m}'`), m);
+      assert.match(src, new RegExp(`client\\.webinars\\.${m}\\(`), m);
   }
-  for (const m of ['listWebinars', 'scheduleWebinar', 'viewWebinar', 'deleteWebinar', 'webinarToken', 'createRegistrant', 'listRegistrants']) assert.match(src, new RegExp(`webinars\\.${m}\\(`), m);
+  assert.doesNotMatch(src, /sdkCall|Waiting for the SDK/);
 });

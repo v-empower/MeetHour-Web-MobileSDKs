@@ -24,7 +24,7 @@ python3 -m http.server 8080   # or: npx http-server -p 8080
 
 Opening `index.html` as a file does not work: the backend only answers web origins on `localhost`.
 
-Tests (Node.js 22+, no install): `node --test test/*.test.js` runs the Webinars page logic against a fake API: every tab renders and every form calls the right SDK method.
+Tests (Node.js 22+, no install): `node --test test/*.test.js` runs the Webinars page logic against a fake API: every tab renders, every form calls the right SDK method, and a banner save that clears a list is split into two calls.
 
 ## Configuration
 
@@ -54,7 +54,7 @@ credentials, every page still opens and says it is not connected.
 
 ## Pages
 
-> **Webinar registration, registrants, payments and people** use SDK methods that arrive in the next SDK build (`viewRegistration` … `removeParticipant`). Until the installed SDK has them, those tabs show a "Waiting for the SDK" notice instead of an error; after reinstalling the SDK they work without code changes. The People tab also needs portal PR #1581 on the API; until it's deployed the API answers 404 and the tab says so.
+> **Webinar People tab:** adding, changing and removing people on an existing webinar needs portal PR #1581 on the API. Until it's deployed the API answers 404 and the tab shows a notice instead of an error.
 
 | Page | What you can do | SDK calls |
 |---|---|---|

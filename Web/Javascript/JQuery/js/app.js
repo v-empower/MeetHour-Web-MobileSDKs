@@ -74,8 +74,6 @@ jQuery(function ($) {
       });
     },
     disconnect: function () { state.token = null; state.user = null; state.error = null; updateBadge(); },
-    has: function (name) { return Boolean(state.endpoints && state.endpoints.endpoints[name]); },
-    pendingMessage: function (name) { return name + " isn't in the Node.js backend's Meet Hour SDK yet. It ships in the next SDK build; reinstall the SDK there and this works without code changes."; },
     download: function (filename, content, type) {
       var url = URL.createObjectURL(new Blob([content], { type: type || 'application/octet-stream' }));
       $('<a>').attr({ href: url, download: filename }).appendTo('body')[0].click();
@@ -86,7 +84,7 @@ jQuery(function ($) {
     call: function (name, body) {
       return api.loadEndpoints().then(function (table) {
         var def = table.endpoints[name];
-        if (!def) throw { pending: true, message: api.pendingMessage(name) };
+        if (!def) throw { message: 'Unknown endpoint ' + name };
         var path = def.versioned ? '/v1.2/' + def.path : '/' + def.path.replace(/^api\//, '');
         var entry = { method: def.http, url: BACKEND + path, body: hasFile(body) ? '(multipart form data)' : body || {}, status: 0, response: null };
         state.calls.push(entry);
@@ -206,7 +204,8 @@ jQuery(function ($) {
       if (res.keep) { render(res); return; }
       load(res);
     }, function (err) {
-      if (err && err.pending) { render({ info: err.message }); return; }
+      // Notices that aren't errors (the People tab before portal PR #1581 is deployed).
+      if (err && err.info) { render({ info: err.message }); return; }
       current.data.error = err && err.message ? err : { message: String(err) };
       render();
     });

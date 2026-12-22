@@ -25,18 +25,15 @@ const answers = {
   listWebinarPayments: { payments: [{ name: 'Ada', amount: 2500, currency: 'usd', status: 'paid' }] }
 };
 
-function fakeApi(missing = [], notDeployed = ['listParticipants', 'addParticipant']) {
+function fakeApi(notDeployed = ['listParticipants', 'addParticipant']) {
   const calls = [];
   const downloads = [];
   return {
     calls, downloads, connected: true,
-    has: n => !missing.includes(n),
-    pendingMessage: n => `${n} isn't in the Node.js backend's Meet Hour SDK yet.`,
     loadEndpoints: () => Promise.resolve({}),
     download: (name, content, type) => downloads.push({ name, content, type }),
     call(name, body) {
       calls.push({ name, body });
-      if (missing.includes(name)) return Promise.reject({ pending: true, message: this.pendingMessage(name) });
       if (notDeployed.includes(name)) return Promise.reject({ status: 404, message: 'Not Found' });
       return Promise.resolve(answers[name] || { success: true });
     }
@@ -70,24 +67,29 @@ test('Registrants, Payments and People tabs render; People 404 shows the info no
   r = await open('people');
   assert.match(r.html, /mh-alert mh-alert-info[\s\S]*portal PR #1581/);
   assert.ok(!r.d.error);
-});
-
-test('methods missing from the SDK show "Waiting for the SDK" instead of an error', async () => {
-  const { d, html } = await open('payments', fakeApi(['listWebinarPayments']));
-  assert.match(html, /Waiting for the SDK[\s\S]*listWebinarPayments/);
-  assert.ok(!d.error);
+  assert.doesNotMatch(r.html, /Waiting for the SDK/);
 });
 
 test('forms call the right SDK methods', async () => {
   const api = fakeApi();
   const a = page.actions;
   const banner = new Blob(['PNG'], { type: 'image/png' });
+  // Highlights left empty: multipart would drop the empty list, so settings and banner go in two calls.
   await a.saveRegistration(api, { webinar: 'W100', mode: 'page', field_phone: 'required', q_label_0: 'Size', q_type_0: 'select', q_options_0: '1-10, 11-50', price_amount: '19.5', reminder: ['1440'], banner });
+  let [c1, c2] = api.calls.splice(-2);
+  assert.strictEqual(c1.name, 'updateRegistration');
+  assert.ok(!('banner' in c1.body));
+  assert.deepStrictEqual([...c1.body.highlights], []);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(c1.body.questions)), [{ label: 'Size', type: 'select', required: false, options: ['1-10', '11-50'] }]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(c1.body.price)), { amount: 19.5, currency: 'usd' });
+  assert.deepStrictEqual(Object.keys(c2.body).sort(), ['banner', 'room']);
+  assert.strictEqual(c2.body.banner, banner);
+  // No list cleared: one call with the banner.
+  await a.saveRegistration(api, { webinar: 'W100', mode: 'page', q_label_0: 'Size', highlights: 'Demo', reminder: ['60'], banner });
   let c = api.calls.pop();
-  assert.strictEqual(c.name, 'updateRegistration');
   assert.strictEqual(c.body.banner, banner);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(c.body.questions)), [{ label: 'Size', type: 'select', required: false, options: ['1-10', '11-50'] }]);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(c.body.price)), { amount: 19.5, currency: 'usd' });
+  assert.strictEqual(c.name, 'updateRegistration');
+  assert.ok(!api.calls.some(x => x.name === 'updateRegistration'), 'one call only');
 
   await a.bulkDelete(api, { webinar: 'W100', registrant_ids: ['7', '8'] });
   c = api.calls.pop();
@@ -105,9 +107,9 @@ test('forms call the right SDK methods', async () => {
 
   await a.exportRegistrants(api, { webinar: 'W100' });
   assert.strictEqual(api.calls.pop().name, 'exportRegistrants');
-  assert.deepStrictEqual(api.downloads.pop(), { name: 'webinar-W100-registrants.csv', content: 'email\nada@example.test\n', type: 'text/csv' });
+  assert.deepStrictEqual(api.downloads.pop(), { name: 'registrants-W100.csv', content: 'email\nada@example.test\n', type: 'text/csv' });
 
-  await assert.rejects(a.addParticipant(api, { webinar: 'W100', name: 'Pat', role: 'panelist', initial_destination: 'backstage', notify: '1' }), e => e.pending && /#1581/.test(e.message));
+  await assert.rejects(a.addParticipant(api, { webinar: 'W100', name: 'Pat', role: 'panelist', initial_destination: 'backstage', notify: '1' }), e => e.info && /#1581/.test(e.message));
   c = api.calls.pop();
   assert.strictEqual(c.name, 'addParticipant');
   assert.strictEqual(c.body.initial_destination, 'backstage');

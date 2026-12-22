@@ -10,11 +10,11 @@ declare global {
   }
 }
 
-export interface ApiError { message: string; errors?: Record<string, string[] | string>; status?: number; body?: unknown; pending?: boolean }
+export interface ApiError { message: string; errors?: Record<string, string[] | string>; status?: number; body?: unknown; info?: boolean }
 
 export function toError(e: unknown): ApiError {
   const err = e as ApiError;
-  return { message: err?.message || String(e), errors: err?.errors || {}, status: err?.status, body: err?.body, pending: err?.pending };
+  return { message: err?.message || String(e), errors: err?.errors || {}, status: err?.status, body: err?.body, info: err?.info };
 }
 
 export function useSession() {
@@ -73,8 +73,8 @@ export function useAction(after?: () => void) {
       after?.();
       return true;
     } catch (e) {
-      // A method the SDK doesn't have yet, or a feature not deployed on this API: a notice, not an error.
-      if ((e as ApiError)?.pending) setInfo((e as ApiError).message);
+      // A feature not deployed on this API yet (People before portal PR #1581): a notice, not an error.
+      if ((e as ApiError)?.info) setInfo((e as ApiError).message);
       else setError(toError(e));
       return false;
     }
@@ -108,7 +108,7 @@ export function Page(props: {
         {props.headerLink && <a className="mh-btn" href={props.headerLink[0]}>{props.headerLink[1]}</a>}
       </div>
       {props.notice && <div className="mh-alert mh-alert-success" role="status">{props.notice}</div>}
-      {(props.infos || []).filter(Boolean).map(m => <div key={m} className="mh-alert mh-alert-info" role="status"><strong>Waiting for the SDK</strong>{m}</div>)}
+      {(props.infos || []).filter(Boolean).map(m => <div key={m} className="mh-alert mh-alert-info" role="status">{m}</div>)}
       {props.needsConnection !== false && !s.token && (
         <div className="mh-alert mh-alert-warning" role="status">
           <strong>Not connected</strong>{s.error || 'Connect through the Node.js backend to load data on this page.'} <a href="#/settings">Open Settings</a>

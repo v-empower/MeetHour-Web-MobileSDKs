@@ -24,10 +24,10 @@ npm install
 npm run dev            # http://localhost:5173
 ```
 
-`npm run build` type-checks and builds to `dist/`. `npm test` checks the webinar request bodies and answer parsing (`src/webinar.ts`) and that the Webinars page calls every webinar SDK method.
+`npm run build` type-checks and builds to `dist/`. `npm test` checks the webinar request bodies, answer parsing and banner-save requests (`src/webinar.ts`) and that the Webinars page calls every webinar SDK method.
 
 > **SDK version.** Until the v1.2 SDK release is on npm, `package.json` installs it from `vendor/meet-hour-react-web-sdk-2.1.0.tgz`, a pack of
-> the SDK's `feat/v1.2-full-coverage` branch (https://github.com/v-empower/meet-hour-react-web-sdk/pull/5, commit `970beba`). After the release, replace that line with
+> the SDK's `feat/v1.2-full-coverage` branch (https://github.com/v-empower/meet-hour-react-web-sdk/pull/5, commit `1e9903c`). After the release, replace that line with
 > `"meet-hour-react-web-sdk": "^2.1.0"` and delete `vendor/`.
 
 ## Configuration
@@ -57,7 +57,7 @@ unchanged (`src/backend.ts`).
 
 ## Pages
 
-> **Webinar registration, registrants, payments and people** use SDK methods that arrive in the next SDK build (`viewRegistration` … `removeParticipant`). Until the installed SDK has them, those tabs show a "Waiting for the SDK" notice instead of an error; after reinstalling the SDK they work without code changes. The People tab also needs portal PR #1581 on the API; until it's deployed the API answers 404 and the tab says so.
+> **Webinar People tab:** adding, changing and removing people on an existing webinar needs portal PR #1581 on the API. Until it's deployed the API answers 404 and the tab shows a notice instead of an error.
 
 | Page | What you can do | SDK calls |
 |---|---|---|

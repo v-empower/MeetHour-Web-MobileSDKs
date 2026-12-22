@@ -81,12 +81,12 @@ function endpointFor(version, path, method) {
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
 // The browser SDK sends uploads (webinar banner, registration media) as multipart/form-data. Nested fields
-// arrive in bracket notation and are parsed back into objects; files become File objects for the SDK.
+// arrive in bracket notation and are parsed back into objects; files go to the SDK as { data, filename, contentType }.
 function multipart(req, res, next) {
   if (!req.is('multipart/form-data')) return next();
   return upload.any()(req, res, err => {
     if (err) return next(err);
-    for (const f of req.files || []) req.body[f.fieldname] = new File([f.buffer], f.originalname, { type: f.mimetype });
+    for (const f of req.files || []) req.body[f.fieldname] = { data: f.buffer, filename: f.originalname, contentType: f.mimetype };
     return next();
   });
 }

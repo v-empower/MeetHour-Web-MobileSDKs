@@ -135,6 +135,20 @@ function participantBody(f: Form): Form {
   return body;
 }
 
+// updateRegistration request(s) for a save. Multipart leaves empty lists out, so when a banner is uploaded in the
+// same save as a cleared list (reminders, questions, highlights), the settings go first as JSON and the banner in
+// a second call.
+function registrationRequests(body: Form, banner?: Blob | null): Form[] {
+  if (!banner) return [body];
+  const hasEmptyList = Object.values(body).some(v => Array.isArray(v) && !v.length);
+  if (!hasEmptyList) return [{ ...body, banner }];
+  const second: Form = { banner };
+  for (const k of ['room', 'meeting_id']) if (body[k] !== undefined) second[k] = body[k];
+  return [body, second];
+}
+
+function exportFilename(id: string): string { return `registrants-${id}.csv`; }
+
 var PEOPLE_NOT_DEPLOYED = 'Managing people on an existing webinar needs portal PR #1581, which isn\'t deployed on this API yet. Role links on the Overview tab still work.';
 function isNotDeployed(err: any): boolean { return Boolean(err && (err.status === 404 || /HTTP 404/.test(err.message || ''))); }
 
@@ -142,5 +156,5 @@ function isNotDeployed(err: any): boolean { return Boolean(err && (err.status ==
 export {
 ROLES, FIELD_KEYS, QUESTION_TYPES, REMINDERS, QUESTION_ROWS, PEOPLE_NOT_DEPLOYED,
 scheduleRegistration, registrationBody, registrationValues, registrantRows, parseRegistrantsCsv, importSummary,
-formatAmount, paymentRows, participantRows, participantBody, isNotDeployed
+formatAmount, paymentRows, participantRows, participantBody, isNotDeployed, registrationRequests, exportFilename
 };

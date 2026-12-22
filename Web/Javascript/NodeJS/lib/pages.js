@@ -84,21 +84,14 @@ function back(path, notice, kind = 'success') {
   return { redirect: `${path}${sep}${key}=${encodeURIComponent(notice)}` };
 }
 
-// Redirect after an SDK call: success notice, the API's error, or the "not in the SDK yet" notice.
+// Redirect after an SDK call: the success notice or the API's error.
 function after(path, r, done) {
-  if (r.pending) return back(path, r.pending, 'info');
   if (r.error) return back(path, r.error.message, 'danger');
   return back(path, done);
 }
 
 // Runs one SDK call and returns { data } or { error }.
-// SDK methods this example uses that may not be in the installed SDK build yet (the v1.2 webinar additions).
-function pendingMessage(name) {
-  return `${name} isn't in the installed Meet Hour SDK yet. It ships in the next SDK build; reinstall the SDK and this works without code changes.`;
-}
-
 async function attempt(name, body) {
-  if (!mh.hasEndpoint(name)) return { pending: pendingMessage(name) };
   const client = await mh.ensureConnected();
   if (!client) return { error: { message: 'Not connected.', errors: {} }, notConnected: true };
   try {
@@ -721,9 +714,8 @@ async function webinars(ctx) {
   const id = String(q.webinar || q.room || '').trim();
   const tab = WEBINAR_TABS.some(([k]) => k === q.tab) ? q.tab : 'overview';
   const locals = { connected, rows: [], id, tab, tabs: WEBINAR_TABS, webinar: null, links: [], registration: null, registrants: [], registrant: null,
-    groups: [], payments: [], participants: [], pending: [], peopleNotice: '', planMessage: null, error: null,
+    groups: [], payments: [], participants: [], peopleNotice: '', planMessage: null, error: null,
     timezones: timezonesFrom(null), roles: w.ROLES, w };
-  const note = r => { if (r.pending) locals.pending.push(r.pending); return r; };
   if (!connected) return view('webinars', 'webinars', locals);
   const l = await attempt('listWebinars', {});
   if (l.error && isPlanMessage(l.error)) locals.planMessage = l.error.message;
@@ -747,7 +739,7 @@ async function webinars(ctx) {
       locals.links.push({ role, url: u.first(td, ['url', 'join_url', 'link'], u.first(td.data || {}, ['url', 'join_url', 'link'], '')), error: t.error ? t.error.message : '' });
     }
   } else if (tab === 'registration') {
-    const r = note(await attempt('viewRegistration', { room: id }));
+    const r = await attempt('viewRegistration', { room: id });
     locals.error = locals.error || r.error || null;
     locals.registration = w.registrationValues(r.data || {});
   } else if (tab === 'registrants') {
@@ -757,23 +749,21 @@ async function webinars(ctx) {
     const g = await attempt('listGroups', {});
     locals.groups = u.listFrom(g.data, ['groups', 'contact_groups']).map(x => ({ id: x.id, name: u.text(x.name) }));
     if (q.registrant) {
-      const one = note(await attempt('viewRegistrant', { room: id, registrant_id: u.num(q.registrant, 0) || q.registrant }));
+      const one = await attempt('viewRegistrant', { room: id, registrant_id: u.num(q.registrant, 0) || q.registrant });
       const x = u.objFrom(one.data, ['registrant']);
       if (one.data) locals.registrant = { name: [x.first_name, x.last_name].filter(Boolean).join(' ') || u.text(x.name), email: u.text(x.email, ''), joinUrl: u.text(x.join_url, '') };
       locals.error = locals.error || one.error || null;
     }
-    if (!mh.hasEndpoint('exportRegistrants')) locals.pending.push(pendingMessage('exportRegistrants'));
   } else if (tab === 'payments') {
-    const r = note(await attempt('listWebinarPayments', { room: id }));
+    const r = await attempt('listWebinarPayments', { room: id });
     locals.error = locals.error || r.error || null;
     locals.payments = w.paymentRows(r.data);
   } else if (tab === 'people') {
-    const r = note(await attempt('listParticipants', { room: id }));
+    const r = await attempt('listParticipants', { room: id });
     if (w.isNotDeployed(r.error)) locals.peopleNotice = w.PEOPLE_NOT_DEPLOYED;
     else locals.error = locals.error || r.error || null;
     locals.participants = w.participantRows(r.data);
   }
-  locals.pending = [...new Set(locals.pending)];
   return view('webinars', 'webinars', locals);
 }
 
@@ -809,11 +799,14 @@ async function webinarsAction(ctx) {
     case 'delete':
       return after('/webinars', await attempt('deleteWebinar', room), 'Webinar deleted.');
     case 'registration': {
-      const body = { ...room, ...w.registrationBody(b) };
-      // A chosen banner goes to the SDK as a file, which makes it send multipart/form-data.
+      // A chosen banner goes to the SDK as { data, filename, contentType }, which makes it send multipart/form-data.
       const f = ctx.files && ctx.files.banner;
-      if (f && f.buffer && f.buffer.length) body.banner = new File([f.buffer], f.name || 'banner', { type: f.type || 'application/octet-stream' });
-      return after(ret, await attempt('updateRegistration', body), 'Registration saved.');
+      const banner = f && f.buffer && f.buffer.length ? { data: f.buffer, filename: f.name || 'banner', contentType: f.type || 'application/octet-stream' } : null;
+      for (const body of w.registrationRequests({ ...room, ...w.registrationBody(b) }, banner)) {
+        const r = await attempt('updateRegistration', body);
+        if (r.error) return after(ret, r);
+      }
+      return back(ret, 'Registration saved.');
     }
     case 'registrant':
       return after(ret, await attempt('createRegistrant', { ...room, first_name: b.first_name, last_name: b.last_name, email: b.email }), 'Registrant added.');
@@ -833,15 +826,15 @@ async function webinarsAction(ctx) {
       if (b.contact_group_id) body.contact_group_id = one(b.contact_group_id);
       if (!rows.length && !b.contact_group_id) return back(ret, 'Paste rows with an email column, or choose a contact group.', 'danger');
       const r = await attempt('importRegistrants', body);
-      if (r.pending || r.error) return after(ret, r);
+      if (r.error) return after(ret, r);
       const s = w.importSummary(r.data);
       return back(ret, `Import: ${s.added} added, ${s.already} already registered, ${s.skipped} skipped${s.errors.length ? `. Errors: ${s.errors.join('; ')}` : '.'}`);
     }
     case 'export': {
       const r = await attempt('exportRegistrants', room);
-      if (r.pending || r.error) return after(ret, r);
-      // The SDK returns the CSV as text; it is sent to the browser as a file download.
-      return { download: { filename: `webinar-${id}-registrants.csv`, type: 'text/csv; charset=utf-8', body: String(r.data || '') } };
+      if (r.error) return after(ret, r);
+      // The SDK returns the CSV as a string; it is sent to the browser as a text/csv download.
+      return { download: { filename: w.exportFilename(id), type: 'text/csv; charset=utf-8', body: String(r.data || '') } };
     }
     case 'addParticipant':
       return peopleResult(ret, await attempt('addParticipant', { ...room, ...w.participantBody(b) }), 'Person added.');

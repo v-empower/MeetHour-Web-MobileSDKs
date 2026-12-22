@@ -26,7 +26,7 @@ app.post('/webhooks/meethour', express.raw({ type: () => true, limit: '1mb' }), 
 app.use('/api', apiProxy.router());
 app.use('/assets', express.static(path.join(__dirname, 'public', 'assets'), { maxAge: '1h' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
-// Multipart forms (the webinar banner upload). Files stay in memory and go to the SDK as File objects.
+// Multipart forms (the webinar banner upload). Files stay in memory; the pages hand them to the SDK.
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 app.use((req, res, next) => (req.is('multipart/form-data') ? upload.any()(req, res, next) : next()));
 

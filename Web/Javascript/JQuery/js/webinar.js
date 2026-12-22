@@ -136,6 +136,20 @@
     return body;
   }
 
+  // updateRegistration request(s) for a save. Multipart leaves empty lists out, so when a banner is uploaded in
+  // the same save as a cleared list (reminders, questions, highlights), the settings go first as JSON and the
+  // banner in a second call.
+  function registrationRequests(body, banner) {
+    if (!banner) return [body];
+    var hasEmptyList = Object.keys(body).some(function (k) { return Array.isArray(body[k]) && !body[k].length; });
+    if (!hasEmptyList) return [Object.assign({}, body, { banner: banner })];
+    var second = { banner: banner };
+    ['room', 'meeting_id'].forEach(function (k) { if (body[k] !== undefined) second[k] = body[k]; });
+    return [body, second];
+  }
+
+  function exportFilename(id) { return 'registrants-' + id + '.csv'; }
+
   var PEOPLE_NOT_DEPLOYED = 'Managing people on an existing webinar needs portal PR #1581, which isn\'t deployed on this API yet. Role links on the Overview tab still work.';
   function isNotDeployed(err) { return Boolean(err && (err.status === 404 || /HTTP 404/.test(err.message || ''))); }
 
@@ -143,7 +157,8 @@
     ROLES: ROLES, FIELD_KEYS: FIELD_KEYS, QUESTION_TYPES: QUESTION_TYPES, REMINDERS: REMINDERS, QUESTION_ROWS: QUESTION_ROWS, PEOPLE_NOT_DEPLOYED: PEOPLE_NOT_DEPLOYED,
     scheduleRegistration: scheduleRegistration, registrationBody: registrationBody, registrationValues: registrationValues, registrantRows: registrantRows,
     parseRegistrantsCsv: parseRegistrantsCsv, importSummary: importSummary, formatAmount: formatAmount, paymentRows: paymentRows,
-    participantRows: participantRows, participantBody: participantBody, isNotDeployed: isNotDeployed
+    participantRows: participantRows, participantBody: participantBody, isNotDeployed: isNotDeployed,
+    registrationRequests: registrationRequests, exportFilename: exportFilename
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.MeetHourWebinar = api;

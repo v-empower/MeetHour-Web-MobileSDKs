@@ -60,10 +60,6 @@ async function recordingTransport(request) {
   }
 }
 
-function hasEndpoint(name) {
-  return Object.prototype.hasOwnProperty.call(ENDPOINTS, name);
-}
-
 function configured() {
   return Boolean(settings.clientId && settings.clientSecret && settings.username && settings.password);
 }
@@ -179,7 +175,6 @@ function publicSettings() {
 module.exports = {
   ENDPOINTS,
   MODULE_METHODS,
-  hasEndpoint,
   settings,
   state,
   configured,

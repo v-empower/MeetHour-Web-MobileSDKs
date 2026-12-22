@@ -12,11 +12,11 @@ declare global {
   }
 }
 
-export interface ApiError { message: string; errors?: Record<string, string[] | string>; status?: number; body?: unknown; pending?: boolean }
+export interface ApiError { message: string; errors?: Record<string, string[] | string>; status?: number; body?: unknown; info?: boolean }
 
 export function toError(e: unknown): ApiError {
   const err = e as ApiError;
-  return { message: err?.message || String(e), errors: err?.errors || {}, status: err?.status, body: err?.body, pending: err?.pending };
+  return { message: err?.message || String(e), errors: err?.errors || {}, status: err?.status, body: err?.body, info: err?.info };
 }
 
 export function settled<T>(p: Promise<T>): Promise<{ data?: T; error?: ApiError }> {
@@ -31,7 +31,7 @@ export function settled<T>(p: Promise<T>): Promise<{ data?: T; error?: ApiError 
       @if (headerLink(); as l) { <a class="mh-btn" [href]="l[0]">{{ l[1] }}</a> }
     </div>
     @if (notice()) { <div class="mh-alert mh-alert-success" role="status">{{ notice() }}</div> }
-    @for (m of infos(); track m) { @if (m) { <div class="mh-alert mh-alert-info" role="status"><strong>Waiting for the SDK</strong>{{ m }}</div> } }
+    @for (m of infos(); track m) { @if (m) { <div class="mh-alert mh-alert-info" role="status">{{ m }}</div> } }
     @if (needsConnection() && !backend.token()) {
       <div class="mh-alert mh-alert-warning" role="status"><strong>Not connected</strong>{{ backend.error() || 'Connect through the Node.js backend to load data on this page.' }} <a href="#/settings">Open Settings</a></div>
     }
@@ -164,8 +164,8 @@ export abstract class PageBase<T = any> {
       if (opts.reload !== false) await this.load();
       return true;
     } catch (e) {
-      // A method the SDK doesn't have yet, or a feature not deployed on this API: a notice, not an error.
-      if ((e as ApiError)?.pending) this.info.set((e as ApiError).message);
+      // A feature not deployed on this API yet (People before portal PR #1581): a notice, not an error.
+      if ((e as ApiError)?.info) this.info.set((e as ApiError).message);
       else this.error.set(toError(e));
       return false;
     }

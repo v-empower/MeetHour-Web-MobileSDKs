@@ -791,11 +791,9 @@
       'webinars.viewRegistrant', 'webinars.resendRegistrantEmail', 'webinars.deleteRegistrants', 'webinars.importRegistrants', 'webinars.exportRegistrants',
       'webinars.listWebinarPayments', 'webinars.listParticipants', 'webinars.addParticipant', 'webinars.updateParticipant', 'webinars.removeParticipant', 'contacts.listGroups'],
     load: function (api, p) {
-      var d = { id: p.webinar || p.room || '', tab: WEBINAR_TABS.some(function (t) { return t[0] === p.tab; }) ? p.tab : 'overview', rows: [], links: [], pending: [], tz: timezones(null),
+      var d = { id: p.webinar || p.room || '', tab: WEBINAR_TABS.some(function (t) { return t[0] === p.tab; }) ? p.tab : 'overview', rows: [], links: [], tz: timezones(null),
         registration: null, registrants: [], registrant: null, groups: [], payments: [], participants: [], peopleNotice: '' };
       if (!api.connected) return Promise.resolve(d);
-      // Methods the backend's SDK doesn't have yet answer { pending }: shown as a notice, not an error.
-      function note(r) { if (r.error && r.error.pending) { d.pending.push(r.error.message); r.error = null; } return r; }
       return api.loadEndpoints().then(function () { return settled(api.call('listWebinars', {})); }).then(function (l) {
         d.plan = planMessage(l.error);
         d.error = d.plan ? null : l.error;
@@ -813,31 +811,29 @@
               d.links = W.ROLES.map(function (role, i) { var td = t[i].data || {}; return { role: role, url: first(td, ['url', 'join_url', 'link'], first(td.data || {}, ['url', 'join_url', 'link'], '')), error: t[i].error ? t[i].error.message : '' }; });
             });
           }
-          if (d.tab === 'registration') return settled(api.call('viewRegistration', room)).then(note).then(function (r) { d.error = d.error || r.error; d.registration = W.registrationValues(r.data || {}); });
+          if (d.tab === 'registration') return settled(api.call('viewRegistration', room)).then(function (r) { d.error = d.error || r.error; d.registration = W.registrationValues(r.data || {}); });
           if (d.tab === 'registrants') {
             return Promise.all([settled(api.call('listRegistrants', { room: d.id, limit: 100, offset: 0 })), settled(api.call('listGroups', {})),
-              p.registrant ? settled(api.call('viewRegistrant', { room: d.id, registrant_id: num(p.registrant, 0) || p.registrant })).then(note) : Promise.resolve({})]).then(function (r) {
+              p.registrant ? settled(api.call('viewRegistrant', { room: d.id, registrant_id: num(p.registrant, 0) || p.registrant })) : Promise.resolve({})]).then(function (r) {
               d.error = d.error || r[0].error || r[2].error;
               d.registrants = W.registrantRows(r[0].data);
               d.groups = listFrom(r[1].data, ['groups', 'contact_groups']);
               if (r[2].data) { var x = objFrom(r[2].data, ['registrant']); d.registrant = { name: [x.first_name, x.last_name].filter(Boolean).join(' ') || text(x.name), email: text(x.email, ''), joinUrl: text(x.join_url, '') }; }
-              if (!api.has('exportRegistrants')) d.pending.push(api.pendingMessage('exportRegistrants'));
             });
           }
-          if (d.tab === 'payments') return settled(api.call('listWebinarPayments', room)).then(note).then(function (r) { d.error = d.error || r.error; d.payments = W.paymentRows(r.data); });
+          if (d.tab === 'payments') return settled(api.call('listWebinarPayments', room)).then(function (r) { d.error = d.error || r.error; d.payments = W.paymentRows(r.data); });
           if (d.tab === 'people') {
-            return settled(api.call('listParticipants', room)).then(note).then(function (r) {
+            return settled(api.call('listParticipants', room)).then(function (r) {
               if (W.isNotDeployed(r.error)) d.peopleNotice = W.PEOPLE_NOT_DEPLOYED; else d.error = d.error || r.error;
               d.participants = W.participantRows(r.data);
             });
           }
           return null;
-        }).then(function () { d.pending = d.pending.filter(function (m, i, a) { return a.indexOf(m) === i; }); return d; });
+        }).then(function () { return d; });
       });
     },
     render: function (d, p, api) {
       var h = d.plan ? '<div class="mh-alert mh-alert-warning" role="status"><strong>Webinars need the Webinar plan</strong>' + esc(d.plan) + ' <a href="https://meethour.io/pricing" target="_blank" rel="noopener">See plans</a></div>' : '';
-      h += d.pending.map(function (m) { return '<div class="mh-alert mh-alert-info" role="status"><strong>Waiting for the SDK</strong>' + esc(m) + '</div>'; }).join('');
       if (d.id && d.webinar) h += this.webinar(d);
       h += '<section class="mh-card"><div class="mh-card-header"><h2>Webinars</h2></div>';
       if (!api.connected) h += notConnected('your webinars');
@@ -952,10 +948,11 @@
       },
       deleteWebinar: function (api, f) { return api.call('deleteWebinar', { room: f.webinar }).then(function () { return { notice: 'Webinar deleted.', go: '#/webinars' }; }); },
       saveRegistration: function (api, f) {
-        var body = Object.assign({ room: f.webinar }, W.registrationBody(f));
-        // A chosen banner is a File: the client sends the request as multipart/form-data.
-        if (f.banner && f.banner.size) body.banner = f.banner;
-        return api.call('updateRegistration', body).then(function () { return { notice: 'Registration saved.' }; });
+        // A chosen banner is a File, sent as multipart/form-data. If the save also clears a list, the banner goes in a
+        // second call (multipart leaves empty lists out).
+        var requests = W.registrationRequests(Object.assign({ room: f.webinar }, W.registrationBody(f)), f.banner && f.banner.size ? f.banner : null);
+        return requests.reduce(function (p, body) { return p.then(function () { return api.call('updateRegistration', body); }); }, Promise.resolve())
+          .then(function () { return { notice: 'Registration saved.' }; });
       },
       registrant: function (api, f) { return api.call('createRegistrant', { room: f.webinar, first_name: f.first_name, last_name: f.last_name, email: f.email }).then(function () { return { notice: 'Registrant added.' }; }); },
       resendRegistrant: function (api, f) { return api.call('resendRegistrantEmail', { room: f.webinar, registrant_id: num(f.registrant_id, 0) || f.registrant_id }).then(function () { return { notice: 'Registration e-mail sent again.' }; }); },
@@ -973,9 +970,9 @@
         return api.call('importRegistrants', body).then(function (r) { return { notice: W.importSummary(r) }; });
       },
       exportRegistrants: function (api, f) {
-        // The SDK returns the CSV as text; the browser saves it as a .csv file.
+        // The SDK returns the CSV as a string; the browser saves it as a .csv file.
         return api.call('exportRegistrants', { room: f.webinar }).then(function (csv) {
-          api.download('webinar-' + f.webinar + '-registrants.csv', String(csv || ''), 'text/csv');
+          api.download(W.exportFilename(f.webinar), String(csv || ''), 'text/csv');
           return { notice: 'Registrants exported.', keep: true };
         });
       },
@@ -988,7 +985,7 @@
   };
   // People actions: a 404 means portal PR #1581 isn't deployed; show the notice, not an error.
   function people(promise, done) {
-    return promise.then(function () { return { notice: done }; }, function (e) { if (W.isNotDeployed(e)) throw { pending: true, message: W.PEOPLE_NOT_DEPLOYED }; throw e; });
+    return promise.then(function () { return { notice: done }; }, function (e) { if (W.isNotDeployed(e)) throw { info: true, message: W.PEOPLE_NOT_DEPLOYED }; throw e; });
   }
 
   P.subscription = {

@@ -3,7 +3,6 @@
 <% if (planMessage) { %>
 <div class="mh-alert mh-alert-warning" role="status"><strong>Webinars need the Webinar plan</strong><%= planMessage %> <a href="https://meethour.io/pricing" target="_blank" rel="noopener">See plans</a></div>
 <% } %>
-<% pending.forEach(function (p) { %><div class="mh-alert mh-alert-info" role="status"><strong>Waiting for the SDK</strong><%= p %></div><% }) %>
 
 <% if (id && webinar) { %>
 <section class="mh-card">

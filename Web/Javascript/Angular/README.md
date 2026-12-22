@@ -25,10 +25,10 @@ npm install
 npm start              # http://localhost:4200
 ```
 
-`npm run build` builds to `dist/` with strict template checks. `npm test` checks the webinar request bodies and answer parsing (`src/app/webinar.ts`) and that the Webinars page calls every webinar SDK method.
+`npm run build` builds to `dist/` with strict template checks. `npm test` checks the webinar request bodies, answer parsing and banner-save requests (`src/app/webinar.ts`) and that the Webinars page calls every webinar SDK method.
 
 > **SDK version.** Until the v1.2 SDK release is on npm, `package.json` installs it from `vendor/angular-meethour-1.1.0.tgz`, a pack of
-> the SDK's `feat/v1.2-full-coverage` branch (https://github.com/v-empower/MeetHour-Angular-SDK/pull/1, commit `c640a7e`). After the release, replace that line with
+> the SDK's `feat/v1.2-full-coverage` branch (https://github.com/v-empower/MeetHour-Angular-SDK/pull/1, commit `3b55e53`). After the release, replace that line with
 > `"angular-meethour": "^1.1.0"` and delete `vendor/`.
 
 ## Configuration
@@ -52,7 +52,7 @@ credentials, every page still opens and says it is not connected.
 
 ## Pages
 
-> **Webinar registration, registrants, payments and people** use SDK methods that arrive in the next SDK build (`viewRegistration` … `removeParticipant`). Until the installed SDK has them, those tabs show a "Waiting for the SDK" notice instead of an error; after reinstalling the SDK they work without code changes. The People tab also needs portal PR #1581 on the API; until it's deployed the API answers 404 and the tab says so.
+> **Webinar People tab:** adding, changing and removing people on an existing webinar needs portal PR #1581 on the API. Until it's deployed the API answers 404 and the tab shows a notice instead of an error.
 
 | Page | What you can do | SDK calls |
 |---|---|---|

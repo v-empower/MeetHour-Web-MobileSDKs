@@ -25,10 +25,10 @@ npm install
 npm start              # http://localhost:3000
 ```
 
-`npm test` checks every page without credentials, the `/api` routes, CORS and the webhook signature check, and runs the Webinars page against a fake Meet Hour API (every tab renders, every form calls the right endpoint, the banner goes as multipart, the CSV export downloads).
+`npm test` checks every page without credentials, the `/api` routes, CORS and the webhook signature check, and runs the Webinars page against a fake Meet Hour API (every tab renders, every form calls the right endpoint, the banner goes as multipart, in a second call when the save clears a list, the CSV export downloads as `registrants-<id>.csv`, and `/api` passes browser uploads and the CSV through).
 
 > **SDK version.** Until the v1.2 SDK release is on npm, `package.json` installs it from `vendor/meet-hour-react-web-sdk-2.1.0.tgz`, a pack of
-> the SDK's `feat/v1.2-full-coverage` branch (https://github.com/v-empower/meet-hour-react-web-sdk/pull/5, commit `970beba`). After the release, replace that line with
+> the SDK's `feat/v1.2-full-coverage` branch (https://github.com/v-empower/meet-hour-react-web-sdk/pull/5, commit `1e9903c`). After the release, replace that line with
 > `"meet-hour-react-web-sdk": "^2.1.0"` and delete `vendor/`.
 
 ## Configuration (`.env`)
@@ -50,7 +50,7 @@ browser.
 
 ## Pages
 
-> **Webinar registration, registrants, payments and people** use SDK methods that arrive in the next SDK build (`viewRegistration` … `removeParticipant`). Until the installed SDK has them, those tabs show a "Waiting for the SDK" notice instead of an error; after reinstalling the SDK they work without code changes. The People tab also needs portal PR #1581 on the API; until it's deployed the API answers 404 and the tab says so.
+> **Webinar People tab:** adding, changing and removing people on an existing webinar needs portal PR #1581 on the API. Until it's deployed the API answers 404 and the tab shows a notice instead of an error.
 
 | Page | What you can do | SDK calls |
 |---|---|---|
