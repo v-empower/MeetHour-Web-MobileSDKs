@@ -1,92 +1,89 @@
-import React, {useEffect, useState} from 'react';
-import {Alert, ScrollView, StyleSheet, Text, View} from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import {ApiServices} from 'react-native-meet-hour-sdk';
+import React, {useCallback, useEffect, useState} from 'react';
+import {StyleSheet, Text, View} from 'react-native';
 import Description from '../components/Description';
 import ButtonComponent from '../components/ButtonComponent';
-import {CLIENT_ID, CLIENT_SECRET, USERNAME, PASSWORD} from '../constants/index';
+import {Notice, Page} from '../components/ui';
+import {connect, describeError, run, useSession} from '../services/session';
 import styles, {colors} from '../styles/styles';
 
 const STEPS = [
   'Sign up at meethour.io for the Developer plan or higher. There is a 28-day free trial.',
-  'In the Meet Hour dashboard, open the Developers menu.',
-  'Copy your Client ID, Client Secret, API Key, email and password into src/constants/index.js.',
-  'Tap "Get Access Token". The token is saved on this device and used for the Meet Hour API calls in this app.',
+  'In the Meet Hour dashboard, open the Developers menu and copy your Client ID, Client Secret and API Key.',
+  "Put them, with your email and password, in your token backend (for example the Node.js example's .env). They never go into this app.",
+  'Enter the backend URL on the Settings screen (or in src/config.ts) and tap "Connect".',
 ];
 
-const hasCredentials = Boolean(
-  CLIENT_ID && CLIENT_SECRET && USERNAME && PASSWORD,
-);
-
 const HomePage = ({setSelectedScreen}) => {
-  const [isLoading, setIsLoading] = useState(false);
-  const [hasToken, setHasToken] = useState(false);
+  const session = useSession();
+  const hasToken = session.connected;
+  const [dashboard, setDashboard] = useState(null);
+  const [dashboardError, setDashboardError] = useState(null);
 
-  useEffect(() => {
-    AsyncStorage.getItem('accessToken')
-      .then(token => setHasToken(Boolean(token)))
-      .catch(() => setHasToken(false));
+  const loadDashboard = useCallback(async () => {
+    try {
+      const response = await run('account.getDashboard', {}, c =>
+        c.account.getDashboard({}),
+      );
+      setDashboard(response?.data ?? null);
+    } catch (error) {
+      setDashboardError(describeError(error));
+    }
   }, []);
 
-  const getAccessToken = async () => {
-    setIsLoading(true);
-    try {
-      const response = await ApiServices.login({
-        client_id: CLIENT_ID,
-        client_secret: CLIENT_SECRET,
-        username: USERNAME,
-        password: PASSWORD,
-      });
-      if (!response?.access_token) {
-        throw new Error(response?.message || 'No access token received');
-      }
-      await AsyncStorage.setItem('accessToken', response.access_token);
-      setHasToken(true);
-    } catch (error) {
-      console.log('Get access token', error);
-      Alert.alert(
-        'Could not get the access token',
-        'Please check the credentials in src/constants/index.js.',
-      );
-    } finally {
-      setIsLoading(false);
+  useEffect(() => {
+    if (hasToken) {
+      loadDashboard();
     }
+  }, [hasToken, loadDashboard]);
+
+  const onConnect = () => {
+    if (!session.backendUrl) {
+      setSelectedScreen('Settings');
+      return;
+    }
+    connect();
   };
 
+  const summary = dashboard?.summary_report?.[0] ?? {};
+
   return (
-    <ScrollView
-      contentContainerStyle={styles.page}
-      keyboardShouldPersistTaps="handled">
-      <Text style={styles.pageTitle}>Welcome</Text>
-      <Text style={styles.pageIntro}>
-        This app shows how to schedule Meet Hour meetings and join them with the
-        React Native SDK.
-      </Text>
+    <Page
+      title="Welcome"
+      subtitle="Connect your Meet Hour developer account, then schedule your first meeting."
+      sdkMethods={['account.getUserDetails', 'account.getDashboard']}
+      onRefresh={hasToken ? loadDashboard : undefined}>
+      {hasToken ? (
+        <View style={local.stats}>
+          <Stat label="Upcoming meetings" value={summary.total_upcoming_meeting} />
+          <Stat label="Contacts" value={dashboard?.total_user_contacts} />
+          <Stat label="Recordings" value={dashboard?.total_user_recordings} />
+        </View>
+      ) : null}
+      {dashboardError ? <Notice message={dashboardError} /> : null}
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Connect your developer account</Text>
         <Description steps={STEPS} />
 
-        {!hasCredentials ? (
+        {session.connectError ? (
           <View style={styles.notice}>
-            <Text style={styles.noticeText}>
-              Add your credentials to src/constants/index.js and reload the app.
-            </Text>
+            <Text style={styles.noticeText}>{session.connectError}</Text>
           </View>
         ) : null}
 
         <View style={[local.status, hasToken && local.statusDone]}>
           <View style={[local.dot, hasToken && local.dotDone]} />
           <Text style={[local.statusText, hasToken && local.statusTextDone]}>
-            {hasToken ? 'Access token saved' : 'No access token yet'}
+            {hasToken
+              ? `Connected as ${session.userEmail || 'your account'}`
+              : 'Not connected'}
           </Text>
         </View>
 
         <ButtonComponent
-          title={hasToken ? 'Get a new access token' : 'Get Access Token'}
-          isLoading={isLoading}
-          disabled={!hasCredentials}
-          onPress={getAccessToken}
+          title={hasToken ? 'Reconnect' : 'Connect'}
+          isLoading={session.connecting}
+          onPress={onConnect}
         />
         {hasToken ? (
           <ButtonComponent
@@ -96,11 +93,44 @@ const HomePage = ({setSelectedScreen}) => {
           />
         ) : null}
       </View>
-    </ScrollView>
+    </Page>
   );
 };
 
+function Stat({label, value}) {
+  return (
+    <View style={local.stat}>
+      <Text style={local.statLabel}>{label}</Text>
+      <Text style={local.statValue}>{value ?? 0}</Text>
+    </View>
+  );
+}
+
 const local = StyleSheet.create({
+  stats: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginBottom: 16,
+  },
+  stat: {
+    flexGrow: 1,
+    minWidth: 100,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  statLabel: {
+    fontSize: 13,
+    color: colors.muted,
+  },
+  statValue: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: colors.text,
+  },
   status: {
     flexDirection: 'row',
     alignItems: 'center',

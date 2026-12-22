@@ -1,8 +1,9 @@
-import React, {useEffect, useState} from 'react';
+import React, {useState} from 'react';
 import {Alert, ScrollView, Text, View} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as RNLocalize from 'react-native-localize';
-import {ApiServices} from 'react-native-meet-hour-sdk';
+import {ApiCallsPanel} from '../components/ui';
+import {describeError, run, useSession} from '../services/session';
 import ScheduleMeetingForm from '../components/ScheduleMeetingForm';
 import ModalView from '../components/ModalView';
 import ButtonComponent from '../components/ButtonComponent';
@@ -13,13 +14,7 @@ const ScheduleMeetingPage = ({setSelectedScreen, onMeetingCreated}) => {
   const [open, setOpen] = useState(false);
   const [popupFields, setPopupFields] = useState({});
   const [isInstantLoading, setIsInstantLoading] = useState(false);
-  const [hasToken, setHasToken] = useState(true);
-
-  useEffect(() => {
-    AsyncStorage.getItem('accessToken')
-      .then(token => setHasToken(Boolean(token)))
-      .catch(() => setHasToken(false));
-  }, []);
+  const hasToken = useSession().connected;
 
   /** Remembers the new meeting for the Join page and shows its details. */
   const showCreatedMeeting = async data => {
@@ -42,15 +37,18 @@ const ScheduleMeetingPage = ({setSelectedScreen, onMeetingCreated}) => {
     setIsInstantLoading(true);
     let response;
     try {
-      const accessToken = await AsyncStorage.getItem('accessToken');
-      const user = await ApiServices.userDetails(accessToken || '');
+      const user = await run('account.getUserDetails', {}, c =>
+        c.account.getUserDetails({}),
+      );
       const [firstName, ...lastName] = (user?.data?.name || '').split(' ');
 
-      response = await ApiServices.scheduleMeeting(accessToken, {
+      const params = {
         meeting_name: 'Quick Meeting',
         agenda: '',
         passcode: '123456',
         ...toMeetingDateTime(new Date()),
+        duration_hr: 1,
+        duration_min: 0,
         timezone: RNLocalize.getTimeZone(),
         instructions: 'Team call, join as soon as possible',
         is_show_portal: 0,
@@ -62,7 +60,10 @@ const ScheduleMeetingPage = ({setSelectedScreen, onMeetingCreated}) => {
             email: user?.data?.email,
           },
         ],
-      });
+      };
+      response = await run('meetings.scheduleMeeting', params, c =>
+        c.meetings.scheduleMeeting(params),
+      );
       if (!response?.success) {
         throw new Error(
           response?.message || 'The meeting could not be created',
@@ -70,11 +71,7 @@ const ScheduleMeetingPage = ({setSelectedScreen, onMeetingCreated}) => {
       }
       await showCreatedMeeting(response.data);
     } catch (error) {
-      console.log('Instant meeting', error);
-      Alert.alert(
-        'Could not create the meeting',
-        response?.message || String(error?.message || error),
-      );
+      Alert.alert('Could not create the meeting', describeError(error));
     } finally {
       setIsInstantLoading(false);
     }
@@ -91,9 +88,9 @@ const ScheduleMeetingPage = ({setSelectedScreen, onMeetingCreated}) => {
 
       {!hasToken ? (
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Access token needed</Text>
+          <Text style={styles.cardTitle}>Not connected</Text>
           <Text style={styles.cardSubtitle}>
-            Get an access token on the Home page first.
+            Connect on the Home screen first.
           </Text>
           <ButtonComponent
             title="Go to Home"
@@ -114,7 +111,16 @@ const ScheduleMeetingPage = ({setSelectedScreen, onMeetingCreated}) => {
         />
       </View>
 
-      <ScheduleMeetingForm onScheduled={showCreatedMeeting} />
+      {hasToken ? <ScheduleMeetingForm onScheduled={showCreatedMeeting} /> : null}
+
+      <ApiCallsPanel
+        methods={[
+          'utility.getTimezones',
+          'contacts.listContacts',
+          'account.getUserDetails',
+          'meetings.scheduleMeeting',
+        ]}
+      />
 
       <ModalView
         open={open}

@@ -3,15 +3,26 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {colors} from '../styles/styles';
 
-const TABS = [
+/** The four main screens; the rest are under More (same order as the web examples' sidebar). */
+export const MAIN_TABS = [
   {key: 'HomePage', title: 'Home'},
+  {key: 'Meetings', title: 'Meetings'},
   {key: 'ScheduleMeeting', title: 'Schedule'},
   {key: 'JoinMeeting', title: 'Join'},
+];
+
+export const MORE_SCREENS = [
+  {key: 'Contacts', title: 'Contacts'},
+  {key: 'Recordings', title: 'Recordings'},
+  {key: 'Webinars', title: 'Webinars'},
+  {key: 'Settings', title: 'Settings'},
 ];
 
 /** Bottom tabs. Its padding keeps it above the home indicator / navigation bar. */
 export default function TabBar({selected, onSelect}) {
   const insets = useSafeAreaInsets();
+  const inMore = MORE_SCREENS.some(screen => screen.key === selected);
+  const tabs = [...MAIN_TABS, {key: 'More', title: 'More'}];
 
   return (
     <View
@@ -20,12 +31,12 @@ export default function TabBar({selected, onSelect}) {
         styles.bar,
         {
           paddingBottom: Math.max(insets.bottom, 8),
-          paddingLeft: insets.left + 10,
-          paddingRight: insets.right + 10,
+          paddingLeft: insets.left + 6,
+          paddingRight: insets.right + 6,
         },
       ]}>
-      {TABS.map(tab => {
-        const active = tab.key === selected;
+      {tabs.map(tab => {
+        const active = tab.key === selected || (tab.key === 'More' && inMore);
 
         return (
           <Pressable
@@ -38,7 +49,9 @@ export default function TabBar({selected, onSelect}) {
               active && styles.tabActive,
               pressed && !active && styles.tabPressed,
             ]}>
-            <Text style={[styles.label, active && styles.labelActive]}>
+            <Text
+              numberOfLines={1}
+              style={[styles.label, active && styles.labelActive]}>
               {tab.title}
             </Text>
           </Pressable>
@@ -61,7 +74,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 44,
-    marginHorizontal: 6,
+    marginHorizontal: 3,
     borderRadius: 12,
     overflow: 'hidden',
   },
@@ -72,7 +85,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   label: {
-    fontSize: 15,
+    fontSize: 13,
     fontWeight: '600',
     color: colors.muted,
   },

@@ -1,17 +1,123 @@
-/**
- * @format
- */
-
-import 'react-native';
 import React from 'react';
-import App from '../App';
+import fs from 'fs';
+import path from 'path';
+import {Alert} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {fireEvent, render, screen, waitFor} from '@testing-library/react-native';
+import App from '../src/App';
+import * as session from '../src/services/session';
+import {fetchAccessToken, TokenBackendError} from '../src/services/tokenBackend';
+import {fakeApi} from './fakeApi';
 
-// Note: import explicitly to use the types shiped with jest.
-import {it} from '@jest/globals';
+const BACKEND = 'http://backend.test/api';
 
-// Note: test renderer must be required after react-native.
-import renderer from 'react-test-renderer';
+async function start(options: {webinarPlan?: boolean; backend?: string | null} = {}) {
+  const api = fakeApi(options);
+  session.testing.transport = api.transport;
+  session.testing.fetch = api.backendFetch;
+  if (options.backend !== null) {
+    await AsyncStorage.setItem('backendUrl', options.backend ?? BACKEND);
+  }
+  await render(<App />);
+  return api;
+}
 
-it('renders correctly', () => {
-  renderer.create(<App />);
+beforeEach(async () => {
+  await AsyncStorage.clear();
+  session.reset();
+  // Confirm dialogs: press the destructive button.
+  jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+    buttons?.find(b => b.style === 'destructive')?.onPress?.();
+  });
+});
+
+afterEach(() => jest.restoreAllMocks());
+
+test('R1 not connected without a backend URL: Home asks to connect, no API call', async () => {
+  const api = await start({backend: null});
+  expect(await screen.findByText('Welcome')).toBeTruthy();
+  expect(screen.getByText('Not connected')).toBeTruthy();
+  expect(api.requests).toHaveLength(0);
+});
+
+test('R2 connects through the token backend and shows the dashboard', async () => {
+  const api = await start();
+  expect(await screen.findByText('Connected as dev@example.com')).toBeTruthy();
+  expect(api.requests[0].path).toBe('/api/token');
+  const details = api.requests.find(r => r.path === '/api/v1.2/customer/user_details');
+  expect(details?.auth).toBe('Bearer test-access-token');
+  expect(await screen.findByText('Upcoming meetings')).toBeTruthy();
+  expect(screen.getByText('7')).toBeTruthy();
+});
+
+test('R3 meetings list with tabs and paging', async () => {
+  await start();
+  await screen.findByText('Connected as dev@example.com');
+  await fireEvent.press(screen.getByText('Meetings'));
+  expect(await screen.findByText('Client call')).toBeTruthy();
+  expect(screen.getByText('Recurring')).toBeTruthy();
+  expect(screen.getByText('Load more (page 2 of 2)')).toBeTruthy();
+  expect(screen.getByText('Archived')).toBeTruthy();
+});
+
+test('R4 meeting details: cancel one occurrence sends occurrence_id', async () => {
+  const api = await start();
+  await screen.findByText('Connected as dev@example.com');
+  await fireEvent.press(screen.getByText('Meetings'));
+  await fireEvent.press(await screen.findByText('Client call'));
+  expect(await screen.findByText('Occurrences')).toBeTruthy();
+  await fireEvent.press(screen.getAllByText('Cancel this occurrence')[0]);
+  await waitFor(() => {
+    const cancel = api.requests.find(r => r.path === '/api/v1.2/meeting/cancelmeeting');
+    expect(cancel?.body).toEqual({meeting_id: 'MHR111', occurrence_id: 1799000000});
+  });
+});
+
+test('R5 webinars without the Webinar plan: upgrade warning', async () => {
+  await start();
+  await screen.findByText('Connected as dev@example.com');
+  await fireEvent.press(screen.getByText('More'));
+  await fireEvent.press(await screen.findByText('Webinars'));
+  expect(await screen.findByText(/Upgrade to the Webinar plan/)).toBeTruthy();
+});
+
+test('R6 webinar role link: token for the moderator role, then "Join as moderator"', async () => {
+  const api = await start({webinarPlan: true});
+  await screen.findByText('Connected as dev@example.com');
+  await fireEvent.press(screen.getByText('More'));
+  await fireEvent.press(await screen.findByText('Webinars'));
+  await fireEvent.press(await screen.findByText('Launch'));
+  await fireEvent.press((await screen.findAllByText('Get link'))[0]);
+  expect(await screen.findByText('Join as moderator')).toBeTruthy();
+  expect(api.requests.find(r => r.path === '/api/v1.2/webinar/token')?.body.role).toBe('moderator');
+});
+
+test('R7 contacts list', async () => {
+  await start();
+  await screen.findByText('Connected as dev@example.com');
+  await fireEvent.press(screen.getByText('More'));
+  await fireEvent.press(await screen.findByText('Contacts'));
+  expect(await screen.findByText('Taylor Brooks')).toBeTruthy();
+});
+
+test('R8 token backend errors carry the backend message', async () => {
+  const failing = (async () => ({ok: false, status: 500, json: async () => ({message: 'Bad credentials'})})) as any;
+  await expect(fetchAccessToken(BACKEND, failing)).rejects.toThrow('Bad credentials');
+  const noToken = (async () => ({ok: true, status: 200, json: async () => ({})})) as any;
+  await expect(fetchAccessToken(BACKEND, noToken)).rejects.toBeInstanceOf(TokenBackendError);
+  await expect(fetchAccessToken('', noToken)).rejects.toThrow('Settings');
+});
+
+test('R9 no client secret or password in the app source', () => {
+  const files: string[] = [];
+  const walk = (dir: string) =>
+    fs.readdirSync(dir, {withFileTypes: true}).forEach(entry => {
+      const full = path.join(dir, entry.name);
+      entry.isDirectory() ? walk(full) : files.push(full);
+    });
+  walk(path.join(__dirname, '..', 'src'));
+  for (const file of files.filter(f => /\.(js|ts|tsx)$/.test(f))) {
+    const source = fs.readFileSync(file, 'utf8');
+    expect(source).not.toMatch(/client_secret|CLIENT_SECRET|grant_type/);
+  }
 });

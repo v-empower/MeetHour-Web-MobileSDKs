@@ -11,7 +11,7 @@ export default function ButtonComponent({
   isLoading = false,
   disabled = false,
   variant = 'primary',
-  style,
+  style = undefined,
 }) {
   const inactive = disabled || isLoading;
   const filled = variant === 'primary';

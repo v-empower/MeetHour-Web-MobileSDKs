@@ -13,6 +13,10 @@ export const colors = {
   successSoft: '#DCFCE7',
   warning: '#B45309',
   warningSoft: '#FEF3C7',
+  danger: '#B91C1C',
+  dangerSoft: '#FEE2E2',
+  codeBackground: '#0F172A',
+  codeText: '#E2E8F0',
   white: '#FFFFFF',
 };
 
