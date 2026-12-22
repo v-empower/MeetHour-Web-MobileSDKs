@@ -2,7 +2,7 @@ import React, {useCallback, useEffect, useState} from 'react';
 import {View} from 'react-native';
 import ButtonComponent from '../components/ButtonComponent';
 import {Badge, Card, ConnectFirst, Empty, LinkButton, Loading, Notice, Page, Row, Tabs, confirm, text, layout} from '../components/ui';
-import {describeError, listFrom, requestJoin, run, useSession} from '../services/session';
+import {describeError, isOrganizer, listFrom, requestJoin, run, useSession} from '../services/session';
 
 const LISTS = [
   {label: 'Upcoming', method: 'meetings.upcomingMeetings', call: 'upcomingMeetings'},
@@ -68,7 +68,25 @@ export default function MeetingsScreen({onOpen}: {onOpen: (meetingId: string) =>
     }
   };
 
+  /** Invitees decline (meetings.cancelMeeting); organizers can't, they archive or delete. */
+  const decline = async (meeting: any) => {
+    const ok = await confirm('Decline this meeting?', `Tells the organizer you won't attend "${text(meeting.topic)}".`, 'Decline');
+    if (!ok) {
+      return;
+    }
+    const params = {meeting_id: meeting.meeting_id};
+    try {
+      await run('meetings.cancelMeeting', params, c => c.meetings.cancelMeeting(params));
+      load(tab, 1);
+    } catch (e) {
+      setError(describeError(e));
+    }
+  };
+
   const archive = async (meeting: any) => {
+    if (!(await confirm('Archive this meeting?', 'It moves to the Archived tab.', 'Archive'))) {
+      return;
+    }
     const params = {id: meeting.id, meeting_id: meeting.meeting_id};
     try {
       await run('meetings.archiveMeeting', params, c => c.meetings.archiveMeeting(params));
@@ -82,7 +100,7 @@ export default function MeetingsScreen({onOpen}: {onOpen: (meetingId: string) =>
     <Page
       title="Meetings"
       subtitle="Upcoming, past, missed and archived meetings."
-      sdkMethods={[...LISTS.map(l => l.method), 'meetings.archiveMeeting', 'meetings.deleteMeeting']}
+      sdkMethods={[...LISTS.map(l => l.method), 'meetings.archiveMeeting', 'meetings.deleteMeeting', 'meetings.cancelMeeting']}
       onRefresh={connected ? () => load(tab, 1) : undefined}>
       {!connected ? (
         <ConnectFirst />
@@ -105,8 +123,10 @@ export default function MeetingsScreen({onOpen}: {onOpen: (meetingId: string) =>
                 />
                 <View style={layout.actions}>
                   <LinkButton title="Join" onPress={() => requestJoin({meetingId: String(m.meeting_id)})} />
-                  {tab !== 3 ? <LinkButton title="Archive" onPress={() => archive(m)} /> : null}
-                  <LinkButton title="Delete" danger onPress={() => remove(m)} />
+                  {/* Organizers archive or delete; invitees decline. */}
+                  {isOrganizer(m) && tab !== 3 ? <LinkButton title="Archive" onPress={() => archive(m)} /> : null}
+                  {isOrganizer(m) ? <LinkButton title="Delete" danger onPress={() => remove(m)} /> : null}
+                  {!isOrganizer(m) ? <LinkButton title="Decline" onPress={() => decline(m)} /> : null}
                 </View>
               </View>
             ))}

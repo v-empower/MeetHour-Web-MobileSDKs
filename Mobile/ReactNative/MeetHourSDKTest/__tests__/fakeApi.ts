@@ -1,7 +1,7 @@
 import type {MeetHourHttpRequest, MeetHourTransport} from 'react-native-meet-hour-sdk';
 
 /** A fake Meet Hour API (as a client transport) and token backend (as fetch). Records each request. */
-export function fakeApi(options: {webinarPlan?: boolean} = {}) {
+export function fakeApi(options: {webinarPlan?: boolean; userDetailsFails?: boolean} = {}) {
   const requests: {path: string; body: any; auth?: string}[] = [];
   const ok = (data: unknown, status = 200) => Promise.resolve({data, status});
 
@@ -10,7 +10,9 @@ export function fakeApi(options: {webinarPlan?: boolean} = {}) {
     requests.push({path, body: request.body ?? {}, auth: request.headers.Authorization});
     switch (path) {
       case '/api/v1.2/customer/user_details':
-        return ok({success: true, data: {email: 'dev@example.com', name: 'Dev User'}});
+        return options.userDetailsFails
+          ? ok({message: 'Invalid API Key provided: sk_test_fake'}, 500)
+          : ok({success: true, data: {email: 'dev@example.com', name: 'Dev User'}});
       case '/api/v1.2/customer/dashboard':
         return ok({
           success: true,
@@ -29,6 +31,17 @@ export function fakeApi(options: {webinarPlan?: boolean} = {}) {
               timezone: 'UTC',
               duration: '1:0',
               is_recurring: 1,
+              is_editable: 1,
+            },
+            {
+              id: 300,
+              meeting_id: 'MHR999',
+              topic: 'Partner review',
+              meeting_at: '2027-01-12 09:00:00',
+              timezone: 'UTC',
+              duration: '0:30',
+              is_recurring: 0,
+              is_editable: 0,
             },
           ],
         });
@@ -54,6 +67,8 @@ export function fakeApi(options: {webinarPlan?: boolean} = {}) {
           organizer: {email: 'dev@example.com'},
         });
       case '/api/v1.2/meeting/cancelmeeting':
+      case '/api/v1.2/meeting/delete-meeting-occurrence':
+      case '/api/v1.2/meeting/archivemeeting':
         return ok({success: true});
       case '/api/v1.2/customer/contacts':
         return ok({

@@ -50,6 +50,9 @@ class MeetHourSession extends ChangeNotifier {
   String? userName;
   bool connecting = false;
   String? connectError;
+
+  /// Why user details couldn't be read, when they couldn't (the connection still works).
+  String? userDetailsError;
   final List<ApiCallRecord> calls = <ApiCallRecord>[];
 
   /// HTTP client for the backend and the API. Tests replace it with a mock.
@@ -99,14 +102,21 @@ class MeetHourSession extends ChangeNotifier {
         sendUserAgent: !kIsWeb,
         httpClient: httpClient,
       );
-      final details = await _track('account.getUserDetails', const <String, dynamic>{},
-          () => client.account.getUserDetails());
-      final data = details['data'];
-      if (data is Map) {
-        userEmail = data['email']?.toString();
-        userName = data['name']?.toString();
-      }
       _client = client;
+      // Shows who is connected. A failure here doesn't undo the connection: the access token works, and user
+      // details also read billing data (on a local API without Stripe this call fails).
+      try {
+        final details = await _track('account.getUserDetails', const <String, dynamic>{},
+            () => client.account.getUserDetails());
+        final data = details['data'];
+        if (data is Map) {
+          userEmail = data['email']?.toString();
+          userName = data['name']?.toString();
+        }
+        userDetailsError = null;
+      } catch (e) {
+        userDetailsError = describeError(e);
+      }
       return true;
     } catch (e) {
       _client = null;

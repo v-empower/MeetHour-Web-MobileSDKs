@@ -12,7 +12,7 @@ import {DEFAULT_TOOLS, meetingToolParams} from '../src/components/MeetingTools';
 
 const BACKEND = 'http://backend.test/api';
 
-async function start(options: {webinarPlan?: boolean; backend?: string | null} = {}) {
+async function start(options: {webinarPlan?: boolean; userDetailsFails?: boolean; backend?: string | null} = {}) {
   const api = fakeApi(options);
   session.testing.transport = api.transport;
   session.testing.fetch = api.backendFetch;
@@ -61,7 +61,7 @@ test('R3 meetings list with tabs and paging', async () => {
   expect(screen.getByText('Archived')).toBeTruthy();
 });
 
-test('R4 meeting details: cancel one occurrence sends occurrence_id', async () => {
+test('R4 meeting details (organizer): Archive/Delete, no Decline; delete one occurrence', async () => {
   const api = await start();
   await screen.findByText('Connected as dev@example.com');
   await fireEvent.press(screen.getByText('Meetings'));
@@ -71,11 +71,43 @@ test('R4 meeting details: cancel one occurrence sends occurrence_id', async () =
   expect(screen.getByText('Presentation mode')).toBeTruthy();
   expect(screen.getAllByText('Off')).toHaveLength(1);
   expect(screen.getAllByText('On')).toHaveLength(4);
-  await fireEvent.press(screen.getAllByText('Cancel this occurrence')[0]);
+  // The organizer archives or deletes; cancelMeeting (decline) is for invitees only.
+  expect(screen.getByText('Archive')).toBeTruthy();
+  expect(screen.queryByText('Decline')).toBeNull();
+  expect(screen.queryByText('Decline this occurrence')).toBeNull();
+  await fireEvent.press(screen.getAllByText('Delete this occurrence')[0]);
   await waitFor(() => {
-    const cancel = api.requests.find(r => r.path === '/api/v1.2/meeting/cancelmeeting');
-    expect(cancel?.body).toEqual({meeting_id: 'MHR111', occurrence_id: 1799000000});
+    const del = api.requests.find(r => r.path === '/api/v1.2/meeting/delete-meeting-occurrence');
+    expect(del?.body).toEqual({meeting_id: 'MHR111', occurrence_id: 1799000000});
   });
+  expect(api.requests.find(r => r.path === '/api/v1.2/meeting/cancelmeeting')).toBeUndefined();
+});
+
+test('R11 meetings list: organizer gets Archive/Delete, an invitation gets Decline (cancelMeeting)', async () => {
+  const api = await start();
+  await screen.findByText('Connected as dev@example.com');
+  await fireEvent.press(screen.getByText('Meetings'));
+  await screen.findByText('Partner review');
+  expect(screen.getAllByText('Archive')).toHaveLength(1);
+  expect(screen.getAllByText('Delete')).toHaveLength(1);
+  expect(screen.getAllByText('Decline')).toHaveLength(1);
+  await fireEvent.press(screen.getByText('Archive'));
+  await waitFor(() =>
+    expect(api.requests.find(r => r.path === '/api/v1.2/meeting/archivemeeting')?.body).toEqual({
+      id: 256,
+      meeting_id: 'MHR111',
+    }),
+  );
+  await fireEvent.press(await screen.findByText('Decline'));
+  await waitFor(() =>
+    expect(api.requests.find(r => r.path === '/api/v1.2/meeting/cancelmeeting')?.body).toEqual({meeting_id: 'MHR999'}),
+  );
+});
+
+test('R12 user details failing (e.g. no Stripe locally) still connects, with a warning', async () => {
+  await start({userDetailsFails: true});
+  expect(await screen.findByText(/your account details could not be read/)).toBeTruthy();
+  expect(screen.getByText('Connected as your account')).toBeTruthy();
 });
 
 test('R5 webinars without the Webinar plan: upgrade warning', async () => {

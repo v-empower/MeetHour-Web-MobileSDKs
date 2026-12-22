@@ -6,7 +6,8 @@ import 'package:MeetHourSDKTest/services/session.dart';
 import 'package:MeetHourSDKTest/theme/app_theme.dart';
 import 'package:MeetHourSDKTest/widgets/common.dart';
 
-/// Meeting details: what the meeting is, who is invited, its occurrences, and cancel / delete.
+/// Meeting details: what the meeting is, who is invited, its occurrences. Organizers archive or delete (and edit or
+/// delete occurrences); invitees decline (meetings.cancelMeeting, which the API refuses for the organizer).
 class MeetingDetailsPage extends StatefulWidget {
   const MeetingDetailsPage({super.key, required this.meetingId});
 
@@ -58,16 +59,16 @@ class _MeetingDetailsPageState extends State<MeetingDetailsPage> {
     }
   }
 
-  Future<void> _cancelMeeting({int? occurrenceId}) async {
+  Future<void> _decline({int? occurrenceId}) async {
     final ok = await confirmAction(context,
-        title: occurrenceId == null ? 'Cancel meeting?' : 'Cancel this occurrence?',
+        title: occurrenceId == null ? 'Decline this meeting?' : 'Decline this occurrence?',
         message: occurrenceId == null
-            ? 'Cancels ${widget.meetingId}. Invitees get a cancellation e-mail.'
-            : 'Cancels only this occurrence of ${widget.meetingId}.',
-        confirmLabel: 'Cancel meeting');
+            ? 'Tells the organizer you won\'t attend ${widget.meetingId}.'
+            : 'Tells the organizer you won\'t attend this occurrence.',
+        confirmLabel: 'Decline');
     if (!ok) return;
     final params = <String, dynamic>{'meeting_id': widget.meetingId, if (occurrenceId != null) 'occurrence_id': occurrenceId};
-    await _act('meetings.cancelMeeting', params, 'Meeting cancelled.',
+    await _act('meetings.cancelMeeting', params, 'Declined.',
         () => _session.run('meetings.cancelMeeting', params, (c) => c.meetings.cancelMeeting(params)));
   }
 
@@ -121,6 +122,19 @@ class _MeetingDetailsPageState extends State<MeetingDetailsPage> {
     return value == null || '$value' == '1' || value == true ? 'On' : 'Off';
   }
 
+  Future<void> _archive() async {
+    final ok = await confirmAction(context,
+        title: 'Archive this meeting?', message: 'It moves to the Archived tab.', confirmLabel: 'Archive', destructive: false);
+    if (!ok) return;
+    final params = {'id': _meeting['id'], 'meeting_id': widget.meetingId};
+    try {
+      await _session.run('meetings.archiveMeeting', params, (c) => c.meetings.archiveMeeting(params));
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) showMessage(context, MeetHourSession.describeError(e));
+    }
+  }
+
   Future<void> _delete() async {
     final ok = await confirmAction(context,
         title: 'Delete meeting?',
@@ -147,6 +161,7 @@ class _MeetingDetailsPageState extends State<MeetingDetailsPage> {
     final occurrences = listFrom(_response, const ['occurrences']);
     final attendees = listFrom(_response, const ['meeting_attendees']);
     final recurring = intOf(meeting['is_recurring']) == 1;
+    final organizer = isOrganizer(meeting);
     return Scaffold(
         appBar: AppBar(title: Text(widget.meetingId)),
         body: AppPage(
@@ -154,8 +169,9 @@ class _MeetingDetailsPageState extends State<MeetingDetailsPage> {
           subtitle: 'Meeting details, invitees and occurrences.',
           sdkMethods: const [
             'meetings.viewMeeting',
-            'meetings.cancelMeeting',
+            'meetings.archiveMeeting',
             'meetings.deleteMeeting',
+            'meetings.cancelMeeting',
             'meetings.updateOccurrence',
             'meetings.deleteOccurrence',
           ],
@@ -193,22 +209,22 @@ class _MeetingDetailsPageState extends State<MeetingDetailsPage> {
                     const SizedBox(height: 12),
                     ElevatedButton(onPressed: _join, child: const Text('Join')),
                     const SizedBox(height: 8),
-                    Row(children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => _cancelMeeting(),
-                          child: const Text('Cancel meeting'),
+                    if (organizer)
+                      Row(children: [
+                        Expanded(
+                          child: OutlinedButton(onPressed: _archive, child: const Text('Archive')),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: _delete,
-                          style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
-                          child: const Text('Delete'),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: _delete,
+                            style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
+                            child: const Text('Delete'),
+                          ),
                         ),
-                      ),
-                    ]),
+                      ])
+                    else
+                      OutlinedButton(onPressed: () => _decline(), child: const Text('Decline')),
                   ],
                 ),
               ),
@@ -251,16 +267,17 @@ class _MeetingDetailsPageState extends State<MeetingDetailsPage> {
                               final id = intOf(o['occurrence_id']);
                               if (id == null) return;
                               if (value == 'edit') _editOccurrence(o);
-                              if (value == 'cancel') _cancelMeeting(occurrenceId: id);
+                              if (value == 'decline') _decline(occurrenceId: id);
                               if (value == 'delete') _deleteOccurrence(id);
                             },
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(value: 'edit', child: Text('Edit this occurrence')),
-                              PopupMenuItem(value: 'cancel', child: Text('Cancel this occurrence')),
-                              PopupMenuItem(
-                                  value: 'delete',
-                                  child: Text('Delete this occurrence', style: TextStyle(color: AppColors.danger))),
-                            ],
+                            itemBuilder: (_) => organizer
+                                ? const [
+                                    PopupMenuItem(value: 'edit', child: Text('Edit this occurrence')),
+                                    PopupMenuItem(
+                                        value: 'delete',
+                                        child: Text('Delete this occurrence', style: TextStyle(color: AppColors.danger))),
+                                  ]
+                                : const [PopupMenuItem(value: 'decline', child: Text('Decline this occurrence'))],
                           ),
                         ),
                     ],

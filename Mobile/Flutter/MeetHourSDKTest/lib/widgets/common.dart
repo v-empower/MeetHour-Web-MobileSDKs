@@ -29,6 +29,10 @@ String textOf(dynamic value, [String fallback = '—']) {
 
 int? intOf(dynamic value) => value == null ? null : int.tryParse(value.toString());
 
+/// You organize (or co-host) this meeting: the API marks it `is_editable: 1`. Organizers archive or delete their
+/// meetings; `meetings.cancelMeeting` is the invitee's decline, and the API answers 403 when the organizer calls it.
+bool isOrganizer(Map<String, dynamic> meeting) => intOf(meeting['is_editable']) != 0;
+
 /// Standard page: heading, content, and the "API calls on this page" panel at the bottom.
 class AppPage extends StatelessWidget {
   const AppPage({

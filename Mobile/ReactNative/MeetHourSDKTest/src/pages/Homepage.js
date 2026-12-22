@@ -52,14 +52,22 @@ const HomePage = ({setSelectedScreen}) => {
       subtitle="Connect your Meet Hour developer account, then schedule your first meeting."
       sdkMethods={['account.getUserDetails', 'account.getDashboard']}
       onRefresh={hasToken ? loadDashboard : undefined}>
-      {hasToken ? (
+      {hasToken && dashboard ? (
         <View style={local.stats}>
           <Stat label="Upcoming meetings" value={summary.total_upcoming_meeting} />
           <Stat label="Contacts" value={dashboard?.total_user_contacts} />
           <Stat label="Recordings" value={dashboard?.total_user_recordings} />
         </View>
       ) : null}
-      {dashboardError ? <Notice message={dashboardError} /> : null}
+      {session.userDetailsError ? (
+        <Notice
+          kind="warning"
+          message={`Connected, but your account details could not be read: ${session.userDetailsError}`}
+        />
+      ) : null}
+      {dashboardError ? (
+        <Notice message={`The dashboard could not be loaded: ${dashboardError}`} />
+      ) : null}
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Connect your developer account</Text>

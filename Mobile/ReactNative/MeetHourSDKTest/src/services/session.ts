@@ -25,6 +25,8 @@ type State = {
   connected: boolean;
   connecting: boolean;
   connectError?: string;
+  /** Why user details couldn't be read, when they couldn't (the connection still works). */
+  userDetailsError?: string;
   userEmail?: string;
   calls: ApiCall[];
   pendingJoin?: JoinRequest;
@@ -113,8 +115,15 @@ export async function connect(): Promise<boolean> {
       baseUrl: config.API_BASE_URL,
       ...(testing.transport ? {transport: testing.transport} : {}),
     });
-    const details: any = await run('account.getUserDetails', {}, c => c.account.getUserDetails());
-    set({connected: true, userEmail: details?.data?.email});
+    set({connected: true, userDetailsError: undefined});
+    // Shows who is connected. A failure here doesn't undo the connection: the token works, and user details also
+    // read billing data (on a local API without Stripe this call fails).
+    try {
+      const details: any = await run('account.getUserDetails', {}, c => c.account.getUserDetails());
+      set({userEmail: details?.data?.email});
+    } catch (error) {
+      set({userDetailsError: describeError(error)});
+    }
     return true;
   } catch (error) {
     client = null;
@@ -163,6 +172,14 @@ export function reset() {
   client = null;
   state = {backendUrl: config.BACKEND_URL, connected: false, connecting: false, calls: []};
   listeners.forEach(listener => listener());
+}
+
+/**
+ * You organize (or co-host) this meeting: the API marks it `is_editable: 1`. Organizers archive or delete their
+ * meetings; `meetings.cancelMeeting` is the invitee's decline, and the API answers 403 when the organizer calls it.
+ */
+export function isOrganizer(meeting: any): boolean {
+  return Number(meeting?.is_editable ?? 1) !== 0;
 }
 
 /** Reads a list out of a response, at the top level or under `data`. */

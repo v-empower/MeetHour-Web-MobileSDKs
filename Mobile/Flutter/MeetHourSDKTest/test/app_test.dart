@@ -72,7 +72,7 @@ void main() {
     expect(find.text('No past meetings.'), findsOneWidget);
   });
 
-  testWidgets('T4 meeting details: occurrences and cancel one occurrence', (tester) async {
+  testWidgets('T4 meeting details (organizer): tools, Archive/Delete, no Decline; delete one occurrence', (tester) async {
     await pumpApp(tester, const Size(1280, 2000));
     await tester.tap(find.widgetWithText(ListTile, 'Meetings'));
     await tester.pumpAndSettle();
@@ -85,17 +85,59 @@ void main() {
     expect(find.text('Presentation mode'), findsOneWidget);
     expect(find.text('Off'), findsOneWidget);
     expect(find.text('On'), findsNWidgets(4));
+    // The organizer archives or deletes; cancelMeeting (decline) is for invitees only.
+    expect(find.widgetWithText(OutlinedButton, 'Archive'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Delete'), findsOneWidget);
+    expect(find.text('Decline'), findsNothing);
     await tester.ensureVisible(find.byTooltip('Occurrence actions').first);
     await tester.tap(find.byTooltip('Occurrence actions').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel this occurrence'));
+    expect(find.text('Decline this occurrence'), findsNothing);
+    await tester.tap(find.text('Delete this occurrence'));
     await tester.pumpAndSettle();
-    expect(find.text('Cancel this occurrence?'), findsOneWidget);
-    await tester.tap(find.text('Cancel meeting').last);
+    await tester.tap(find.text('Delete').last);
     await tester.pumpAndSettle();
-    final i = api.paths.indexOf('/api/v1.2/meeting/cancelmeeting');
+    final i = api.paths.indexOf('/api/v1.2/meeting/delete-meeting-occurrence');
     expect(i, isNonNegative);
     expect(api.bodies[i], {'meeting_id': 'MHR111', 'occurrence_id': 1799000000});
+    expect(api.paths, isNot(contains('/api/v1.2/meeting/cancelmeeting')));
+  });
+
+  testWidgets('T13 meetings list: organizer gets Archive/Delete, an invitation gets Decline (cancelMeeting)',
+      (tester) async {
+    await pumpApp(tester, const Size(1280, 900));
+    await tester.tap(find.widgetWithText(ListTile, 'Meetings'));
+    await tester.pumpAndSettle();
+    // Own meeting.
+    await tester.tap(find.byTooltip('Meeting actions').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Archive'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
+    expect(find.text('Decline'), findsNothing);
+    await tester.tap(find.text('Archive'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Archive').last);
+    await tester.pumpAndSettle();
+    final a = api.paths.indexOf('/api/v1.2/meeting/archivemeeting');
+    expect(api.bodies[a], {'id': 256, 'meeting_id': 'MHR111'});
+    // Invitation.
+    await tester.tap(find.byTooltip('Meeting actions').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Archive'), findsNothing);
+    expect(find.text('Delete'), findsNothing);
+    await tester.tap(find.text('Decline'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Decline').last);
+    await tester.pumpAndSettle();
+    final c = api.paths.indexOf('/api/v1.2/meeting/cancelmeeting');
+    expect(api.bodies[c], {'meeting_id': 'MHR999'});
+  });
+
+  testWidgets('T14 user details failing (e.g. no Stripe locally) still connects, with a warning', (tester) async {
+    api.userDetailsFails = true;
+    await pumpApp(tester, const Size(1280, 900));
+    expect(find.textContaining('your account details could not be read'), findsOneWidget);
+    expect(find.text('Connected as your account'), findsWidgets);
   });
 
   testWidgets('T5 webinars without the Webinar plan show an upgrade warning, not an error', (tester) async {

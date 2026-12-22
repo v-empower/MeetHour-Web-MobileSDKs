@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_datetime_picker_plus/flutter_datetime_picker_plus.dart' as picker;
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -569,81 +568,37 @@ class MyCustomFormState extends State<MyCustomForm> {
                         ),
                       ),
 
+                      // Flutter's own date and time pickers: they work on Android, iOS and the web alike.
                       TextButton(
-                          onPressed: () {
-                            picker.DatePicker.showDatePicker(context,
-                                showTitleActions: true,
-                                minTime: DateTime(DateTime.now().year,
-                                    DateTime.now().month, DateTime.now().day),
-                                onChanged: (date) {}, onConfirm: (date) {
-                              setState(() {
-                                meetingDate = DateFormat('dd-MM-yyyy')
-                                    .format(date)
-                                    .toString();
-                              });
-                            },
-                                currentTime: DateTime.now(),
-                                locale: picker.LocaleType.en);
+                          onPressed: () async {
+                            final now = DateTime.now();
+                            final date = await showDatePicker(
+                              context: context,
+                              initialDate: now,
+                              firstDate: DateTime(now.year, now.month, now.day),
+                              lastDate: now.add(const Duration(days: 730)),
+                            );
+                            if (date == null) return;
+                            setState(() => meetingDate = DateFormat('dd-MM-yyyy').format(date));
                           },
                           child: Text(
-                            'Select Meeting Date',
-                            style: TextStyle(color: Colors.blue),
+                            meetingDate.isEmpty ? 'Select Meeting Date' : 'Date: $meetingDate',
+                            style: const TextStyle(color: Colors.blue),
                           )),
                      TextButton(
-      onPressed: () {
-        picker.DatePicker.showTimePicker(
-          context,
-          showTitleActions: true,
-          onChanged: (time) {
-            debugPrint('change $time'); // Debug: Log time changes
-          },
-          onConfirm: (time) {
-            try {
-              // Format time in 12-hour format with leading zero for hours
-              int hour = time.hour % 12;
-              if (hour == 0) hour = 12; // Handle midnight/noon
-              String formattedTime = '${hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')} ${time.hour >= 12 ? 'PM' : 'AM'}';
-
-              // Split the formatted time
-              List<String> timeParts = formattedTime.split(' ');
-              String meetingTimeTemp = '';
-              String meetingMeridiemTemp = '';
-
-              // Check if split produced at least two parts
-              if (timeParts.length >= 2) {
-                meetingTimeTemp = timeParts[0]; // e.g., "06:50"
-                meetingMeridiemTemp = timeParts[1]; // e.g., "PM"
-              } else {
-                meetingTimeTemp = DateFormat.Hm('en_US').format(time); // e.g., "18:50"
-                meetingMeridiemTemp = time.hour >= 12 ? 'PM' : 'AM';
-                // Convert to 12-hour format with leading zero
-                hour = time.hour % 12;
-                if (hour == 0) hour = 12;
-                meetingTimeTemp = '${hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
-              }
-
-              setState(() {
-                meetingTime = meetingTimeTemp;
-                meetingMeridiem = meetingMeridiemTemp;
-              });
-            } catch (e) {
-              debugPrint('Error formatting time: $e');
-              // Fallback values
-              setState(() {
-                int hour = time.hour % 12;
-                if (hour == 0) hour = 12;
-                meetingTime = '${hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
-                meetingMeridiem = time.hour >= 12 ? 'PM' : 'AM';
-              });
-            }
-          },
-          currentTime: DateTime.now(), // Default to 07:10 PM IST
-          locale: picker.LocaleType.en, // Ensure 12-hour format
-        );
+      onPressed: () async {
+        final time = await showTimePicker(context: context, initialTime: TimeOfDay.now());
+        if (time == null) return;
+        // The API wants a 12-hour time ("06:50") and a meridiem ("PM").
+        final hour = time.hourOfPeriod == 0 ? 12 : time.hourOfPeriod;
+        setState(() {
+          meetingTime = '${hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+          meetingMeridiem = time.period == DayPeriod.am ? 'AM' : 'PM';
+        });
       },
       child: Text(
-        'Select Meeting Time',
-        style: TextStyle(color: Colors.blue),
+        meetingTime.isEmpty ? 'Select Meeting Time' : 'Time: $meetingTime $meetingMeridiem',
+        style: const TextStyle(color: Colors.blue),
       ),
     ), Padding(
   padding: const EdgeInsets.symmetric(vertical: 5.0, horizontal: 8.0),

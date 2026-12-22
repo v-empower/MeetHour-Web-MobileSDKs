@@ -20,14 +20,12 @@
   </div>
   <script src="meethour-config.js"></script>
   <script>
-    // Loads the Meet Hour conference script with the API key from meethour-config.js.
-    (function () {
-      var key = (window.MEETHOUR_CONFIG && window.MEETHOUR_CONFIG.apiKey) || '';
-      var script = document.createElement('script');
-      script.src = 'https://api.meethour.io/libs/v2.4.6/external_api.min.js?apiKey=' + encodeURIComponent(key);
-      script.async = false;
-      document.head.appendChild(script);
-    })();
+    // Loads the Meet Hour conference script with the API key from meethour-config.js. document.write keeps it
+    // synchronous: the meet_hour plugin needs MeetHourExternalAPI as soon as the app starts.
+    document.write('<script src="https://api.meethour.io/libs/v2.4.6/external_api.min.js?apiKey=' +
+      encodeURIComponent((window.MEETHOUR_CONFIG && window.MEETHOUR_CONFIG.apiKey) || '') + '"><\/script>');
+  </script>
+  <script>
     window.addEventListener('flutter-first-frame', function () {
       var splash = document.getElementById('mh-splash');
       if (splash) splash.remove();

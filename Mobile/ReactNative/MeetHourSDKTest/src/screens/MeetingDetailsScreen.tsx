@@ -2,7 +2,7 @@ import React, {useCallback, useEffect, useState} from 'react';
 import {Text, View} from 'react-native';
 import ButtonComponent from '../components/ButtonComponent';
 import {Badge, Card, CardTitle, KeyValue, LinkButton, Loading, Notice, Page, Row, confirm, text, layout} from '../components/ui';
-import {describeError, listFrom, requestJoin, run} from '../services/session';
+import {describeError, isOrganizer, listFrom, requestJoin, run} from '../services/session';
 import styles from '../styles/styles';
 
 const TOOL_SETTINGS: [string, string][] = [
@@ -27,7 +27,10 @@ function onOff(settings: unknown, key: string): string {
   return value === undefined || value === null || String(value) === '1' || value === true ? 'On' : 'Off';
 }
 
-/** Meeting details: invitees, occurrences, cancel and delete. */
+/**
+ * Meeting details: invitees and occurrences. Organizers archive or delete (and delete occurrences); invitees decline
+ * (meetings.cancelMeeting, which the API refuses for the organizer).
+ */
 export default function MeetingDetailsScreen({meetingId, onBack}: {meetingId: string; onBack: () => void}) {
   const [response, setResponse] = useState<any>();
   const [loading, setLoading] = useState(true);
@@ -60,13 +63,13 @@ export default function MeetingDetailsScreen({meetingId, onBack}: {meetingId: st
     return method;
   };
 
-  const cancel = async (occurrenceId?: number) => {
+  const decline = async (occurrenceId?: number) => {
     const ok = await confirm(
-      occurrenceId ? 'Cancel this occurrence?' : 'Cancel meeting?',
+      occurrenceId ? 'Decline this occurrence?' : 'Decline this meeting?',
       occurrenceId
-        ? `Cancels only this occurrence of ${meetingId}.`
-        : `Cancels ${meetingId}. Invitees get a cancellation e-mail.`,
-      'Cancel meeting',
+        ? "Tells the organizer you won't attend this occurrence."
+        : `Tells the organizer you won't attend ${meetingId}.`,
+      'Decline',
     );
     if (!ok) {
       return;
@@ -88,6 +91,19 @@ export default function MeetingDetailsScreen({meetingId, onBack}: {meetingId: st
     );
   };
 
+  const archive = async () => {
+    if (!(await confirm('Archive this meeting?', 'It moves to the Archived tab.', 'Archive'))) {
+      return;
+    }
+    const params = {id: response?.meeting?.id, meeting_id: meetingId};
+    try {
+      await run('meetings.archiveMeeting', params, c => c.meetings.archiveMeeting(params));
+      onBack();
+    } catch (e) {
+      setError(describeError(e));
+    }
+  };
+
   const remove = async () => {
     const ok = await confirm('Delete meeting?', `Deletes ${meetingId} and all its occurrences. This cannot be undone.`, 'Delete');
     if (!ok) {
@@ -106,6 +122,7 @@ export default function MeetingDetailsScreen({meetingId, onBack}: {meetingId: st
   const occurrences = listFrom(response, ['occurrences']);
   const attendees = listFrom(response, ['meeting_attendees']);
   const recurring = Number(meeting.is_recurring) === 1;
+  const organizer = isOrganizer(meeting);
 
   return (
     <Page
@@ -113,8 +130,9 @@ export default function MeetingDetailsScreen({meetingId, onBack}: {meetingId: st
       subtitle="Meeting details, invitees and occurrences."
       sdkMethods={[
         'meetings.viewMeeting',
-        'meetings.cancelMeeting',
+        'meetings.archiveMeeting',
         'meetings.deleteMeeting',
+        'meetings.cancelMeeting',
         'meetings.deleteOccurrence',
       ]}
       onRefresh={load}
@@ -149,8 +167,14 @@ export default function MeetingDetailsScreen({meetingId, onBack}: {meetingId: st
                 requestJoin({meetingId, pcode: meeting.pcode});
               }}
             />
-            <ButtonComponent title="Cancel meeting" variant="secondary" onPress={() => cancel()} />
-            <LinkButton title="Delete meeting" danger onPress={remove} />
+            {organizer ? (
+              <>
+                <ButtonComponent title="Archive" variant="secondary" onPress={archive} />
+                <LinkButton title="Delete meeting" danger onPress={remove} />
+              </>
+            ) : (
+              <ButtonComponent title="Decline" variant="secondary" onPress={() => decline()} />
+            )}
           </Card>
           <Card>
             <CardTitle>Invitees</CardTitle>
@@ -168,8 +192,11 @@ export default function MeetingDetailsScreen({meetingId, onBack}: {meetingId: st
                 <View key={String(o.occurrence_id)}>
                   <Row title={text(o.meeting_at)} subtitle={`Occurrence ${text(o.occurrence)}`} />
                   <View style={layout.actions}>
-                    <LinkButton title="Cancel this occurrence" onPress={() => cancel(Number(o.occurrence_id))} />
-                    <LinkButton title="Delete this occurrence" danger onPress={() => deleteOccurrence(Number(o.occurrence_id))} />
+                    {organizer ? (
+                      <LinkButton title="Delete this occurrence" danger onPress={() => deleteOccurrence(Number(o.occurrence_id))} />
+                    ) : (
+                      <LinkButton title="Decline this occurrence" onPress={() => decline(Number(o.occurrence_id))} />
+                    )}
                   </View>
                 </View>
               ))}

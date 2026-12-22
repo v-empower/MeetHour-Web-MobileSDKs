@@ -117,7 +117,31 @@ class _MeetingsPageState extends State<MeetingsPage> {
     }
   }
 
+  /// Invitees decline a meeting they were invited to (meetings.cancelMeeting). Organizers can't: they archive or
+  /// delete instead.
+  Future<void> _decline(Map<String, dynamic> meeting) async {
+    final ok = await confirmAction(context,
+        title: 'Decline this meeting?',
+        message: 'Tells the organizer you won\'t attend "${textOf(meeting['topic'])}".',
+        confirmLabel: 'Decline');
+    if (!ok) return;
+    final params = {'meeting_id': meeting['meeting_id']};
+    try {
+      await _session.run('meetings.cancelMeeting', params, (c) => c.meetings.cancelMeeting(params));
+      if (mounted) showMessage(context, 'Meeting declined.');
+      _load(reset: true);
+    } catch (e) {
+      if (mounted) showMessage(context, MeetHourSession.describeError(e));
+    }
+  }
+
   Future<void> _archive(Map<String, dynamic> meeting) async {
+    final ok = await confirmAction(context,
+        title: 'Archive this meeting?',
+        message: 'It moves to the Archived tab.',
+        confirmLabel: 'Archive',
+        destructive: false);
+    if (!ok) return;
     final params = {'id': meeting['id'], 'meeting_id': meeting['meeting_id']};
     try {
       await _session.run('meetings.archiveMeeting', params, (c) => c.meetings.archiveMeeting(params));
@@ -139,6 +163,7 @@ class _MeetingsPageState extends State<MeetingsPage> {
           'meetings.archivedMeetings',
           'meetings.archiveMeeting',
           'meetings.deleteMeeting',
+          'meetings.cancelMeeting',
         ],
         onRefresh: _session.isConnected ? () => _load(reset: true) : null,
         actions: [
@@ -174,8 +199,10 @@ class _MeetingsPageState extends State<MeetingsPage> {
                       meeting: meeting,
                       onTap: () => _openDetails(meeting),
                       onJoin: () => _session.requestJoin(JoinRequest(textOf(meeting['meeting_id'], ''))),
-                      onArchive: _list == MeetingList.archived ? null : () => _archive(meeting),
-                      onDelete: () => _delete(meeting),
+                      // Organizers archive or delete; invitees decline.
+                      onArchive: !isOrganizer(meeting) || _list == MeetingList.archived ? null : () => _archive(meeting),
+                      onDelete: isOrganizer(meeting) ? () => _delete(meeting) : null,
+                      onDecline: isOrganizer(meeting) ? null : () => _decline(meeting),
                     ),
                     const Divider(height: 1),
                   ],
@@ -205,15 +232,17 @@ class _MeetingTile extends StatelessWidget {
     required this.meeting,
     required this.onTap,
     required this.onJoin,
-    required this.onDelete,
+    this.onDelete,
     this.onArchive,
+    this.onDecline,
   });
 
   final Map<String, dynamic> meeting;
   final VoidCallback onTap;
   final VoidCallback onJoin;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
   final VoidCallback? onArchive;
+  final VoidCallback? onDecline;
 
   @override
   Widget build(BuildContext context) {
@@ -248,14 +277,18 @@ class _MeetingTile extends StatelessWidget {
             case 'archive':
               onArchive?.call();
             case 'delete':
-              onDelete();
+              onDelete?.call();
+            case 'decline':
+              onDecline?.call();
           }
         },
         itemBuilder: (_) => [
           const PopupMenuItem(value: 'view', child: Text('View')),
           const PopupMenuItem(value: 'join', child: Text('Join')),
           if (onArchive != null) const PopupMenuItem(value: 'archive', child: Text('Archive')),
-          const PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: AppColors.danger))),
+          if (onDecline != null) const PopupMenuItem(value: 'decline', child: Text('Decline')),
+          if (onDelete != null)
+            const PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: AppColors.danger))),
         ],
       ),
     );

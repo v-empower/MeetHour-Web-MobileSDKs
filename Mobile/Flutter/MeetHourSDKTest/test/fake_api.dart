@@ -8,6 +8,7 @@ class FakeApi {
   final List<String> paths = <String>[];
   final List<Map<String, dynamic>> bodies = <Map<String, dynamic>>[];
   bool webinarPlan = false;
+  bool userDetailsFails = false;
 
   static const backendUrl = 'http://backend.test/api';
 
@@ -23,6 +24,9 @@ class FakeApi {
       case '/api/token':
         return _json({'access_token': 'test-access-token', 'expires_in': 3600});
       case '/api/v1.2/customer/user_details':
+        if (userDetailsFails) {
+          return _json({'message': 'Invalid API Key provided: sk_test_fake'}, 500);
+        }
         return _json({'success': true, 'data': {'email': 'dev@example.com', 'name': 'Dev'}});
       case '/api/v1.2/customer/dashboard':
         return _json({
@@ -48,7 +52,18 @@ class FakeApi {
               'timezone': 'UTC',
               'duration': '1:0',
               'is_recurring': 1,
-            }
+              'is_editable': 1,
+            },
+            {
+              'id': 300,
+              'meeting_id': 'MHR999',
+              'topic': 'Partner review',
+              'meeting_at': '2027-01-12 09:00:00',
+              'timezone': 'UTC',
+              'duration': '0:30',
+              'is_recurring': 0,
+              'is_editable': 0,
+            },
           ],
         });
       case '/api/v1.2/meeting/completedmeetings':
@@ -80,6 +95,7 @@ class FakeApi {
         });
       case '/api/v1.2/meeting/cancelmeeting':
       case '/api/v1.2/meeting/delete-meeting-occurrence':
+      case '/api/v1.2/meeting/archivemeeting':
         return _json({'success': true, 'message': 'Done'});
       case '/api/v1.2/customer/contacts':
         return _json({

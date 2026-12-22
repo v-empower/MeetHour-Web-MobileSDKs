@@ -85,7 +85,8 @@ class _HomePageState extends State<HomePage> {
       sdkMethods: const ['account.getUserDetails', 'account.getDashboard'],
       onRefresh: hasToken ? _loadDashboard : null,
       children: [
-        if (hasToken)
+        // Only real numbers: no tiles when the dashboard couldn't be loaded.
+        if (hasToken && _dashboard != null)
           Wrap(
             spacing: 12,
             runSpacing: 12,
@@ -95,8 +96,11 @@ class _HomePageState extends State<HomePage> {
               _StatTile(label: 'Recordings', value: textOf(_dashboard?['total_user_recordings'], '0')),
             ],
           ),
-        if (hasToken) const SizedBox(height: 16),
-        if (_dashboardError != null) AppAlert(_dashboardError!),
+        if (hasToken && _dashboard != null) const SizedBox(height: 16),
+        if (_session.userDetailsError != null)
+          AppAlert('Connected, but your account details could not be read: ${_session.userDetailsError}',
+              kind: AlertKind.warning),
+        if (_dashboardError != null) AppAlert('The dashboard could not be loaded: $_dashboardError'),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
