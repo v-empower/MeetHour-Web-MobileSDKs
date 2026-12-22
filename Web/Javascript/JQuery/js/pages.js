@@ -329,7 +329,7 @@
     var pad = function (n) { return (n < 10 ? '0' : '') + n; };
     var d = { meeting_name: '', passcode: String(Math.floor(100000 + Math.random() * 900000)), agenda: '', date: t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()),
       time: pad(t.getHours()) + ':00', duration: 60, timezone: browserTz(), attend: [], hostusers: [], options: ['ALLOW_GUEST', 'JOIN_ANYTIME', 'WHITE_BOARD', 'LIVEPAD'],
-      presentation_mode: true, share_audio: true, share_video: true, enable_visitors_mode: false, send_calendar_invite: true, recurring_type: 'none', repeat_interval: 1,
+      presentation_mode: true, share_audio: true, share_video: true, send_calendar_invite: true, recurring_type: 'none', repeat_interval: 1,
       weekdays: [], end_by: 'date', end_date: '', end_times: 5, default_recording_storage: '' };
     if (!m) return d;
     function on(k) { var v = setting(m, k); return v === undefined || bool(v); }
@@ -345,7 +345,7 @@
     var body = { meeting_name: (f.meeting_name || '').trim(), passcode: (f.passcode || '').trim(), agenda: f.agenda || '', meeting_date: toDmy(f.date), meeting_time: t.time, meeting_meridiem: t.meridiem,
       duration_hr: Math.floor(minutes / 60), duration_min: minutes % 60, timezone: f.timezone || 'UTC', attend: arr(f.attend).map(Number).filter(Boolean), hostusers: arr(f.hostusers).map(Number).filter(Boolean),
       options: arr(f.options), presentation_mode: bool(f.presentation_mode) ? 1 : 0, share_audio: bool(f.share_audio) ? 1 : 0, share_video: bool(f.share_video) ? 1 : 0,
-      enable_visitors_mode: bool(f.enable_visitors_mode) ? 1 : 0, send_calendar_invite: bool(f.send_calendar_invite) ? 1 : 0, is_show_portal: 1 };
+      send_calendar_invite: bool(f.send_calendar_invite) ? 1 : 0, is_show_portal: 1 };
     if (f.default_recording_storage) body.default_recording_storage = f.default_recording_storage;
     // The API treats the presence of is_recurring as "recurring", so it is only sent for a series.
     if (f.recurring_type && f.recurring_type !== 'none') {
@@ -410,7 +410,6 @@
         '<label class="mh-check"><input type="checkbox" name="options" value="ALLOW_GUEST"' + chk(has(v.options, 'ALLOW_GUEST')) + '> Guest join</label>' +
         '<label class="mh-check"><input type="checkbox" name="options" value="ENABLE_LOBBY"' + chk(has(v.options, 'ENABLE_LOBBY')) + '> Lobby</label>' +
         '<label class="mh-check"><input type="checkbox" name="options" value="JOIN_ANYTIME"' + chk(has(v.options, 'JOIN_ANYTIME')) + '> Join anytime</label>' +
-        '<label class="mh-check"><input type="checkbox" name="enable_visitors_mode" value="1"' + chk(v.enable_visitors_mode) + '> Visitors mode</label>' +
         '<label class="mh-check"><input type="checkbox" name="send_calendar_invite" value="1"' + chk(v.send_calendar_invite) + '> Send calendar invite</label></div>' +
         '<div class="mh-field mh-mt"><label for="f-storage">Recording storage</label><select class="mh-select" id="f-storage" name="default_recording_storage">' + [['', 'Account default'], ['Local', 'Meet Hour cloud'], ['Dropbox', 'Dropbox'], ['OneDrive', 'OneDrive'], ['Custom', 'Custom storage']].map(function (x) { return '<option value="' + x[0] + '"' + sel(v.default_recording_storage, x[0]) + '>' + x[1] + '</option>'; }).join('') + '</select></div></fieldset>' +
         '<fieldset class="mh-fieldset"><legend>Meeting tools</legend><div class="mh-checks">' +
@@ -443,7 +442,7 @@
         var body = scheduleBody(f);
         if (d.editId) body.meeting_id = d.editId;
         d.values = Object.assign(scheduleDefaults(null), f, { options: arr(f.options), attend: arr(f.attend), hostusers: arr(f.hostusers), weekdays: arr(f.weekdays),
-          presentation_mode: bool(f.presentation_mode), share_audio: bool(f.share_audio), share_video: bool(f.share_video), enable_visitors_mode: bool(f.enable_visitors_mode), send_calendar_invite: bool(f.send_calendar_invite) });
+          presentation_mode: bool(f.presentation_mode), share_audio: bool(f.share_audio), share_video: bool(f.share_video), send_calendar_invite: bool(f.send_calendar_invite) });
         return api.call(d.editId ? 'editMeeting' : 'scheduleMeeting', body).then(function (r) {
           var m = objFrom(r, ['meeting', 'data']);
           d.created = { edited: Boolean(d.editId), name: text(m.topic || m.meeting_name || body.meeting_name), meetingId: text(m.meeting_id || d.editId),
@@ -827,7 +826,7 @@
         '<div class="mh-field"><label for="w-title">Title</label><input class="mh-input" id="w-title" name="title" required placeholder="Product launch"></div><div class="mh-form-row">' +
         '<div class="mh-field"><label for="w-start">Starts</label><input class="mh-input" id="w-start" name="start_at" type="datetime-local" required></div><div class="mh-field"><label for="w-end">Ends</label><input class="mh-input" id="w-end" name="end_at" type="datetime-local" required></div>' +
         '<div class="mh-field"><label for="w-tz">Time zone</label><select class="mh-select" id="w-tz" name="timezone">' + d.tz.map(function (z) { return '<option' + sel(z, tz) + '>' + esc(z) + '</option>'; }).join('') + '</select></div></div>' +
-        '<label class="mh-check"><input type="checkbox" name="visitors" value="1" checked> Visitors mode (audience watches, can be promoted)</label><fieldset class="mh-fieldset"><legend>People</legend>' +
+        '<label class="mh-check"><input type="checkbox" name="visitors" value="1" checked> Audience (viewers watch, panelists can promote them)</label><fieldset class="mh-fieldset"><legend>People</legend>' +
         [0, 1, 2].map(function (i) { return '<div class="mh-form-row"><div class="mh-field"><label for="p-name-' + i + '">Name</label><input class="mh-input" id="p-name-' + i + '" name="person_name"></div><div class="mh-field"><label for="p-email-' + i + '">Email</label><input class="mh-input" id="p-email-' + i + '" name="person_email" type="email"></div><div class="mh-field"><label for="p-role-' + i + '">Role</label><select class="mh-select" id="p-role-' + i + '" name="person_role">' + WEBINAR_ROLES.map(function (r) { return '<option' + sel(r, i === 0 ? 'moderator' : 'panelist') + '>' + r + '</option>'; }).join('') + '</select></div></div>'; }).join('') +
         '</fieldset><div class="mh-field"><label for="w-video">Pre-recorded video URL (optional)</label><input class="mh-input" id="w-video" name="video_url" type="url" placeholder="https://…/video.mp4"></div><div class="mh-form-actions"><button class="mh-btn"' + dis(!api.connected) + '>Schedule webinar</button></div>', { cls: 'mh-form' }) + '</section>';
       return h;

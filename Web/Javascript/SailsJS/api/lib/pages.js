@@ -289,7 +289,6 @@ function scheduleBody(b) {
     presentation_mode: u.bool(b.presentation_mode) ? 1 : 0,
     share_audio: u.bool(b.share_audio) ? 1 : 0,
     share_video: u.bool(b.share_video) ? 1 : 0,
-    enable_visitors_mode: u.bool(b.enable_visitors_mode) ? 1 : 0,
     send_calendar_invite: u.bool(b.send_calendar_invite) ? 1 : 0,
     is_show_portal: 1
   };
@@ -322,7 +321,7 @@ function scheduleDefaults(meetingObj) {
     meeting_name: '', passcode: String(Math.floor(100000 + Math.random() * 900000)), agenda: '', date: ymd,
     time: `${String(today.getHours()).padStart(2, '0')}:00`, duration: 60, timezone: 'UTC',
     attend: [], hostusers: [], options: ['ALLOW_GUEST', 'JOIN_ANYTIME', 'WHITE_BOARD', 'LIVEPAD'],
-    presentation_mode: true, share_audio: true, share_video: true, enable_visitors_mode: false,
+    presentation_mode: true, share_audio: true, share_video: true,
     send_calendar_invite: true, recurring_type: 'none', repeat_interval: 1, weekdays: [], end_by: 'date', end_date: '', end_times: 5,
     default_recording_storage: ''
   };
@@ -368,7 +367,7 @@ async function schedule(ctx) {
     locals.values = { ...scheduleDefaults(null), ...b, options: u.arr(b.options), attend: u.arr(b.attend).map(String),
       hostusers: u.arr(b.hostusers).map(String), weekdays: u.arr(b.weekdays).map(String),
       presentation_mode: u.bool(b.presentation_mode), share_audio: u.bool(b.share_audio), share_video: u.bool(b.share_video),
-      enable_visitors_mode: u.bool(b.enable_visitors_mode), send_calendar_invite: u.bool(b.send_calendar_invite) };
+      send_calendar_invite: u.bool(b.send_calendar_invite) };
     if (!connected) {
       locals.error = { message: 'Not connected. Add your credentials in Settings first.', errors: {} };
       return view('schedule', 'schedule', locals);

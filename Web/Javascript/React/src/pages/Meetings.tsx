@@ -154,7 +154,7 @@ function scheduleBody(f: Record<string, any>) {
     meeting_name: String(f.meeting_name || '').trim(), passcode: String(f.passcode || '').trim(), agenda: f.agenda || '', meeting_date: toDmy(f.date), meeting_time: t.time, meeting_meridiem: t.meridiem,
     duration_hr: Math.floor(minutes / 60), duration_min: minutes % 60, timezone: f.timezone || 'UTC', attend: arr(f.attend).map(Number).filter(Boolean), hostusers: arr(f.hostusers).map(Number).filter(Boolean),
     options: arr(f.options), presentation_mode: bool(f.presentation_mode) ? 1 : 0, share_audio: bool(f.share_audio) ? 1 : 0, share_video: bool(f.share_video) ? 1 : 0,
-    enable_visitors_mode: bool(f.enable_visitors_mode) ? 1 : 0, send_calendar_invite: bool(f.send_calendar_invite) ? 1 : 0, is_show_portal: 1
+    send_calendar_invite: bool(f.send_calendar_invite) ? 1 : 0, is_show_portal: 1
   };
   if (f.default_recording_storage) body.default_recording_storage = f.default_recording_storage;
   // The API treats the presence of is_recurring as "recurring", so it is only sent for a series.
@@ -250,7 +250,6 @@ export function Schedule({ params }: { params: Record<string, string> }) {
           <fieldset className="mh-fieldset"><legend>Options</legend>
             <div className="mh-checks">
               {[['ALLOW_GUEST', 'Guest join'], ['ENABLE_LOBBY', 'Lobby'], ['JOIN_ANYTIME', 'Join anytime']].map(([k, l]) => <label key={k} className="mh-check"><input type="checkbox" name="options" value={k} defaultChecked={v.options.includes(k)} /> {l}</label>)}
-              <label className="mh-check"><input type="checkbox" name="enable_visitors_mode" value="1" /> Visitors mode</label>
               <label className="mh-check"><input type="checkbox" name="send_calendar_invite" value="1" defaultChecked /> Send calendar invite</label>
             </div>
             <div className="mh-field mh-mt"><label htmlFor="f-storage">Recording storage</label><select className="mh-select" id="f-storage" name="default_recording_storage">

@@ -91,7 +91,7 @@ export function Webinars({ params }: { params: Record<string, string> }) {
             <div className="mh-field"><label htmlFor="w-end">Ends</label><input className="mh-input" id="w-end" name="end_at" type="datetime-local" required /></div>
             <div className="mh-field"><label htmlFor="w-tz">Time zone</label><select className="mh-select" id="w-tz" name="timezone" defaultValue={tz}>{timezones(null).map(z => <option key={z}>{z}</option>)}</select></div>
           </div>
-          <label className="mh-check"><input type="checkbox" name="visitors" value="1" defaultChecked /> Visitors mode (audience watches, can be promoted)</label>
+          <label className="mh-check"><input type="checkbox" name="visitors" value="1" defaultChecked /> Audience (viewers watch, panelists can promote them)</label>
           <fieldset className="mh-fieldset"><legend>People</legend>
             {[0, 1, 2].map(i => (
               <div className="mh-form-row" key={i}>

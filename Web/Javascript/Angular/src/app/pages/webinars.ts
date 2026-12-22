@@ -63,7 +63,7 @@ import { WEBINAR_ROLES, arr, bool, browserTz, first, listFrom, objFrom, planMess
             <div class="mh-field"><label for="w-end">Ends</label><input class="mh-input" id="w-end" name="end_at" type="datetime-local" required></div>
             <div class="mh-field"><label for="w-tz">Time zone</label><select class="mh-select" id="w-tz" name="timezone">@for (z of zones; track z) {<option [selected]="z === tz">{{ z }}</option>}</select></div>
           </div>
-          <label class="mh-check"><input type="checkbox" name="visitors" value="1" checked> Visitors mode (audience watches, can be promoted)</label>
+          <label class="mh-check"><input type="checkbox" name="visitors" value="1" checked> Audience (viewers watch, panelists can promote them)</label>
           <fieldset class="mh-fieldset"><legend>People</legend>
             @for (i of [0, 1, 2]; track i) {
               <div class="mh-form-row">

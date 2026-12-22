@@ -184,7 +184,7 @@ function scheduleBody(f: Record<string, any>) {
     meeting_name: String(f['meeting_name'] || '').trim(), passcode: String(f['passcode'] || '').trim(), agenda: f['agenda'] || '', meeting_date: toDmy(f['date']), meeting_time: t.time, meeting_meridiem: t.meridiem,
     duration_hr: Math.floor(minutes / 60), duration_min: minutes % 60, timezone: f['timezone'] || 'UTC', attend: arr(f['attend']).map(Number).filter(Boolean), hostusers: arr(f['hostusers']).map(Number).filter(Boolean),
     options: arr(f['options']), presentation_mode: bool(f['presentation_mode']) ? 1 : 0, share_audio: bool(f['share_audio']) ? 1 : 0, share_video: bool(f['share_video']) ? 1 : 0,
-    enable_visitors_mode: bool(f['enable_visitors_mode']) ? 1 : 0, send_calendar_invite: bool(f['send_calendar_invite']) ? 1 : 0, is_show_portal: 1
+    send_calendar_invite: bool(f['send_calendar_invite']) ? 1 : 0, is_show_portal: 1
   };
   if (f['default_recording_storage']) body['default_recording_storage'] = f['default_recording_storage'];
   // The API treats the presence of is_recurring as "recurring", so it is only sent for a series.
@@ -259,7 +259,6 @@ function scheduleBody(f: Record<string, any>) {
             <fieldset class="mh-fieldset"><legend>Options</legend>
               <div class="mh-checks">
                 @for (o of meetingOptions; track o[0]) { <label class="mh-check"><input type="checkbox" name="options" [value]="o[0]" [checked]="d.values.options.includes(o[0])"> {{ o[1] }}</label> }
-                <label class="mh-check"><input type="checkbox" name="enable_visitors_mode" value="1"> Visitors mode</label>
                 <label class="mh-check"><input type="checkbox" name="send_calendar_invite" value="1" checked> Send calendar invite</label>
               </div>
               <div class="mh-field mh-mt"><label for="f-storage">Recording storage</label><select class="mh-select" id="f-storage" name="default_recording_storage">
