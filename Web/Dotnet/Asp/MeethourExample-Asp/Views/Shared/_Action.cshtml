@@ -1,0 +1,26 @@
+@model Ui.C
+@* A link, a POST button (hidden fields, optional confirm), a copy button or a modal opener. *@
+@{
+    var a = Model;
+    var cls = "mh-btn" + (a.Bool("sm") ? " mh-btn-sm" : "") + (a.Str("style") != "" ? " mh-btn-" + a.Str("style") : "");
+}
+@if (a.Str("post") != "")
+{
+  <form method="post" action="@a.Str("post")" style="display:inline" data-mh-confirm="@(a.Str("confirm") == "" ? null : a.Str("confirm"))">
+    @if (a["fields"] is Dictionary<string, string> fields) { foreach (var f in fields) { <input type="hidden" name="@f.Key" value="@f.Value"> } }
+    @if (a["multi"] is Dictionary<string, List<string>> multi) { foreach (var f in multi) { foreach (var v in f.Value) { <input type="hidden" name="@f.Key" value="@v"> } } }
+    <button type="submit" class="@cls">@a.Str("label")</button>
+  </form>
+}
+else if (a.Str("copy") != "")
+{
+  <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="@a.Str("copy")">Copy</button>
+}
+else if (a.Str("modal") != "")
+{
+  <button type="button" class="@cls" data-mh-modal="@a.Str("modal")" onclick="document.getElementById(this.dataset.mhModal).showModal()">@a.Str("label")</button>
+}
+else
+{
+  <a class="@cls" href="@a.Str("href")" download="@(a.Bool("download") ? "" : null)" target="@(a.Bool("download") ? "_blank" : null)" rel="@(a.Bool("download") ? "noopener" : null)">@a.Str("label")</a>
+}

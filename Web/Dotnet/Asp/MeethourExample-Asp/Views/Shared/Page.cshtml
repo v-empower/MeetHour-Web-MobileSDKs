@@ -1,0 +1,101 @@
+@model Page
+@{
+    var nav = Model.Str("nav");
+    string? Cur(string key) => nav == key ? "page" : null;
+}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>@Model.Str("title") · Meet Hour example</title>
+  <link rel="stylesheet" href="@Url.Content("~/assets/meethour-ui.css")">
+  <script src="@Url.Content("~/assets/meethour-ui.js")" defer></script>
+</head>
+<body>
+<div class="mh-app">
+  <aside class="mh-sidebar" aria-label="Main navigation">
+    <div class="mh-brand">
+      <img src="https://meethour.io/images/logo.SVG" alt="Meet Hour">
+      <small>Meet Hour · @Model.Str("stack")</small>
+    </div>
+    <nav class="mh-nav">
+      <div class="mh-nav-section">Start</div>
+      <a href="@Url.Content("~/")" aria-current="@Cur("home")">Home</a>
+      <a href="@Url.Content("~/settings")" aria-current="@Cur("settings")">Settings</a>
+      <div class="mh-nav-section">Meetings</div>
+      <a href="@Url.Content("~/meetings")" aria-current="@Cur("meetings")">Meetings</a>
+      <a href="@Url.Content("~/schedule")" aria-current="@Cur("schedule")">Schedule</a>
+      <a href="@Url.Content("~/join")" aria-current="@Cur("join")">Join</a>
+      <div class="mh-nav-section">People</div>
+      <a href="@Url.Content("~/contacts")" aria-current="@Cur("contacts")">Contacts</a>
+      <a href="@Url.Content("~/hosts")" aria-current="@Cur("hosts")">Hosts</a>
+      <div class="mh-nav-section">Content</div>
+      <a href="@Url.Content("~/recordings")" aria-current="@Cur("recordings")">Recordings</a>
+      <a href="@Url.Content("~/transcriptions")" aria-current="@Cur("transcriptions")">Transcriptions</a>
+      <div class="mh-nav-section">Insights</div>
+      <a href="@Url.Content("~/analytics")" aria-current="@Cur("analytics")">Analytics</a>
+      <div class="mh-nav-section">Webinars</div>
+      <a href="@Url.Content("~/webinars")" aria-current="@Cur("webinars")">Webinars</a>
+      <div class="mh-nav-section">Account</div>
+      <a href="@Url.Content("~/subscription")" aria-current="@Cur("subscription")">Subscription</a>
+      <a href="@Url.Content("~/notifications")" aria-current="@Cur("notifications")">Notifications</a>
+      <div class="mh-nav-section">Developer</div>
+      <a href="@Url.Content("~/webhooks")" aria-current="@Cur("webhooks")">Webhooks</a>
+      <a href="@Url.Content("~/explorer")" aria-current="@Cur("explorer")">API Explorer</a>
+    </nav>
+  </aside>
+
+  <div class="mh-main">
+    <header class="mh-topbar">
+      <div class="mh-row">
+        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu">&#9776;</button>
+        <span class="mh-title">@Model.Str("title")</span>
+      </div>
+      <div class="mh-topbar-actions">
+        @if (Model.Bool("connected"))
+        {
+          <span class="mh-badge mh-badge-success">Connected as @Model.Str("connectedAs")</span>
+        }
+        else
+        {
+          <a class="mh-badge mh-badge-muted" href="@Url.Content("~/settings")">Not connected</a>
+        }
+        <button type="button" class="mh-btn mh-btn-ghost" data-mh-theme-toggle aria-label="Theme">&#9728;</button>
+      </div>
+    </header>
+
+    <main class="mh-content">
+      <div class="mh-page-header">
+        <div>
+          <h1>@Model.Str("title")</h1>
+          <p>@Model.Str("subtitle")</p>
+        </div>
+        @if (Model.Items("headerActions").Any())
+        {
+          <div class="mh-btn-group">@foreach (var a in Model.Items("headerActions")) { @await Html.PartialAsync("_Action", a) }</div>
+        }
+      </div>
+
+      @foreach (var a in Model.Items("alerts")) { @await Html.PartialAsync("_Component", a) }
+      @foreach (var c in Model.Items("components")) { @await Html.PartialAsync("_Component", c) }
+
+      <details class="mh-card">
+        <summary><strong>API calls on this page</strong></summary>
+        @{ var calls = (List<Dictionary<string, object?>>)Model["calls"]!; }
+        @if (calls.Count == 0)
+        {
+          <p class="mh-muted mh-mt">This page made no SDK calls.</p>
+        }
+        @foreach (var call in calls)
+        {
+          <p class="mh-muted mh-mt"><code>@call["method"]</code>
+            @if (call.GetValueOrDefault("ok") is not true) { <span class="mh-badge mh-badge-danger">failed</span> }</p>
+          <pre class="mh-code">@("Request:\n" + call["request"] + "\n\nResponse:\n" + call.GetValueOrDefault("response"))</pre>
+        }
+      </details>
+    </main>
+  </div>
+</div>
+</body>
+</html>

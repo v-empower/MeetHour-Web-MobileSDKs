@@ -1,368 +1,101 @@
-﻿# MeetHour-DOTNET-SDK
+# Meet Hour example: ASP.NET Core
 
-![Alt text](https://raw.githubusercontent.com/v-empower/MeetHour-Python-SDK/master/logo.png)
+An ASP.NET Core MVC app (Razor views) on the [Meet Hour .NET SDK](https://github.com/v-empower/MeetHour-DOTNET-SDK)
+that shows every public Meet Hour API: schedule, join (embedded conference), contacts, hosts, recordings,
+transcriptions, analytics, webinars, subscription, notifications, webhooks with signature checks, and an API Explorer
+over all 101 endpoints.
 
-[Meet Hour - HD Quality video conference solution](https://meethour.io)
-Meet Hour is HD Quality video conference solution with End to End Encrypted and many other features such as lobby mode, Donor box & Click&Pledge Connect for fundraising, Video call recording, Youtube Live Stream etc.
+## Requirements
 
-# Features:
+| | Oldest | Newest |
+|---|---|---|
+| .NET | 10 (current LTS) | 11 (latest) |
 
-    ✅  Free Unlimited Time Group Video Conference
-    ✅  Upto 100 Participants Group Meeting
-    ✅  Free Video Conference Recording
-    ✅  YouTube Live Stream
-    ✅  Raise funds via Click&Pledge Connect & DonorBox
-    ✅  Virtual Background
-    ✅  Live Pad
-    ✅  Screensharing on Desktop & Mobile and many other features.
+With the .NET 11 SDK the project builds for `net11.0` and `net10.0`; with the .NET 10 SDK it builds for `net10.0`.
 
-# Try out one free session -
+## Run it
 
-    1. Website - https://meethour.io
-    2. Android - https://bit.ly/2U239ll
-    3. iOS - https://apple.co/3k8Rpbn
-
-### Nuget Package Update (Latest version - 1.0.1)
-
-```
-    https://www.nuget.org/packages/meethour/
-
+```bash
+cp .env.example .env        # then fill in your credentials
+dotnet run                  # http://localhost:8080 (add -f net10.0 to pick a framework with the .NET 11 SDK)
+dotnet test --project tests/MeethourExample.Tests
 ```
 
-![Alt text](https://raw.githubusercontent.com/v-empower/MeetHour-Web-MobileSDKs/master/Web/PHP/CorePHP/screenshot.png)
+Or with Docker (.NET 11):
 
-# MeetHour SDK Implementation - Steps
-
-1. SDK Example Link - need to add sdk github link
-2. API Documentation Link - https://docs.v-empower.com/docs/MeetHour-API/
-
-### Steps to run the Example
-
-1. Go to meethour.io and signup for Developer or Higher plan. Currently we offer 28 days free trial.
-2. Go to the dashboard and then click on developers menu.
-3. Later go to constants.php and enter all the credentials of database and Meet Hour credentials as well.
-4. On Home page Click on Get Access Token
-5. Then Try Schedule a Meeting & Join Meeting.
-
-### Usage
-
-Provide your credentials in the constructor of Login object and hit the login api to get your access token. Which will further be used for making rest of the api calls.
-
-```
-    using System;
-    using System.Threading.Tasks;
-    using static Login;
-    using static ScheduleMeeting;
-    using static ViewMeeting;
-
-
-    var apiService = new MHApiService();
-    var loginObject = new Login("CLIENT_ID", "CLIENT_SECRET", "GRANT_TYPE", "EMAIL", "PASSWORD");
-    var response = await apiService.Login<Login>(loginObject);
-    if (scheduleMeetingResponse.success == true)
-            Console.WriteLine($"Schedule Meeting Success Response value: data: {scheduleMeetingResponse.data}");
-        else
-            Console.WriteLine($"Schedule Meeting Error Response Code:{scheduleMeetingResponse.code} and Message: {scheduleMeetingResponse.message}");
-        Console.ReadKey();
-
-
-    var scheduleMeetingObject = new ScheduleMeeting("MeetingName", "Passcode", "Timezone", "MeetingDate", "MeetingTime","MeetingMeridiem",SendCalendarInvite,IsShowPortal, "Storage");
-    var scheduleMeetingResponse = await apiService.ScheduleMeeting<ScheduleMeetingResponse>(token, scheduleMeetingObject);
-    if (scheduleMeetingResponse.success == true)
-        Console.WriteLine($"Schedule Meeting Success Response value: data: {scheduleMeetingResponse.data}");
-    else
-        Console.WriteLine($"Schedule Meeting Error Response Code:{scheduleMeetingResponse.code} and Message: {scheduleMeetingResponse.message}");
-    Console.ReadKey();
-
-
-    var viewMeetingsObject = new ViewMeeting("meeting_id");
-    var viewMeetingsResponse = await apiService.ViewMeeting<ViewMeetingResponse>(token, viewMeetingsObject);
-    if (viewMeetingsResponse.success == true)
-        Console.WriteLine($"View Meetings Response Success Response value: Meeting: {viewMeetingsResponse.meeting}, Occurrences: {viewMeetingsResponse.occurrences} and Meeting_attendees: {viewMeetingsResponse.meeting_attendees},  Meeting_groups: {viewMeetingsResponse.meeting_groups},and Organizer: {viewMeetingsResponse.organizer}");
-    else
-        Console.WriteLine($"View Meetings Error Response Message: {viewMeetingsResponse.message}");
-    Console.ReadKey();
+```bash
+docker build -t meethour-aspnet . && docker run --rm -p 8080:8080 --env-file .env meethour-aspnet
 ```
 
-### API End Points Supported
+### Meet Hour .NET SDK 1.1.0 (before it is released)
 
-Important points:
-=> Instead of '{version}', you to pass our latest version whenever you call the given functions. Currently we are using v1.2 Same version applies to the below calls.
-=> In the token section, you need to pass the received access token which is received when login api is hit, for making further api calls.
-=> You can make API calls by passing required properties in the constructor. But, to meet special requirements you can set rest of the properties directly, according to your need. For more details go to https://docs.v-empower.com/docs/MeetHour-API then click on APIS section to get all the information related to each api call.
+The project references the `meethour` package 1.1.0 (v1.2 API). Until it is on nuget.org, `nuget.config` also reads
+packages from `./local-packages`. Build the package from the SDK's pull request branch into that folder:
 
-1. To Get Access Token Endpoint : => https://docs.v-empower.com/docs/MeetHour-API/a44a7d7669f91-user-login-get-access-token
-
-   ```
-        using System;
-        using System.Threading.Tasks;
-        using static Login;
-
-        ////Need to add your own developer credentials
-        var loginObject = new Login("CLIENT_ID", "CLIENT_SECRET", "GRANT_TYPE", "EMAIL", "PASSWORD");
-        var apiService = new MHApiService();
-        var response = await apiService.Login<Login>(loginObject);
-        var token = response.access_token;
-        Console.WriteLine($"access_token: {token}");
-        Console.ReadKey();
-   ```
-
-   => You have to pass respective values in the argument section. Hence, to get desired response.
-
-2. To schedule a meeting: => https://docs.v-empower.com/docs/MeetHour-API/2de4b757a6312-meeting-schedule-meeting
-
-   ```
-        using System;
-        using System.Threading.Tasks;
-        using static ScheduleMeeting;
-
-        //need to change the values
-        var scheduleMeetingObject = new ScheduleMeeting("MeetingName", "Passcode", "Timezone", "MeetingDate", "MeetingTime","MeetingMeridiem",SendCalendarInvite,IsShowPortal, "Storage");
-        var scheduleMeetingResponse = await apiService.ScheduleMeeting<ScheduleMeetingResponse>(token, scheduleMeetingObject);
-        if (scheduleMeetingResponse.success == true)
-            Console.WriteLine($"Schedule Meeting Success Response value: data: {scheduleMeetingResponse.data}");
-        else
-            Console.WriteLine($"Schedule Meeting Error Response Code:{scheduleMeetingResponse.code} and Message: {scheduleMeetingResponse.message}");
-        Console.ReadKey();
-
-   ```
-
-3. To Generate JWT Token Endpoint => https://docs.v-empower.com/docs/MeetHour-API/b7e3d0ab3906f-generate-jwt
-
-   ```
-        using System;
-        using System.Threading.Tasks;
-        using static GenerateJwt;
-
-        var generateJwtObject = new GenerateJwt("meeting_id");   //need to change the values
-        var generateJwtResponse = await apiService.GenerateJwt<GenerateJwtResponse>(token, generateJwtObject);
-        if (generateJwtResponse.success == true)
-            Console.WriteLine($"Generate Jwt Success Response value: Jwt Token: {generateJwtResponse.jwt}");
-        else
-            Console.WriteLine($"Generate Jwt Error Response Message: Something went worng!");
-        Console.ReadKey();
-
-   ```
-
-4. To fetch User Details: => https://docs.v-empower.com/docs/MeetHour-API/ff9d0e37d9191-user-details
-
-   ```
-        using System;
-        using System.Threading.Tasks;
-        using static UserDetails;
-
-        var userDetailsObject = new UserDetails();
-        var userDetailsResponse = await apiService.UserDetails<UserDetailsResponse>(token, userDetailsObject);
-        if (userDetailsResponse.success == true)
-            Console.WriteLine($"User Details Success Response value: data: {userDetailsResponse.data}");
-        else
-            Console.WriteLine($"User Details Error Response Code:{userDetailsResponse.code} and Message: {userDetailsResponse.message}");
-        Console.ReadKey();
-
-   ```
-
-5. To fetch access Token using Refresh Token: => https://docs.v-empower.com/docs/MeetHour-API/d851be1af9804-get-access-token-using-refresh-token
-
-```
-        using System;
-        using System.Threading.Tasks;
-        using static RefreshToken;
-
-        //change to your own developer credentials and accesstoken that generated while login
-        var RefreshTokenObject = new RefreshToken("CLIENT_ID","CLIENT_SECRET","access_token");
-        var refreshTokenResponse = await apiService.RefreshToken<refreshTokenResponse>(token, refreshTokenObject);
-        if (refreshTokenResponse.success == true)
-            Console.WriteLine($"Refresh Token Success Response value: data: {refreshTokenResponse.data}");
-        else
-            Console.WriteLine($"Refresh Token Error Response Code:{refreshTokenResponse.code} and Message: {refreshTokenResponse.message}");
-        Console.ReadKey();
-
+```bash
+git clone -b feat/v1.2-full-coverage https://github.com/v-empower/MeetHour-DOTNET-SDK.git
+dotnet pack MeetHour-DOTNET-SDK/meethour/meethour.csproj -c Release -o local-packages
 ```
 
-6. To add a contact in Meet Hour database: => https://docs.v-empower.com/docs/MeetHour-API/bd1e416413e8c-add-contact
+Building the SDK needs the .NET 11 SDK (it targets net11.0, net10.0 and netstandard2.0). Once 1.1.0 is on nuget.org,
+delete the `local-packages` source (and its mapping) from `nuget.config`; nothing else changes.
 
-```
-        using System;
-        using System.Threading.Tasks;
-        using static AddContact;
+## How it is built
 
-        //need to change the values
-        var addContactObject = new AddContact("EMAIL","Fristname","lastname","phone","country_code ","Image","1");
-        var addContactresponse = await apiService.AddContact<AddContacResponse>(token, addContactObject);
-        if (addContactresponse.success == "true")
-            Console.WriteLine($"AddContact Success Response value: data: {addContactresponse.data}");
-        else
-            Console.WriteLine($"AddContact Error Response Code:{addContactresponse.code} and Message: {addContactresponse.message}");
-        Console.ReadKey();
-```
+- `Controllers/PagesController.cs`: one action per page, plus the webhook receiver (`POST /webhooks/receive`),
+  which reads the raw body and verifies `X-Signature` with `MeetHourWebhooks.VerifySignature` before parsing.
+- `Example/Pages.cs`: the page logic; every API call goes through the SDK's `MeetHourClient`
+  (`client.Meetings.ScheduleMeetingAsync(...)`, `client.SendAsync(endpoint, body)` in the API Explorer).
+- `Example/Connection.cs`: logs in with the password grant (`client.LoginAsync`) and keeps the client and token on
+  the server.
+- `Views/Shared/Page.cshtml` and the `_Component`, `_Field` and `_Action` partials render the page model with the
+  shared UI kit (`wwwroot/assets/meethour-ui.css` and `.js`, copied by `Web/_shared/sync.sh`).
+## Pages
 
-7. To get Timezones of various countries: => https://docs.v-empower.com/docs/MeetHour-API/c688c29bce9b9-timezone-list
+Every page follows [`Web/_shared/PAGES.md`](../../../_shared/PAGES.md) and uses the shared UI kit, so this example looks
+and works like every other Meet Hour web example. Each page ends with **API calls on this page**: the SDK methods it
+called and the last raw request and response.
 
-   ```
-        using System;
-        using System.Threading.Tasks;
-        using static TimeZone;
+| Page | Path | SDK calls |
+|---|---|---|
+| Home | `/` | `account.getUserDetails`, `account.getDashboard` |
+| Settings | `/settings` | `login`, `refreshToken` |
+| Meetings | `/meetings` | `meetings.upcomingMeetings`, `completedMeetings`, `missedMeetings`, `archivedMeetings`, `viewMeeting`, `cancelMeeting`, `deleteMeeting`, `archiveMeeting`, `deleteOccurrence`, `updateOccurrence` |
+| Schedule | `/schedule` (`?meeting_id=` edits) | `utility.getTimezones`, `contacts.listContacts`, `meetings.scheduleMeeting`, `meetings.editMeeting` |
+| Join | `/join` | `meetings.viewMeeting`, `meetings.generateJwt`, conference via the Meet Hour JS API |
+| Contacts | `/contacts` | `contacts.listContacts`, `searchContacts`, `addContact`, `editContact`, `deleteContact`, `listGroups`, `addGroup`, `editGroup`, `deleteGroup`, `listGroupContacts`, `addContactsToGroup`, `removeContactsFromGroup`, `importGroupContacts` |
+| Hosts | `/hosts` | `hosts.listHosts`, `addHost`, `editHost`, `deleteHost`, `listHostPermissions`, `getHostPermissions`, `saveHostPermissions` |
+| Recordings | `/recordings` | `recordings.listRecordings`, `getRecording`, `deleteRecording`, `storage.saveDefaultStorage` |
+| Transcriptions | `/transcriptions` | `recordings.listTranscriptions`, `viewTranscription`, `getTranscriptionQuota` |
+| Analytics | `/analytics` | `analytics.usageAnalytics`, `listAnalytics`, `meetingAnalytics`, `meetingAnalyticsV13`, `meetingFeedback` |
+| Webinars | `/webinars` | `webinars.listWebinars`, `scheduleWebinar`, `viewWebinar`, `deleteWebinar`, `webinarToken`, `createRegistrant`, `listRegistrants` |
+| Subscription | `/subscription` | `subscriptions.mySubscription`, `listUserSubscriptions`, `refundPreview`, `updateLicenceQuantity`, `pauseSubscription`, `resumeSubscription`, `cancelSubscription`, `cancelScheduledChange`, `switchSubscription`, `account.getCurrentSubscriptionFeatures` |
+| Notifications | `/notifications` | `notifications.notificationCentre`, `markNotificationsRead`, `saveNotificationSettings` |
+| Webhooks | `/webhooks` (receiver: `POST /webhooks/receive`) | webhook signature check and event parsing |
+| API Explorer | `/explorer` | any of the 101 endpoints, by name, from the SDK's endpoint table |
 
-        var timeZoneObject = new TimeZone();
-        var timeZoneResponse = await apiService.TimeZone<TimeZoneResponse>(token, timeZoneObject);
-        if (timeZoneResponse.success == true)
-            Console.WriteLine($"TimeZone Response Success Response value: Timezones: {timeZoneResponse.timezones}");
-        else
-            Console.WriteLine($"TimeZone Response Error Response Message: {timeZoneResponse.message}");
-        Console.ReadKey();
+Without credentials every page opens and shows **Not connected** with a link to Settings. Subscription actions change
+real billing, so each asks for confirmation first.
 
-   ```
+## Configuration
 
-8. To get list of all the contacts in your Meet Hour account: => https://api.meethour.io/api/{version}/customer/contacts
+| Variable | Required | Purpose |
+|---|---|---|
+| `MEETHOUR_CLIENT_ID` | yes | OAuth client ID (portal > Developers) |
+| `MEETHOUR_CLIENT_SECRET` | yes | OAuth client secret. Stays on the server. |
+| `MEETHOUR_USERNAME` | yes | Your Meet Hour account e-mail |
+| `MEETHOUR_PASSWORD` | yes | Your Meet Hour password. Stays on the server. |
+| `MEETHOUR_API_KEY` | for Join | API key that loads the conference script |
+| `MEETHOUR_BASE_URL` | no | API host, default `https://api.meethour.io` |
+| `MEETHOUR_WEBHOOK_SECRET` | for Webhooks | Signing secret; deliveries with a bad or missing `X-Signature` get HTTP 401 |
+| `MEETHOUR_CONFERENCE_DOMAIN` | no | Conference domain, default `meethour.io` |
 
-   ```
-        using System;
-        using System.Threading.Tasks;
-        using static Contact;
+Values come from environment variables, then from a `.env` file in the folder you start the app from (copy
+`.env.example`). The Settings page can change the credentials while the app runs; they are kept in memory on the
+server, never sent to the browser, and shared by everyone who opens this app, so run it on your own machine.
 
-        var contactsObject = new Contact(0, 0, 0);
-        Console.WriteLine($"addContactObject data : {contactsObject.Prepare()}");
-        var contactsResponse = await apiService.Contact<ContactResponse>(token, contactsObject);
-        if (contactsResponse.success == true)
-            Console.WriteLine($"List of Contact Success Response value: total_pages: {contactsResponse.total_pages} and total_records: {contactsResponse.total_records} and contacts: {contactsResponse.contacts}");
-        else
-            Console.WriteLine($"List of Contact Error Response Code:{contactsResponse.code} and Message: {contactsResponse.message}");
-        Console.ReadKey();
+For webhooks, Meet Hour must reach the receiver: expose `http://localhost:8080/webhooks/receive` with a tunnel (for
+example ngrok or cloudflared) and paste the public URL in the portal under Developers > Webhook Setup. The Webhooks
+page can also send itself a signed test event.
 
-   ```
-
-9. To make changes in the edit contact details: => https://docs.v-empower.com/docs/MeetHour-API/28cae9187d215-edit-contact
-
-   ```
-        using System;
-        using System.Threading.Tasks;
-        using static EditContact;
-
-        //need to change the values
-        var editContactObject = new EditContact("id","country_code ", "EMAIL","Fristname","lastname","phone","Image","1");
-        var editContactResponse = await apiService.EditContact<EditContactResponse>(token, editContactObject);
-        if (editContactResponse.success == true)
-            Console.WriteLine($"Edit Contact Success Response value: data: {editContactResponse.data}");
-        else
-            Console.WriteLine($"Edit Contact Error Response Code:{editContactResponse.code} and Message: {editContactResponse.message}");
-        Console.ReadKey();
-
-   ```
-
-10. To get Upcoming Meetings: => https://docs.v-empower.com/docs/MeetHour-API/31df88388416d-upcoming-meetings
-
-    ```
-        using System;
-        using System.Threading.Tasks;
-        using static UpcomingMeetings;
-
-        var upcomingMeetingsObject = new UpcomingMeetings();
-        var upcomingMeetingsResponse = await apiService.UpcomingMeetings<UpcomingMeetingsResponse>(token, upcomingMeetingsObject);
-        if (upcomingMeetingsResponse.success == true)
-            Console.WriteLine($"Upcoming Meetings Response Success Response value: total_pages: {upcomingMeetingsResponse.total_pages} and total_records: {upcomingMeetingsResponse.total_records} and Meetings: {upcomingMeetingsResponse.meetings}");
-        else
-            Console.WriteLine($"Upcoming Meetings Error Response Message: {upcomingMeetingsResponse.message}");
-        Console.ReadKey();
-
-    ```
-
-11. To archive a meeting: => https://docs.v-empower.com/docs/MeetHour-API/1dd64523cc6bf-archive-meeting
-
-    ```
-        using System;
-        using System.Threading.Tasks;
-        using static ArchiveMeetings;
-
-        var archiveMeetingsObject = new ArchiveMeetings(Id);
-        var archiveMeetingsResponse = await apiService.ArchiveMeetings<ArchiveMeetingsResponse>(token, archiveMeetingsObject);
-        if (archiveMeetingsResponse.success == true)
-            Console.WriteLine($"Archive Meetings Success Response value: Message: {archiveMeetingsResponse.message}");
-        else
-            Console.WriteLine($"Archive Meetings Error Response Message: {archiveMeetingsResponse.message}");
-        Console.ReadKey();
-
-    ```
-
-12. To get the details of a missed meeting: => https://docs.v-empower.com/docs/MeetHour-API/92998e2dda102-missed-meetings
-
-    ```
-        using System;
-        using System.Threading.Tasks;
-        using static MissedMeetings;
-
-        var missedMeetingsObject = new MissedMeetings();
-        var missedMeetingsResponse = await apiService.MissedMeetings<MissedMeetingsResponse>(token, missedMeetingsObject);
-        if (missedMeetingsResponse.success == true)
-            Console.WriteLine($"Complete Meetings List Success Response value: total_pages: {missedMeetingsResponse.total_pages} and total_records: {missedMeetingsResponse.total_records} and Meetings: {missedMeetingsResponse.meetings}");
-        else
-            Console.WriteLine($"Complete Meetings List Error Response Message: {missedMeetingsResponse.message}");
-        Console.ReadKey();
-
-    ```
-
-13. To get completed meetings: => https://docs.v-empower.com/docs/MeetHour-API/aa9ef6a678250-completed-meetings
-
-    ```
-        using System;
-        using System.Threading.Tasks;
-        using static CompletedMeetings;
-
-        var completedMeetingsObject = new CompletedMeetings();
-        var completedMeetingsResponse = await apiService.CompletedMeetings<CompletedMeetingsResponse>(token, completedMeetingsObject);
-        if (completedMeetingsResponse.success == true)
-            Console.WriteLine($"Complete Meetings List Success Response value: total_pages: {completedMeetingsResponse.total_pages} and total_records: {completedMeetingsResponse.total_records} and Meetings: {completedMeetingsResponse.meetings}");
-        else
-            Console.WriteLine($"Complete Meetings List Error Response Message: {completedMeetingsResponse.message}");
-        Console.ReadKey();
-    ```
-
-14. To edit an edit meeting: => https://docs.v-empower.com/docs/MeetHour-API/5dedde36380b4-meeting-edit-meeting
-
-    ```
-        using System;
-        using System.Threading.Tasks;
-        using static EditMeeting;
-
-        var editMeetingObject = new EditMeeting("meeting_id");    //need to change the values
-        var editMeetingResponse = await apiService.EditMeeting<EditMeetingResponse>(token, editMeetingObject);
-        if (editMeetingResponse.success == true)
-            Console.WriteLine($"Edit Meeting Success Response value: data: {editMeetingResponse.data}");
-        else
-            Console.WriteLine($"Edit Meeting Error Response Message: {editMeetingResponse.message}");
-        Console.ReadKey();
-
-    ```
-
-15. To view a meeting: => https://docs.v-empower.com/docs/MeetHour-API/7e9a0a1e0da7f-meeting-view-meeting
-
-    ```
-        using System;
-        using System.Threading.Tasks;
-        using static ViewMeeting;
-
-        var viewMeetingsObject = new ViewMeeting("meeting_id");   //need to change the values
-        var viewMeetingsResponse = await apiService.ViewMeeting<ViewMeetingResponse>(token, viewMeetingsObject);
-        if (viewMeetingsResponse.success == true)
-            Console.WriteLine($"View Meetings Response Success Response value: Meeting: {viewMeetingsResponse.meeting}, Occurrences: {viewMeetingsResponse.occurrences} and Meeting_attendees: {viewMeetingsResponse.meeting_attendees},  Meeting_groups: {viewMeetingsResponse.meeting_groups},and Organizer: {viewMeetingsResponse.organizer}");
-        else
-            Console.WriteLine($"View Meetings Error Response Message: {viewMeetingsResponse.message}");
-        Console.ReadKey();
-
-    ```
-
-16. To get all the recordings list: => https://docs.v-empower.com/docs/MeetHour-API/ce7c4fd8cae7e-recording-list
-
-    ```
-        using System;
-        using System.Threading.Tasks;
-        using static RecordingsList;
-
-        var recordingsListObject = new RecordingsList("Local"); // 'Dropbox'/'Local'/'Custom'
-        var recordingsListResponse = await apiService.RecordingsList<RecordingsListResponse>(token, recordingsListObject);
-        if (recordingsListResponse.success == true)
-            Console.WriteLine($"Recording List Success Response value: dropbox_recordings: {recordingsListResponse.dropbox_recordings}, meethour_recordings: {recordingsListResponse.meethour_recordings}, custom_recordings: {recordingsListResponse.custom_recordings}, total_pages: {recordingsListResponse.total_pages} and total_records: {recordingsListResponse.total_records}");
-        else
-            Console.WriteLine($"Recording List Error Response Code:{recordingsListResponse.code} and Message: {recordingsListResponse.message}");
-        Console.ReadKey();
-
-    ```
+API reference: https://docs.v-empower.com/docs/MeetHour-API/
