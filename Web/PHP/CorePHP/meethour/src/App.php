@@ -508,7 +508,6 @@ final class App
             'presentation_mode' => $r->str('presentation_mode') === '1' ? 1 : 0,
             'share_audio' => $r->str('share_audio') === '1' ? 1 : 0,
             'share_video' => $r->str('share_video') === '1' ? 1 : 0,
-            'enable_visitors_mode' => $r->str('enable_visitors_mode') === '1' ? 1 : 0,
             'default_recording_storage' => in_array($r->str('default_recording_storage'), ['Local', 'Custom', 'Dropbox', 'OneDrive'], true) ? $r->str('default_recording_storage') : 'Local',
             'send_calendar_invite' => $r->str('send_calendar_invite') === '1' ? 1 : 0,
             'is_show_portal' => 1,
@@ -575,7 +574,6 @@ final class App
             'presentation_mode' => !isset($settings['PRESENTATION_MODE']) || (string) $settings['PRESENTATION_MODE'] === '1' ? '1' : '',
             'share_audio' => !isset($settings['SHARE_AUDIO']) || (string) $settings['SHARE_AUDIO'] === '1' ? '1' : '',
             'share_video' => !isset($settings['SHARE_VIDEO']) || (string) $settings['SHARE_VIDEO'] === '1' ? '1' : '',
-            'enable_visitors_mode' => isset($settings['ENABLE_VISITORS_MODE']) && (string) $settings['ENABLE_VISITORS_MODE'] === '1' ? '1' : '',
         ];
     }
 

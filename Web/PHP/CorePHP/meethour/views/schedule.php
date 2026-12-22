@@ -139,7 +139,6 @@ $action = $this->url('schedule', ['meeting_id' => $editId]);
         <?php foreach (['ALLOW_GUEST' => 'Guests can join', 'ENABLE_LOBBY' => 'Lobby', 'JOIN_ANYTIME' => 'Join anytime'] as $key => $label): ?>
           <label class="mh-check"><input type="checkbox" name="options[]" value="<?= $key ?>"<?= in_array($key, $options, true) ? ' checked' : '' ?>> <?= $label ?></label>
         <?php endforeach; ?>
-        <label class="mh-check"><input type="checkbox" name="enable_visitors_mode" value="1"<?= $checked('enable_visitors_mode', false) ?>> Visitors mode</label>
         <label class="mh-check"><input type="checkbox" name="send_calendar_invite" value="1"<?= $checked('send_calendar_invite', true) ?>> Send calendar invite</label>
       </div>
       <div class="mh-form-row mh-mt">
