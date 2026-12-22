@@ -2,7 +2,8 @@
 
 The [Flutter example](../../Mobile/Flutter) running in the browser. `lib/main.dart` only starts that app
 (`MeetHourExampleApp`, a path dependency on `Mobile/Flutter/MeetHourSDKTest`), so every screen is shared. From
-900 px wide it shows the web examples' sidebar layout with the shared kit's colours; the page's loading screen uses
+900 px wide it shows the sidebar layout in the Meet Hour dashboard's look (blue sidebar, rounded content panel); the
+page's loading screen uses
 `web/assets/meethour-ui.css` from [Web/_shared](../_shared). Meetings are embedded with the Meet Hour conference
 script; the JWT and passcode are passed to it.
 
@@ -60,7 +61,7 @@ is `localhost`.
 | Join | Choose a meeting and how you want to join (organizer, moderators, participants, guest) | `meetings.viewMeeting`, `meetings.generateJwt` |
 | Contacts | People you can invite to meetings (search, add, edit, delete; groups) | `contacts.listContacts`, `searchContacts`, `addContact`, `editContact`, `deleteContact`, `listGroups`, `addGroup`, `listGroupContacts` |
 | Recordings | Cloud recordings (play, delete, default storage) | `recordings.listRecordings`, `getRecording`, `deleteRecording`, `storage.saveDefaultStorage` |
-| Webinars | List, schedule, role links, join with a role token, registrants (needs the Webinar plan; otherwise an upgrade notice) | `webinars.listWebinars`, `scheduleWebinar`, `viewWebinar`, `webinarToken`, `listRegistrants`, `createRegistrant`, `deleteWebinar` |
+| Webinars | List and schedule (registration none / landing page / own page, capacity, "Notify people"). A webinar opens in tabs: **Overview** (details, role links, join with a role token), **Registration** (mode, capacity, closing time, form fields, questions, landing page, media, price, reminders, banner), **Registrants** (view with join link, resend, delete one or many, add, import from CSV / pasted lines / a contact group, export CSV), **Payments** and **People** (roles, main stage or backstage, invitations; an info notice where the server has no participants API yet). Needs the Webinar plan; otherwise an upgrade notice | `webinars.listWebinars`, `scheduleWebinar`, `viewWebinar`, `deleteWebinar`, `webinarToken`, `viewRegistration`, `updateRegistration`, `uploadRegistrationMedia`, `createRegistrant`, `listRegistrants`, `viewRegistrant`, `resendRegistrantEmail`, `deleteRegistrants`, `importRegistrants`, `exportRegistrants`, `listWebinarPayments`, `listParticipants`, `addParticipant`, `updateParticipant`, `removeParticipant` |
 
 Every screen ends with **API calls on this screen**: the SDK methods it uses and the last raw request and response.
 
