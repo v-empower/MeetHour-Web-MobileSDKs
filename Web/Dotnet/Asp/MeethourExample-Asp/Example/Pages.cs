@@ -1106,143 +1106,9 @@ public static class Pages
 
     // ==================================================================================================== Webinars
 
-    public static async Task<Page> Webinars(Ctx ctx)
-    {
-        var c = await Client(ctx);
-        var p = new Page("webinars", "Webinars", "Webinars with registration, panelists and an audience.");
-        if (c == null) return p.Add(Ui.NotConnected());
-        if (ctx.IsPost)
-        {
-            var op = ctx.Param("op");
-            JsonElement? res = null;
-            var back = "webinars";
-            if (op == "schedule")
-            {
-                var visitors = ctx.Param("visitors") != "";
-                var q = D("title", ctx.Param("title"), "topic", ctx.Param("title"),
-                    "startAt", ctx.Param("startAt").Replace('T', ' ') + ":00", "endAt", ctx.Param("endAt").Replace('T', ' ') + ":00",
-                    "timezone", ctx.Param("timezone", "UTC"), "setup", D("visitors", visitors));
-                if (visitors) q["visitorsToggleMode"] = "new-guests-only";
-                // One person per line: name, e-mail, role.
-                var people = new List<Dictionary<string, object?>>();
-                foreach (var line in ctx.Param("people").Split('\n'))
-                {
-                    var parts = line.Trim().Split(',');
-                    if (parts.Length >= 2 && parts[0].Trim() != "")
-                        people.Add(D("name", parts[0].Trim(), "email", parts[1].Trim(), "role", parts.Length > 2 ? parts[2].Trim() : "panelist"));
-                }
-                if (people.Count > 0) q["people"] = people;
-                if (ctx.Param("videoUrl") != "") { q["videoSource"] = "url"; q["videoUrl"] = ctx.Param("videoUrl"); }
-                res = await ctx.Call("webinars.scheduleWebinar", q, () => c.Webinars.ScheduleWebinarAsync(q));
-                var room = J.Str(res, "room", "data.room", "meeting.meeting_id");
-                if (room != "") back = "webinars?room=" + Enc(room);
-            }
-            else if (op == "delete")
-            {
-                var q = D("room", ctx.Param("room"));
-                res = await ctx.Call("webinars.deleteWebinar", q, () => c.Webinars.DeleteWebinarAsync(q));
-            }
-            else if (op == "registrant")
-            {
-                var q = D("room", ctx.Param("room"), "email", ctx.Param("email"), "first_name", ctx.Param("first_name"), "last_name", ctx.Param("last_name"));
-                res = await ctx.Call("webinars.createRegistrant", q, () => c.Webinars.CreateRegistrantAsync(q));
-                back = "webinars?room=" + Enc(ctx.Param("room"));
-            }
-            if (res == null && IsPlanError(ctx)) ctx.Flash("warning", "Webinars need the Webinar plan", ctx.LastError);
-            else FlashResult(ctx, res, "Saved", J.Str(res, "message"));
-            return p.Redirect(back);
-        }
-        var list = await ctx.Call("webinars.listWebinars", new { }, () => c.Webinars.ListWebinarsAsync());
-        if (list == null && IsPlanError(ctx))
-        {
-            ctx.Alerts.Clear();
-            return p.Add(Ui.Alert("warning", "Webinars need the Webinar plan", ctx.LastError)
-                .Set("href", "https://portal.meethour.io/customer/subscription").Set("linkLabel", "Upgrade"));
-        }
-        var roomId = ctx.Param("room");
-        if (roomId != "")
-        {
-            var q = D("room", roomId);
-            var w = await ctx.Call("webinars.viewWebinar", q, () => c.Webinars.ViewWebinarAsync(q));
-            var d = J.Obj(w, "schedule", "data.schedule", "data", "webinar");
-            var title = J.Str(d, "title");
-            if (title == "") title = J.Str(w, "meeting.topic", "data.title");
-            var card = Ui.Card(title == "" ? "Webinar " + roomId : title, "");
-            var kv = Ui.Kv();
-            kv.Add("items", Ui.Item("Room", roomId).Set("mono", true).Set("copy", roomId));
-            kv.Add("items", Ui.Item("Starts", When(J.Str(d, "startAt", "start_at", "start_time"))));
-            kv.Add("items", Ui.Item("Ends", When(J.Str(d, "endAt", "end_at", "end_time"))));
-            kv.Add("items", Ui.Item("Time zone", J.Str(d, "timezone")));
-            var joinUrl = J.Str(w, "joinURL");
-            if (joinUrl != "") kv.Add("items", Ui.Item("Join link", joinUrl).Set("href", joinUrl).Set("copy", joinUrl));
-            card.Child(kv);
-            var links = Ui.Kv();
-            foreach (var role in new[] { "moderator", "panelist", "presenter", "participant", "visitor" })
-            {
-                var tq = D("room", roomId, "role", role);
-                var tok = await ctx.Call("webinars.webinarToken", tq, () => c.Webinars.WebinarTokenAsync(tq));
-                var url = J.Str(tok, "joinURL", "data.joinURL", "data.url", "url", "data.join_url");
-                var token = J.Str(tok, "data.token", "token", "data.jwt", "jwt");
-                if (url == "" && token != "") url = "https://" + ConferenceDomain + "/" + roomId + "?jwt=" + token;
-                links.Add("items", Ui.Item(Humanize(role), url).Set("href", url).Set("copy", url));
-            }
-            card.Child(Ui.Text("Role links").Set("heading", true)).Child(links);
-            p.Add(card);
+    public static Task<Page> Webinars(Ctx ctx) => Example.Webinars.Render(ctx);
 
-            var rq = D("room", roomId, "limit", 50);
-            var regs = await ctx.Call("webinars.listRegistrants", rq, () => c.Webinars.ListRegistrantsAsync(rq));
-            var rt = Ui.Table("Name", "E-mail", "Registered");
-            foreach (var r in J.List(regs, "registrants", "data"))
-            {
-                var row = Ui.Row();
-                row.Add("cells", Ui.Cell((J.Str(r, "first_name") + " " + J.Str(r, "last_name")).Trim()));
-                row.Add("cells", Ui.Cell(J.Str(r, "email")));
-                row.Add("cells", Ui.Cell(J.Str(r, "created_at", "registered_at")));
-                rt.Add("rows", row);
-            }
-            rt.Set("emptyState", Ui.Empty("No registrants yet", "Share the visitor link or add a registrant."));
-            var rf = Ui.Form("webinars", "post", "Add registrant");
-            rf.Add("items", Ui.Field("hidden", "op", "", "registrant"));
-            rf.Add("items", Ui.Field("hidden", "room", "", roomId));
-            rf.Add("items", Ui.FormRow()
-                .Add("items", Ui.Field("text", "first_name", "First name", "").Set("required", true))
-                .Add("items", Ui.Field("text", "last_name", "Last name", ""))
-                .Add("items", Ui.Field("email", "email", "E-mail", "").Set("required", true)));
-            p.Add(Ui.Card("Registrants", "").Child(rt).Child(rf));
-        }
-        var t = Ui.Table("Webinar", "Starts", "Ends", "");
-        foreach (var w in J.List(list, "webinars", "schedules", "data"))
-        {
-            var r = J.Str(w, "room", "meeting_id");
-            var row = Ui.Row();
-            row.Add("cells", Ui.Cell(J.Str(w, "title", "topic")).Set("sub", r).Set("subMono", true));
-            row.Add("cells", Ui.Cell(When(J.Str(w, "startAt", "start_at", "start_time"))));
-            row.Add("cells", Ui.Cell(When(J.Str(w, "endAt", "end_at", "end_time"))));
-            row.Add("actions", Ui.Link("View", "webinars?room=" + Enc(r)).Set("style", "secondary").Set("sm", true));
-            row.Add("actions", Ui.Post("Delete", "webinars", H("op", "delete", "room", r), "Delete this webinar?").Set("style", "ghost").Set("sm", true));
-            t.Add("rows", row);
-        }
-        t.Set("emptyState", Ui.Empty("No webinars yet", "Schedule one below."));
-        p.Add(Ui.Card("Webinars", "").Child(t));
-
-        var start = DateTime.Today.AddDays(1).AddHours(DateTime.Now.Hour);
-        var f = Ui.Form("webinars", "post", "Schedule webinar");
-        f.Add("items", Ui.Field("hidden", "op", "", "schedule"));
-        f.Add("items", Ui.FormRow()
-            .Add("items", Ui.Field("text", "title", "Title", "").Set("required", true))
-            .Add("items", Ui.Field("text", "timezone", "Time zone", "UTC").Set("required", true)));
-        f.Add("items", Ui.FormRow()
-            .Add("items", Ui.Field("datetime-local", "startAt", "Starts", start.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)).Set("required", true))
-            .Add("items", Ui.Field("datetime-local", "endAt", "Ends", start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)).Set("required", true)));
-        f.Add("items", Ui.Field("textarea", "people", "People (one per line: name, e-mail, role)", "")
-            .Set("placeholder", "Anna Lee, anna@example.com, panelist\nRaj Kumar, raj@example.com, presenter")
-            .Set("hint", "Roles: moderator, panelist, presenter, participant."));
-        f.Add("items", Ui.Field("url", "videoUrl", "Video URL (optional)", "").Set("hint", "A pre-recorded video to play instead of a live stage."));
-        f.Add("items", Ui.Checks().Add("items", Ui.Check("visitors", "1", "Visitors mode (large audience)", true)));
-        return p.Add(Ui.Card("Schedule a webinar", "").Child(f));
-    }
-
-    private static bool IsPlanError(Ctx ctx)
+    internal static bool IsPlanError(Ctx ctx)
     {
         var e = ctx.LastError.ToLowerInvariant();
         return ctx.LastStatus is 403 or 402 || e.Contains("plan") || e.Contains("upgrade") || e.Contains("subscription");
@@ -1574,7 +1440,7 @@ public static class Pages
         return output;
     }
 
-    private static void FlashResult(Ctx ctx, JsonElement? res, string title, string message)
+    internal static void FlashResult(Ctx ctx, JsonElement? res, string title, string message)
     {
         if (res != null) ctx.Flash("success", title, message == "" ? "The request succeeded." : message);
         else if (ctx.Alerts.Count > 0) ctx.Flash("danger", ctx.Alerts[0].Str("title"), ctx.Alerts[0].Str("text"));

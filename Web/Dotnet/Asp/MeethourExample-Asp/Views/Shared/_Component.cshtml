@@ -47,7 +47,7 @@
             {
               var cells = r.Items("cells").ToList();
               <tr>
-                @if (selectForm != "") { <td><input type="checkbox" name="contact_id" value="@r.Str("select")" form="@selectForm" aria-label="Select"></td> }
+                @if (selectForm != "") { <td><input type="checkbox" name="@(x.Str("selectName") == "" ? "contact_id" : x.Str("selectName"))" value="@r.Str("select")" form="@selectForm" aria-label="Select"></td> }
                 @foreach (var cell in cells)
                 {
                   <td>
@@ -83,6 +83,10 @@
           @if (i.Str("copy") != "") { <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="@i.Str("copy")">Copy</button> }</dd>
       }
     </dl>
+    break;
+
+  case "group":
+    foreach (var child in x.Items("children")) { @await Html.PartialAsync("_Component", child) }
     break;
 
   case "code":

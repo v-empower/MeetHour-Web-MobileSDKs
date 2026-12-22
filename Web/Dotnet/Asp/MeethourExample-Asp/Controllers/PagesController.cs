@@ -68,6 +68,8 @@ public sealed class PagesController : Controller
         {
             page = await build(ctx);
             if (page.RedirectTo != "") return Redirect("~/" + page.RedirectTo);
+            if (page.IsDownload)
+                return File(Encoding.UTF8.GetBytes(page.Str("downloadContent")), page.Str("downloadType"), page.Str("downloadName"));
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {

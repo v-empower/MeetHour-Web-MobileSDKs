@@ -48,6 +48,19 @@ public sealed class Ctx
         return await reader.ReadToEndAsync();
     }
 
+    /// <summary>An uploaded file.</summary>
+    public sealed record UploadedFile(byte[] Bytes, string FileName, string ContentType);
+
+    /// <summary>The uploaded file in a multipart field, or null when none was chosen.</summary>
+    public async Task<UploadedFile?> Upload(string name)
+    {
+        if (!Request.HasFormContentType || Request.Form.Files.GetFile(name) is not { Length: > 0 } file) return null;
+        using var ms = new MemoryStream();
+        await file.CopyToAsync(ms);
+        return new UploadedFile(ms.ToArray(), string.IsNullOrEmpty(file.FileName) ? name : file.FileName,
+            string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType);
+    }
+
     /// <summary>Base URL of this app as the browser sees it (for the webhook receiver URL).</summary>
     public string Origin
     {

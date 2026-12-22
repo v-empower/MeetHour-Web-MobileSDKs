@@ -9,6 +9,10 @@
   <form method="post" action="@a.Str("post")" style="display:inline" data-mh-confirm="@(a.Str("confirm") == "" ? null : a.Str("confirm"))">
     @if (a["fields"] is Dictionary<string, string> fields) { foreach (var f in fields) { <input type="hidden" name="@f.Key" value="@f.Value"> } }
     @if (a["multi"] is Dictionary<string, List<string>> multi) { foreach (var f in multi) { foreach (var v in f.Value) { <input type="hidden" name="@f.Key" value="@v"> } } }
+    @foreach (var sel in a.Items("selects"))
+    {
+      <select class="mh-select" name="@sel.Str("name")" aria-label="@sel.Str("label")" style="width:auto;display:inline-block">@foreach (var o in sel.Items("options")) { <option value="@o.Str("value")" selected="@o.Bool("selected")">@o.Str("label")</option> }</select>
+    }
     <button type="submit" class="@cls">@a.Str("label")</button>
   </form>
 }

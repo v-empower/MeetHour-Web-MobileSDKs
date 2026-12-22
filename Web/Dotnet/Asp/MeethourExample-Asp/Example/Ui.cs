@@ -108,6 +108,15 @@ public sealed class Page : Ui.C
     public Page Redirect(string to) { Set("redirect", to); return this; }
     public string RedirectTo => Str("redirect");
 
+    /// <summary>A file to send instead of a page (the registrants CSV export).</summary>
+    public Page Download(string fileName, string contentType, string content)
+    {
+        Set("downloadName", fileName).Set("downloadType", contentType).Set("downloadContent", content);
+        return this;
+    }
+
+    public bool IsDownload => ContainsKey("downloadName");
+
     /// <summary>Adds the connection badge, alerts, field errors and the API panel. Call once before rendering.</summary>
     public Page Finish(Ctx ctx)
     {

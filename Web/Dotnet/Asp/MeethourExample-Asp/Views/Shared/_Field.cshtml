@@ -45,7 +45,7 @@ else
     }
     else
     {
-      <input class="mh-input" type="@type" id="@f.Str("id")" name="@f.Str("name")" value="@(type is "file" or "password" ? null : f.Str("value"))" required="@f.Bool("required")" placeholder="@(f.Str("placeholder") == "" ? null : f.Str("placeholder"))" min="@f["min"]" max="@f["max"]" minlength="@f["minlength"]" accept="@f["accept"]" autocomplete="@f["autocomplete"]" aria-invalid="@(err == "" ? null : "true")">
+      <input class="mh-input" type="@type" id="@f.Str("id")" name="@f.Str("name")" value="@(type is "file" or "password" ? null : f.Str("value"))" required="@f.Bool("required")" placeholder="@(f.Str("placeholder") == "" ? null : f.Str("placeholder"))" min="@f["min"]" max="@f["max"]" step="@f["step"]" minlength="@f["minlength"]" accept="@f["accept"]" autocomplete="@f["autocomplete"]" aria-invalid="@(err == "" ? null : "true")">
     }
     @if (f.Str("hint") != "") { <span class="mh-hint">@f.Str("hint")</span> }
     @if (err != "") { <span class="mh-error-text">@err</span> }
