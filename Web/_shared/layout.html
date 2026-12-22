@@ -136,6 +136,17 @@
               <label class="mh-check"><input type="checkbox"> Thu</label><label class="mh-check"><input type="checkbox"> Fri</label><label class="mh-check"><input type="checkbox"> Sat</label>
             </div>
           </fieldset>
+          <fieldset class="mh-fieldset">
+            <legend>Meeting tools</legend>
+            <div class="mh-checks">
+              <label class="mh-check"><input type="checkbox" name="options[]" value="WHITE_BOARD" checked> Whiteboard</label>
+              <label class="mh-check"><input type="checkbox" name="options[]" value="LIVEPAD" checked> LivePad</label>
+              <label class="mh-check"><input type="checkbox" name="presentation_mode" value="1" checked> Presentation mode</label>
+              <label class="mh-check"><input type="checkbox" name="share_audio" value="1" checked> Share audio</label>
+              <label class="mh-check"><input type="checkbox" name="share_video" value="1" checked> Share video</label>
+            </div>
+            <p class="mh-hint mh-mt">Unchecked tools are sent as 0. Moderators always have Presentation mode, Share audio and Share video in the meeting.</p>
+          </fieldset>
           <div class="mh-form-actions">
             <button type="button" class="mh-btn mh-btn-secondary">Cancel</button>
             <button type="submit" class="mh-btn">Schedule a meeting</button>
