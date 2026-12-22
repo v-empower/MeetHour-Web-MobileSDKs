@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_datetime_picker_plus/flutter_datetime_picker_plus.dart' as picker;
-import 'package:meet_hour/meet_hour.dart';
-import 'package:meet_hour/types/contacts_type.dart';
-import 'package:meet_hour/types/schedule_meeting_type.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:syncfusion_flutter_datepicker/datepicker.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:intl/intl.dart';
-import 'package:flutter_native_timezone/flutter_native_timezone.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:MeetHourSDKTest/services/session.dart';
 import 'package:MeetHourSDKTest/theme/app_theme.dart';
+import 'package:MeetHourSDKTest/widgets/common.dart';
 
 // Create a Form widget.
 class MyCustomForm extends StatefulWidget {
@@ -55,21 +53,18 @@ class MyCustomFormState extends State<MyCustomForm> {
   @override
   void initState() {
     super.initState();
-    _loadTokenAndContacts();
+    MeetHourSession.instance.addListener(refreshTokenStatus);
+    refreshTokenStatus();
   }
 
-  Future<void> _loadTokenAndContacts() async {
-    final prefs = await SharedPreferences.getInstance();
-    final accessToken = prefs.getString('access_token');
-    if (!mounted) return;
-    setState(() => hasToken = (accessToken ?? '').isNotEmpty);
-    if (hasToken) await _loadContactsAndTimezones();
+  @override
+  void dispose() {
+    MeetHourSession.instance.removeListener(refreshTokenStatus);
+    super.dispose();
   }
 
   Future<void> refreshTokenStatus() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('access_token');
-    final updatedStatus = (token ?? '').isNotEmpty;
+    final updatedStatus = MeetHourSession.instance.isConnected;
     if (!mounted || updatedStatus == hasToken) return;
     setState(() => hasToken = updatedStatus);
     if (hasToken) await _loadContactsAndTimezones();
@@ -86,10 +81,8 @@ class MyCustomFormState extends State<MyCustomForm> {
   // not a GlobalKey<MyCustomFormState>.
 
   Widget loader() {
-    return Container(
-      child: CircularProgressIndicator(
-        semanticsLabel: 'Circular progress indicator',
-      ),
+    return const CircularProgressIndicator(
+      semanticsLabel: 'Circular progress indicator',
     );
   }
 
@@ -97,9 +90,6 @@ class MyCustomFormState extends State<MyCustomForm> {
     return SizedBox.shrink();
   }
 
-  void onDateSelectionChanged(DateRangePickerSelectionChangedArgs args) {
-    print(args.value);
-  }
 
   Future<void> getTimezone() async {
     if (isLoadingTimezones) return;
@@ -108,17 +98,10 @@ class MyCustomFormState extends State<MyCustomForm> {
       timezonesError = null;
     });
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final accessToken = prefs.getString('access_token');
-      if (accessToken == null || accessToken.isEmpty) {
-        throw StateError('Get an access token on the Home page first.');
-      }
-
-      final response = await ApiServices.timezone(accessToken);
-      if (response is! Map || response['timezones'] is! List) {
-        throw StateError(response is Map
-            ? response['message']?.toString() ?? 'No time zones were returned.'
-            : 'The time zone request returned an invalid response.');
+      final response = await MeetHourSession.instance
+          .run('utility.getTimezones', const {}, (c) => c.utility.getTimezones());
+      if (response['timezones'] is! List) {
+        throw StateError(response['message']?.toString() ?? 'No time zones were returned.');
       }
       final fetched = (response['timezones'] as List)
           .whereType<Map>()
@@ -135,7 +118,7 @@ class MyCustomFormState extends State<MyCustomForm> {
       }
     } catch (error) {
       debugPrint('Load time zones: $error');
-      if (mounted) setState(() => timezonesError = error.toString());
+      if (mounted) setState(() => timezonesError = MeetHourSession.describeError(error));
     } finally {
       if (mounted) setState(() => isLoadingTimezones = false);
     }
@@ -143,9 +126,9 @@ class MyCustomFormState extends State<MyCustomForm> {
 
   void addParticipant(List participants) {
     var attendees = [];
-    participants.forEach((element) {
+    for (final element in participants) {
       attendees.add(element.toString().split(',')[0].split('-')[1]);
-    });
+    }
     setState(() {
       attend = attendees;
     });
@@ -153,7 +136,9 @@ class MyCustomFormState extends State<MyCustomForm> {
 
   void addModerator(List moderators) {
     var hosts = [];
-    moderators.forEach((element) {hosts.add(element.toString().split(',')[0].split('-')[1]);});
+    for (final element in moderators) {
+      hosts.add(element.toString().split(',')[0].split('-')[1]);
+    }
     setState(() {
       hostusers = hosts;
     });
@@ -166,23 +151,15 @@ class MyCustomFormState extends State<MyCustomForm> {
       contactsError = null;
     });
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final accessToken = prefs.getString('access_token');
-      if (accessToken == null || accessToken.isEmpty) {
-        throw StateError('Get an access token on the Home page first.');
-      }
       const pageSize = 10;
       final fetchedContacts = <Map>[];
       final seenIds = <String>{};
       for (var page = 1; page <= 100; page++) {
-        final response = await ApiServices.contactsList(
-          accessToken,
-          ContactsType(exclude_hosts: 0, limit: pageSize, page: page),
-        );
-        if (response is! Map || response['contacts'] is! List) {
-          throw StateError(response is Map
-              ? response['message']?.toString() ?? 'No contacts were returned.'
-              : 'The contacts request returned an invalid response.');
+        final params = {'exclude_hosts': 0, 'limit': pageSize, 'page': page};
+        final response = await MeetHourSession.instance
+            .run('contacts.listContacts', params, (c) => c.contacts.listContacts(params));
+        if (response['contacts'] is! List) {
+          throw StateError(response['message']?.toString() ?? 'No contacts were returned.');
         }
         final pageContacts = (response['contacts'] as List)
             .whereType<Map>()
@@ -209,7 +186,7 @@ class MyCustomFormState extends State<MyCustomForm> {
       }
     } catch (error) {
       debugPrint('Load contacts: $error');
-      if (mounted) setState(() => contactsError = error.toString());
+      if (mounted) setState(() => contactsError = MeetHourSession.describeError(error));
     } finally {
       if (mounted) setState(() => isLoadingContacts = false);
     }
@@ -262,7 +239,10 @@ class MyCustomFormState extends State<MyCustomForm> {
     });
     String timezoneResponse = '';
     try {
-      timezoneResponse = await FlutterNativeTimezone.getLocalTimezone();
+      // flutter_timezone 5 returns a TimezoneInfo, older versions a String.
+      final Object localZone = await FlutterTimezone.getLocalTimezone();
+      timezoneResponse =
+          localZone is String ? localZone : (localZone as dynamic).identifier as String;
       var now = DateTime.now();
 
   String formattedDate = DateFormat('dd-MM-yyyy').format(now);
@@ -281,25 +261,26 @@ class MyCustomFormState extends State<MyCustomForm> {
     meridiem = 'AM'; // or handle error
   }
       final prefs = await SharedPreferences.getInstance();
-      final String? access_token = prefs.getString('access_token');
-
-      Map<String, dynamic> response = await ApiServices.scheduleMeeting(
-          access_token.toString(),
-          ScheduleMeetingType(
-              meetingDate: formattedDate,
-              meetingMeridiem: meridiem,
-              meetingName: "Quick Meeting",
-              meetingTime: time,
-              passcode: "123456",
-              send_calendar_invite: 1,
-              is_show_portal: 1,
-              timezone: timezoneResponse));
+      final params = <String, dynamic>{
+        'meeting_name': 'Quick Meeting',
+        'passcode': '123456',
+        'meeting_date': formattedDate,
+        'meeting_time': time,
+        'meeting_meridiem': meridiem,
+        'duration_hr': 1,
+        'duration_min': 0,
+        'timezone': timezoneResponse,
+        'send_calendar_invite': 1,
+        'is_show_portal': 1,
+      };
+      final response = await MeetHourSession.instance
+          .run('meetings.scheduleMeeting', params, (c) => c.meetings.scheduleMeeting(params));
       if (response['success'] == true) {
         await prefs.setString('meeting_id', response['data']['meeting_id']);
         return response;
       }
     } catch (e) {
-      print(e);
+      if (mounted) showMessage(context, MeetHourSession.describeError(e));
     } finally {
       setState(() {
         isInstant = false;
@@ -365,27 +346,28 @@ class MyCustomFormState extends State<MyCustomForm> {
     });
     try {
       final prefs = await SharedPreferences.getInstance();
-      final String? access_token = prefs.getString('access_token');
-
-      Map<String, dynamic> response = await ApiServices.scheduleMeeting(
-          access_token.toString(),
-          ScheduleMeetingType(
-              meetingDate: meetingDate,
-              meetingMeridiem: meetingMeridiem,
-              meetingName: meetingName,
-              meetingTime: meetingTime,
-              send_calendar_invite: 1,
-              is_show_portal: 1,
-              passcode: passcode,
-              timezone: meetingTimezone,
-              attend: attend,
-              hostusers: hostusers));
+      final params = <String, dynamic>{
+        'meeting_name': meetingName,
+        'passcode': passcode,
+        'meeting_date': meetingDate,
+        'meeting_time': meetingTime,
+        'meeting_meridiem': meetingMeridiem,
+        'duration_hr': 1,
+        'duration_min': 0,
+        'timezone': meetingTimezone,
+        'send_calendar_invite': 1,
+        'is_show_portal': 1,
+        if (attend.isNotEmpty) 'attend': attend,
+        if (hostusers.isNotEmpty) 'hostusers': hostusers,
+      };
+      final response = await MeetHourSession.instance
+          .run('meetings.scheduleMeeting', params, (c) => c.meetings.scheduleMeeting(params));
       if (response['success'] == true) {
         await prefs.setString('meeting_id', response['data']['meeting_id']);
         return response;
       }
     } catch (error) {
-      print(error);
+      if (mounted) showMessage(context, MeetHourSession.describeError(error));
     } finally {
       setState(() {
         isLoader = false;
@@ -465,10 +447,10 @@ class MyCustomFormState extends State<MyCustomForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const AppCardTitle('Access token needed'),
+                  const AppCardTitle('Not connected'),
                   const SizedBox(height: 4),
                   const Text(
-                    'Get an access token on the Home page first.',
+                    'Connect on the Home screen first.',
                     style: TextStyle(color: AppColors.muted),
                   ),
                   const SizedBox(height: 12),
@@ -540,10 +522,6 @@ class MyCustomFormState extends State<MyCustomForm> {
                         ),
                       ),
 
-                      //   SfDateRangePicker(
-                      //   onSelectionChanged: onDateSelectionChanged,
-                      //   selectionMode: DateRangePickerSelectionMode.single,
-                      // ),
                       TextButton(
                           onPressed: () {
                             picker.DatePicker.showDatePicker(context,
@@ -570,7 +548,7 @@ class MyCustomFormState extends State<MyCustomForm> {
           context,
           showTitleActions: true,
           onChanged: (time) {
-            print('change $time'); // Debug: Log time changes
+            debugPrint('change $time'); // Debug: Log time changes
           },
           onConfirm: (time) {
             try {
@@ -602,7 +580,7 @@ class MyCustomFormState extends State<MyCustomForm> {
                 meetingMeridiem = meetingMeridiemTemp;
               });
             } catch (e) {
-              print('Error formatting time: $e');
+              debugPrint('Error formatting time: $e');
               // Fallback values
               setState(() {
                 int hour = time.hour % 12;
@@ -628,7 +606,9 @@ class MyCustomFormState extends State<MyCustomForm> {
       hintText: "Select your timezone",
       border: OutlineInputBorder(),
     ),
-    initialValue: meetingTimezone.isNotEmpty ? meetingTimezone : null,
+    // `value` works on every Flutter version this example supports (initialValue needs 3.35+).
+    // ignore: deprecated_member_use
+    value: meetingTimezone.isNotEmpty ? meetingTimezone : null,
     items: timezones.map((String timezone) {
       return DropdownMenuItem<String>(
         value: timezone,
@@ -790,6 +770,11 @@ class MyCustomFormState extends State<MyCustomForm> {
               ),
             ),
           ),
+          const ApiCallsPanel(methods: [
+            'utility.getTimezones',
+            'contacts.listContacts',
+            'meetings.scheduleMeeting',
+          ]),
         ],
       ),
     );

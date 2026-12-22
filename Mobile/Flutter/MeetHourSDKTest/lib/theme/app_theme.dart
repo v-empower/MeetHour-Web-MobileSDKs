@@ -13,6 +13,14 @@ class AppColors {
   static const successSoft = Color(0xFFDCFCE7);
   static const warning = Color(0xFFB45309);
   static const warningSoft = Color(0xFFFEF3C7);
+  static const danger = Color(0xFFB91C1C);
+  static const dangerSoft = Color(0xFFFEE2E2);
+  // Sidebar of the wide (tablet / web) layout, as in Web/_shared/meethour-ui.css.
+  static const sidebar = Color(0xFF0F172A);
+  static const sidebarText = Color(0xFFCBD5E1);
+  static const sidebarActive = Color(0xFF1E293B);
+  static const codeBackground = Color(0xFF0F172A);
+  static const codeText = Color(0xFFE2E8F0);
 }
 
 ThemeData get appTheme => ThemeData(
@@ -63,14 +71,6 @@ ThemeData get appTheme => ThemeData(
           textStyle: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
-      cardTheme: CardThemeData(
-        color: AppColors.card,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: AppColors.border),
-        ),
-      ),
       dividerColor: AppColors.border,
     );
 
@@ -115,17 +115,22 @@ class AppCard extends StatelessWidget {
   final Widget child;
   final double padding;
 
+  // A Material (not a decorated Container) so list tiles inside a card show their ink and selection.
   @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: EdgeInsets.all(padding),
-        margin: const EdgeInsets.only(bottom: 16),
-        decoration: BoxDecoration(
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Material(
           color: AppColors.card,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.border),
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: AppColors.border),
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(padding),
+            child: SizedBox(width: double.infinity, child: child),
+          ),
         ),
-        child: child,
       );
 }
 

@@ -1,0 +1,252 @@
+import 'package:flutter/material.dart';
+
+import 'package:MeetHourSDKTest/services/session.dart';
+import 'package:MeetHourSDKTest/theme/app_theme.dart';
+import 'package:MeetHourSDKTest/widgets/common.dart';
+
+/// Meeting details: what the meeting is, who is invited, its occurrences, and cancel / delete.
+class MeetingDetailsPage extends StatefulWidget {
+  const MeetingDetailsPage({super.key, required this.meetingId});
+
+  final String meetingId;
+
+  @override
+  State<MeetingDetailsPage> createState() => _MeetingDetailsPageState();
+}
+
+class _MeetingDetailsPageState extends State<MeetingDetailsPage> {
+  final _session = MeetHourSession.instance;
+  Map<String, dynamic>? _response;
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Map<String, dynamic> get _meeting =>
+      _response?['meeting'] is Map ? Map<String, dynamic>.from(_response!['meeting']) : const {};
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final params = {'meeting_id': widget.meetingId};
+      final response = await _session.run('meetings.viewMeeting', params, (c) => c.meetings.viewMeeting(params));
+      if (mounted) setState(() => _response = response);
+    } catch (e) {
+      if (mounted) setState(() => _error = MeetHourSession.describeError(e));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _act(String method, Map<String, dynamic> params, String done,
+      Future<Map<String, dynamic>> Function() call) async {
+    try {
+      await call();
+      if (mounted) showMessage(context, done);
+      await _load();
+    } catch (e) {
+      if (mounted) showMessage(context, MeetHourSession.describeError(e));
+    }
+  }
+
+  Future<void> _cancelMeeting({int? occurrenceId}) async {
+    final ok = await confirmAction(context,
+        title: occurrenceId == null ? 'Cancel meeting?' : 'Cancel this occurrence?',
+        message: occurrenceId == null
+            ? 'Cancels ${widget.meetingId}. Invitees get a cancellation e-mail.'
+            : 'Cancels only this occurrence of ${widget.meetingId}.',
+        confirmLabel: 'Cancel meeting');
+    if (!ok) return;
+    final params = <String, dynamic>{'meeting_id': widget.meetingId, if (occurrenceId != null) 'occurrence_id': occurrenceId};
+    await _act('meetings.cancelMeeting', params, 'Meeting cancelled.',
+        () => _session.run('meetings.cancelMeeting', params, (c) => c.meetings.cancelMeeting(params)));
+  }
+
+  Future<void> _deleteOccurrence(int occurrenceId) async {
+    final ok = await confirmAction(context,
+        title: 'Delete this occurrence?',
+        message: 'Removes this occurrence from the series. The other occurrences stay.',
+        confirmLabel: 'Delete');
+    if (!ok) return;
+    final params = <String, dynamic>{'meeting_id': widget.meetingId, 'occurrence_id': occurrenceId};
+    await _act('meetings.deleteOccurrence', params, 'Occurrence deleted.',
+        () => _session.run('meetings.deleteOccurrence', params, (c) => c.meetings.deleteOccurrence(params)));
+  }
+
+  Future<void> _editOccurrence(Map<String, dynamic> occurrence) async {
+    final current = DateTime.tryParse(textOf(occurrence['meeting_at'], '')) ?? DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: current.isBefore(DateTime.now()) ? DateTime.now() : current,
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 730)),
+      helpText: 'New date for this occurrence',
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(current));
+    if (time == null) return;
+    final hour12 = time.hourOfPeriod == 0 ? 12 : time.hourOfPeriod;
+    final params = <String, dynamic>{
+      'meeting_id': widget.meetingId,
+      'occurrence_id': intOf(occurrence['occurrence_id']),
+      'meeting_date': '${_two(date.day)}-${_two(date.month)}-${date.year}',
+      'meeting_time': '${_two(hour12)}:${_two(time.minute)}',
+      'meeting_meridiem': time.period == DayPeriod.am ? 'AM' : 'PM',
+      'timezone': textOf(_meeting['timezone'], 'UTC'),
+    };
+    await _act('meetings.updateOccurrence', params, 'Occurrence moved.',
+        () => _session.run('meetings.updateOccurrence', params, (c) => c.meetings.updateOccurrence(params)));
+  }
+
+  static String _two(int n) => n.toString().padLeft(2, '0');
+
+  Future<void> _delete() async {
+    final ok = await confirmAction(context,
+        title: 'Delete meeting?',
+        message: 'Deletes ${widget.meetingId} and all its occurrences. This cannot be undone.',
+        confirmLabel: 'Delete');
+    if (!ok) return;
+    try {
+      final params = {'meeting_id': widget.meetingId};
+      await _session.run('meetings.deleteMeeting', params, (c) => c.meetings.deleteMeeting(params));
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) showMessage(context, MeetHourSession.describeError(e));
+    }
+  }
+
+  void _join() {
+    Navigator.of(context).pop();
+    _session.requestJoin(JoinRequest(widget.meetingId, pcode: textOf(_meeting['pcode'], '')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final meeting = _meeting;
+    final occurrences = listFrom(_response, const ['occurrences']);
+    final attendees = listFrom(_response, const ['meeting_attendees']);
+    final recurring = intOf(meeting['is_recurring']) == 1;
+    return Scaffold(
+        appBar: AppBar(title: Text(widget.meetingId)),
+        body: AppPage(
+          title: textOf(meeting['topic'], 'Meeting details'),
+          subtitle: 'Meeting details, invitees and occurrences.',
+          sdkMethods: const [
+            'meetings.viewMeeting',
+            'meetings.cancelMeeting',
+            'meetings.deleteMeeting',
+            'meetings.updateOccurrence',
+            'meetings.deleteOccurrence',
+          ],
+          onRefresh: _load,
+          children: [
+            if (_loading && _response == null) const LoadingBlock(),
+            if (_error != null) AppAlert(_error!),
+            if (_response != null) ...[
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(children: [
+                      const Expanded(child: AppCardTitle('Details')),
+                      if (recurring) StatusBadge('Recurring · ${textOf(meeting['recurrence_type'], '')}'),
+                    ]),
+                    const SizedBox(height: 8),
+                    KeyValueList([
+                      ('Meeting ID', textOf(meeting['meeting_id'])),
+                      ('Passcode', textOf(meeting['passcode'])),
+                      ('Starts', textOf(meeting['start_time'])),
+                      ('Time zone', textOf(meeting['timezone'])),
+                      ('Duration', '${textOf(meeting['duration'])} h'),
+                      ('Agenda', textOf(meeting['agenda'])),
+                      ('Organizer', textOf((_response!['organizer'] as Map?)?['email'])),
+                    ]),
+                    const SizedBox(height: 12),
+                    ElevatedButton(onPressed: _join, child: const Text('Join')),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => _cancelMeeting(),
+                          child: const Text('Cancel meeting'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _delete,
+                          style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
+                          child: const Text('Delete'),
+                        ),
+                      ),
+                    ]),
+                  ],
+                ),
+              ),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const AppCardTitle('Invitees'),
+                    const SizedBox(height: 8),
+                    if (attendees.isEmpty)
+                      const Text('No invitees.', style: TextStyle(color: AppColors.muted))
+                    else
+                      for (final a in attendees)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text('${textOf(a['first_name'], '')} ${textOf(a['last_name'], '')}'.trim()),
+                          subtitle: Text(textOf(a['email'])),
+                          trailing: intOf(a['is_host']) == 1 ? const StatusBadge('Moderator') : null,
+                        ),
+                  ],
+                ),
+              ),
+              if (recurring || occurrences.length > 1)
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const AppCardTitle('Occurrences'),
+                      const SizedBox(height: 8),
+                      if (occurrences.isEmpty)
+                        const Text('No occurrences left.', style: TextStyle(color: AppColors.muted)),
+                      for (final o in occurrences)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(textOf(o['meeting_at'])),
+                          subtitle: Text('Occurrence ${textOf(o['occurrence'])}'),
+                          trailing: PopupMenuButton<String>(
+                            tooltip: 'Occurrence actions',
+                            onSelected: (value) {
+                              final id = intOf(o['occurrence_id']);
+                              if (id == null) return;
+                              if (value == 'edit') _editOccurrence(o);
+                              if (value == 'cancel') _cancelMeeting(occurrenceId: id);
+                              if (value == 'delete') _deleteOccurrence(id);
+                            },
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(value: 'edit', child: Text('Edit this occurrence')),
+                              PopupMenuItem(value: 'cancel', child: Text('Cancel this occurrence')),
+                              PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text('Delete this occurrence', style: TextStyle(color: AppColors.danger))),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ],
+        ),
+    );
+  }
+}
