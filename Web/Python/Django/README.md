@@ -62,13 +62,24 @@ release `requirements.txt` switches to `pymeethour>=1.1,<2`.
 | Recordings | Table, play in `<video>`, download, delete, default storage | `recordings.list_recordings`, `get_recording`, `delete_recording`, `storage.save_default_storage` |
 | Transcriptions | Quota, list, transcript viewer | `recordings.get_transcription_quota`, `list_transcriptions`, `view_transcription` |
 | Analytics | Date range, stat tiles, per-meeting table and details, feedback | `analytics.usage_analytics`, `list_analytics`, `meeting_analytics`, `meeting_analytics_v13`, `meeting_feedback` |
-| Webinars | List, schedule, role links, registrants; a plan warning when the plan has no webinars | `webinars.list_webinars`, `schedule_webinar`, `view_webinar`, `delete_webinar`, `webinar_token`, `create_registrant`, `list_registrants` |
+| Webinars | List; schedule (audience, people, video, registration mode and capacity, Notify people); open a webinar for the **Overview** (details, role links), **Registration** (mode, capacity, closing time, fields, custom questions, highlights, price, reminders, banner upload), **Registrants** (view with join link, resend e-mail, delete, bulk delete, add, import from CSV / paste / contact group, Export CSV download), **Payments** and **People** (add, change role or destination, remove) tabs; a plan warning when the plan has no webinars | `webinars.list_webinars`, `schedule_webinar`, `view_webinar`, `delete_webinar`, `webinar_token`, `view_registration`, `update_registration`, `create_registrant`, `list_registrants`, `view_registrant`, `resend_registrant_email`, `delete_registrants`, `import_registrants`, `export_registrants`, `list_webinar_payments`, `list_participants`, `add_participant`, `update_participant`, `remove_participant` |
 | Subscription | Plan card, features, licences; pause, resume, cancel, refund preview, switch (each asks first) | `subscriptions.my_subscription`, `list_user_subscriptions`, `refund_preview`, `update_licence_quantity`, `pause_subscription`, `resume_subscription`, `cancel_subscription`, `cancel_scheduled_change`, `switch_subscription`, `account.get_current_subscription_features` |
 | Notifications | List with unread badges, mark read, settings | `notifications.notification_centre`, `mark_notifications_read`, `save_notification_settings` |
 | Webhooks | Receiver URL, last 50 events with signature result, signed test event | `pymeethour.verify_signature`, `pymeethour.parse_event` |
 | API Explorer | Any of the SDK's endpoints by name, JSON body prefilled with required fields, raw response | `client.call(name, body)` over `pymeethour.ENDPOINTS` |
 
 Every page ends with an **API calls on this page** panel listing the SDK calls it made and the last raw request and response (secrets masked).
+
+The webinar registration, registrants, payments and people methods arrive in pymeethour with the SDK's webinar registration release. With an older pymeethour those tabs show a "Needs a newer pymeethour" notice instead of calling the API another way. The People tab needs a Meet Hour server with the webinar participants API; older servers answer 404 and the tab says it is not available yet.
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest tests
+```
+
+`tests/test_pages.py` replaces `MeetHourClient` with a recorder (`tests/fake_sdk.py`), so no request leaves the machine. It checks that every page renders and that each form calls the right SDK method with the right fields.
 
 ## How it is built
 
@@ -79,7 +90,7 @@ Every page ends with an **API calls on this page** panel listing the SDK calls i
 - `meethour/templates/` are Jinja2 templates (Django's built-in Jinja2 backend) built from `Web/_shared/layout.html`;
   `meethour/static/` holds the UI kit
   (`meethour-ui.css`, `meethour-ui.js`) and `example.js`.
-- Both are copies: edit `Web/Python/_common` and run `Web/Python/sync-common.sh`; the UI kit is copied by
+- These and `tests/test_pages.py` / `tests/fake_sdk.py` are copies: edit `Web/Python/_common` and run `Web/Python/sync-common.sh`; the UI kit is copied by
   `Web/_shared/sync.sh`.
 - The browser only gets a random session cookie. Credentials and tokens stay in the server process, so restarting
   it disconnects.

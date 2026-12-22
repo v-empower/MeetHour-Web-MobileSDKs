@@ -9,10 +9,11 @@ All Meet Hour calls go through ``pymeethour.MeetHourClient``.
 """
 
 from .config import Config, load_config
-from .web import Form, JsonResponse, Redirect, Render, Request, Response
+from .web import Download, Form, JsonResponse, Redirect, Render, Request, Response
 
 __all__ = [
     "Config",
+    "Download",
     "Form",
     "JsonResponse",
     "Redirect",

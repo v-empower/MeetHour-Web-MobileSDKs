@@ -36,9 +36,18 @@ def redact(value: Any) -> Any:
         return {
             k: ("•••" if k in SECRET_FIELDS and v else redact(v)) for k, v in value.items()
         }
-    if isinstance(value, list):
+    if isinstance(value, (list, tuple)):
         return [redact(v) for v in value]
+    if isinstance(value, (bytes, bytearray)):
+        return "<{} bytes>".format(len(value))  # a file upload's content
     return value
+
+
+def _form_body(data: Any) -> Any:
+    """multipart/form-data fields (sent as a list of pairs) shown as a dict; files appear as "(file)"."""
+    if isinstance(data, (list, tuple)):
+        return {str(k): v for k, v in data}
+    return data or {}
 
 
 class RecordingSession(requests.Session):
@@ -49,13 +58,19 @@ class RecordingSession(requests.Session):
         self.exchanges: list[dict[str, Any]] = []
 
     def request(self, method, url, *args, **kwargs):  # type: ignore[override]
+        if kwargs.get("files"):
+            kwargs_files = {name: "(file {})".format(part[0]) for name, part in kwargs["files"]}
+        else:
+            kwargs_files = None
         entry: dict[str, Any] = {
             "request": {
                 "method": method,
                 "url": url,
-                "body": redact(kwargs.get("json") or kwargs.get("params") or {}),
+                "body": redact(kwargs.get("json") or kwargs.get("params") or _form_body(kwargs.get("data"))),
             }
         }
+        if kwargs_files:
+            entry["request"]["files"] = kwargs_files
         self.exchanges.append(entry)
         try:
             response = super().request(method, url, *args, **kwargs)
@@ -80,9 +95,18 @@ class CallResult:
     status: int | None = None
 
     @property
+    def sdk_missing(self) -> bool:
+        return self.code == "sdk_missing"
+
+    @property
     def refused_by_plan(self) -> bool:
         """HTTP 403 / code 1181: the account's plan lacks the feature. Shown as a warning, not an error."""
         return self.status == 403 or str(self.code) in ("403", "1181")
+
+    @property
+    def not_deployed(self) -> bool:
+        """HTTP 404 for the endpoint itself: the API server does not have this feature yet."""
+        return self.status == 404
 
     def __bool__(self) -> bool:
         return self.ok
@@ -142,8 +166,12 @@ class Api:
         fields = {k: v for k, v in fields.items() if v is not None}
         self.calls.append("client.{}({})".format(method, _format_args(fields)))
         target: Any = self.client
-        for part in method.split("."):
-            target = getattr(target, part)
+        try:
+            for part in method.split("."):
+                target = getattr(target, part)
+        except AttributeError:
+            # The page is written against a newer pymeethour; say so instead of calling the API another way.
+            return CallResult(False, message="The installed pymeethour has no client.{}() yet. Upgrade pymeethour to use this.".format(method), code="sdk_missing")
         try:
             data = target(**fields)
         except MeetHourValidationError as exc:

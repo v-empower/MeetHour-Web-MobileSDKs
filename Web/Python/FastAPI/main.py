@@ -18,7 +18,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
-from meethour_example import Form, JsonResponse, Redirect, Request, load_config
+from meethour_example import Download, Form, JsonResponse, Redirect, Request, load_config
 from meethour_example import state as store
 from meethour_example.pages import ROUTES, WEBHOOK_PATH, dispatch, receive_webhook
 from meethour_example.web import Upload
@@ -63,6 +63,8 @@ async def page(request: HttpRequest) -> Response:
         response: Response = RedirectResponse(result.location, status_code=303)
     elif isinstance(result, JsonResponse):
         response = JSONResponse(result.data, status_code=result.status)
+    elif isinstance(result, Download):
+        response = Response(result.content, media_type=result.content_type, headers={"Content-Disposition": 'attachment; filename="{}"'.format(result.filename)})
     else:
         response = templates.TemplateResponse(request, result.template, result.context, status_code=result.status)
     if is_new:

@@ -11,7 +11,7 @@ from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonRes
 from django.shortcuts import render
 from django.views.decorators.csrf import csrf_exempt
 
-from meethour_example import Form, JsonResponse, Redirect, Request
+from meethour_example import Download, Form, JsonResponse, Redirect, Request
 from meethour_example import state as store
 from meethour_example.pages import dispatch, receive_webhook
 from meethour_example.web import Upload
@@ -35,6 +35,9 @@ def page(request: HttpRequest) -> HttpResponse:
         response.status_code = 303  # See Other: the browser follows with a GET
     elif isinstance(result, JsonResponse):
         response = DjangoJson(result.data, status=result.status, safe=False)
+    elif isinstance(result, Download):
+        response = HttpResponse(result.content, content_type=result.content_type)
+        response["Content-Disposition"] = 'attachment; filename="{}"'.format(result.filename)
     else:
         # Django's Jinja2 backend adds csrf_input (and request) to the context.
         response = render(request, result.template, result.context, status=result.status)

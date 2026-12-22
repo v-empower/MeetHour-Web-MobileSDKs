@@ -12,7 +12,7 @@ from pathlib import Path
 
 from flask import Flask, Response, jsonify, make_response, redirect, render_template, request
 
-from meethour_example import Form, JsonResponse, Redirect, Request, load_config
+from meethour_example import Download, Form, JsonResponse, Redirect, Request, load_config
 from meethour_example import state as store
 from meethour_example.pages import ROUTES, WEBHOOK_PATH, dispatch, receive_webhook
 from meethour_example.web import Upload
@@ -28,6 +28,9 @@ def _to_flask(result, sid: str | None) -> Response:
         response = redirect(result.location, code=303)
     elif isinstance(result, JsonResponse):
         response = make_response(jsonify(result.data), result.status)
+    elif isinstance(result, Download):
+        response = Response(result.content, mimetype=result.content_type)
+        response.headers["Content-Disposition"] = 'attachment; filename="{}"'.format(result.filename)
     else:
         response = make_response(render_template(result.template, **result.context), result.status)
     if sid:

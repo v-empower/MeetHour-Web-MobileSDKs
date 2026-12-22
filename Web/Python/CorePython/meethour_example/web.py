@@ -74,4 +74,13 @@ class JsonResponse:
     status: int = 200
 
 
-Response = Render | Redirect | JsonResponse
+@dataclass
+class Download:
+    """A file for the browser to save (``Content-Disposition: attachment``)."""
+
+    filename: str
+    content: bytes
+    content_type: str = "application/octet-stream"
+
+
+Response = Render | Redirect | JsonResponse | Download

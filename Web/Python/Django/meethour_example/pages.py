@@ -18,7 +18,7 @@ from . import state as store
 from .config import Config
 from .sdk import Api, CallResult, redact
 from .util import as_dict, deep_get, find_list, first, flag, pages, pretty, to_int
-from .web import JsonResponse, Redirect, Render, Request, Response
+from .web import Download, JsonResponse, Redirect, Render, Request, Response
 
 # --------------------------------------------------------------------------------------------- shell and metadata
 
@@ -97,7 +97,9 @@ class Page:
         """Run ``client.<method>(**fields)``; on failure show the API's message (and field errors)."""
         result = self.api.call(method, **fields)
         if not result.ok and not quiet:
-            if result.refused_by_plan:
+            if result.sdk_missing:
+                self.alert("info", "Needs a newer pymeethour", result.message)
+            elif result.refused_by_plan:
                 self.alert("warning", (failure or "Not available") + ": not on your plan", result.message)
             else:
                 self.alert("danger", failure or "The request failed", result.message)
@@ -888,64 +890,291 @@ def _iso(value: str, tz_name: str) -> str:
         return value
 
 
+WEBINAR_TABS = [("overview", "Overview"), ("registration", "Registration"), ("registrants", "Registrants"), ("payments", "Payments"), ("people", "People")]
+REGISTRATION_MODES = [("none", "No registration"), ("page", "Meet Hour registration page"), ("external", "External registration page")]
+FIELD_LEVELS = ["off", "optional", "required"]
+REGISTRATION_FIELDS = [("phone", "Phone"), ("org", "Organization"), ("job_title", "Job title"), ("country", "Country")]
+QUESTION_TYPES = ["text", "textarea", "number", "select", "checkbox"]
+REMINDERS = [(1440, "1 day before"), (60, "1 hour before"), (15, "15 minutes before")]
+DESTINATIONS = [("main", "Main stage"), ("backstage", "Backstage")]
+QUESTION_ROWS = 3
+# Currencies without minor units (amounts from the API are in minor units: cents, paise...).
+ZERO_DECIMAL = {"bif", "clp", "djf", "gnf", "jpy", "kmf", "krw", "mga", "pyg", "rwf", "ugx", "vnd", "vuv", "xaf", "xof", "xpf"}
+
+
+def _upload(upload) -> tuple[str, bytes, str]:
+    """A browser upload as the ``(filename, content, content_type)`` tuple pymeethour sends as multipart."""
+    import mimetypes
+
+    return upload.filename, upload.content, mimetypes.guess_type(upload.filename)[0] or "application/octet-stream"
+
+
+def _money(minor: Any, currency: Any) -> str:
+    code = str(currency or "").lower()
+    if minor in (None, ""):
+        return "–"
+    amount = to_int(minor)
+    text = "{:,}".format(amount) if code in ZERO_DECIMAL else "{:,.2f}".format(amount / 100)
+    return "{} {}".format(text, code.upper()).strip()
+
+
+def _major(minor: Any, currency: Any) -> str:
+    if minor in (None, ""):
+        return ""
+    amount = to_int(minor)
+    return str(amount) if str(currency or "").lower() in ZERO_DECIMAL else "{:.2f}".format(amount / 100)
+
+
+def _registration_fields(f, tz_name: str) -> dict[str, Any]:
+    """The Registration tab form as updateRegistration fields."""
+    questions = []
+    for i in range(QUESTION_ROWS):
+        label = f.get("q{}_label".format(i))
+        if label:
+            question: dict[str, Any] = {"label": label, "type": f.get("q{}_type".format(i)) or "text", "required": f.checked("q{}_required".format(i))}
+            options = [o.strip() for o in f.get("q{}_options".format(i)).split(",") if o.strip()]
+            if options:
+                question["options"] = options
+            questions.append(question)
+    free = f.checked("free") or not f.get("price_amount")
+    closes = f.get("closes_at")
+    return {
+        "mode": f.get("mode") or "none",
+        "open": f.checked("open"),
+        "external_url": f.get("external_url") or None,
+        "capacity": to_int(f.get("capacity")) or None,
+        "closes_at": _iso(closes, tz_name) if closes else None,
+        "fields": {key: f.get("field_" + key) or "off" for key, _ in REGISTRATION_FIELDS},
+        "questions": questions,
+        "highlights": [line.strip() for line in f.get("highlights").splitlines() if line.strip()],
+        "show_speakers": f.checked("show_speakers"),
+        "show_host": f.checked("show_host"),
+        "show_seats_left": f.checked("show_seats_left"),
+        # Amount in major units (19.99); null makes the webinar free.
+        "price": None if free else {"amount": float(f.get("price_amount")), "currency": (f.get("price_currency") or "usd").lower()},
+        "reminders": [to_int(r) for r in f.getlist("reminders")],
+        "remove_banner": True if f.checked("remove_banner") else None,
+    }
+
+
+def _registration_values(reg: dict[str, Any]) -> dict[str, Any]:
+    """viewRegistration's ``registration`` as Registration tab form values."""
+    price = reg.get("price") if isinstance(reg.get("price"), dict) else None
+    fields = reg.get("fields") if isinstance(reg.get("fields"), dict) else {}
+    questions = [q for q in (reg.get("questions") or []) if isinstance(q, dict)]
+    questions += [{}] * max(QUESTION_ROWS - len(questions), 0)
+    closes = str(reg.get("closes_at") or "")
+    return {
+        "mode": reg.get("mode") or "none",
+        "open": bool(reg.get("open", True)),
+        "external_url": reg.get("external_url") or "",
+        "capacity": reg.get("capacity") or "",
+        "closes_at": closes[:16].replace(" ", "T") if closes else "",
+        "fields": {key: fields.get(key) or "off" for key, _ in REGISTRATION_FIELDS},
+        "questions": [{"label": q.get("label", ""), "type": q.get("type", "text"), "required": bool(q.get("required")), "options": ", ".join(q.get("options") or [])} for q in questions[:QUESTION_ROWS]],
+        "highlights": "\n".join(str(h) for h in reg.get("highlights") or []),
+        "show_speakers": bool(reg.get("show_speakers")),
+        "show_host": bool(reg.get("show_host")),
+        "show_seats_left": bool(reg.get("show_seats_left")),
+        "free": price is None,
+        "price_amount": _major(price.get("amount"), price.get("currency")) if price else "",
+        "price_currency": str((price or {}).get("currency") or "usd").upper(),
+        "reminders": [to_int(r) for r in reg.get("reminders") or []],
+        "banner_url": reg.get("banner_url") or "",
+        "registered": reg.get("registered", reg.get("count", "")),
+    }
+
+
+def _registrant_rows_from(f, upload) -> list[dict[str, str]]:
+    """Registrants to import, from a CSV file or pasted CSV (header row: email, first_name, last_name...)."""
+    text = upload.content.decode("utf-8-sig", errors="replace") if upload and upload.content else f.get("paste")
+    rows = []
+    for row in csv.DictReader(io.StringIO(text or "")):
+        clean = {str(k).strip().lower(): (v or "").strip() for k, v in row.items() if k}
+        item = {
+            "email": clean.get("email", ""),
+            "first_name": clean.get("first_name") or clean.get("firstname", ""),
+            "last_name": clean.get("last_name") or clean.get("lastname", ""),
+        }
+        for extra in ("phone", "org", "job_title", "country"):
+            if clean.get(extra):
+                item[extra] = clean[extra]
+        if item["email"]:
+            rows.append(item)
+    return rows
+
+
+def _webinar_url(webinar: str, tab: str = "overview", **extra: str) -> str:
+    return "/webinars?" + urlencode({"webinar": webinar, "tab": tab, **{k: v for k, v in extra.items() if v}})
+
+
+def _webinar_post(page: Page, webinar: str, tab: str) -> Response | None:
+    """Handle one Webinars form. Returns a response, or None to render the page (with alerts)."""
+    f, req = page.req.form, page.req
+    action = f.get("action")
+    back = _webinar_url(webinar, tab)
+    if action == "schedule":
+        people = [{"email": e, "role": r} for e, r in zip(f.getlist("people_email"), f.getlist("people_role")) if e]
+        tz_name = f.get("timezone") or "UTC"
+        mode = f.get("registration_mode") or "none"
+        registration = {"mode": mode, "capacity": to_int(f.get("registration_capacity")) or None, "external_url": f.get("registration_url") or None} if mode != "none" else None
+        fields = {
+            "title": f.get("title"), "startAt": _iso(f.get("start"), tz_name), "endAt": _iso(f.get("end"), tz_name),
+            "timezone": tz_name, "agenda": f.get("agenda") or None, "people": people or None,
+            "visitorsToggleMode": f.get("visitors_mode") or None, "videoUrl": f.get("video_url") or None,
+            "registration": registration, "notify": 1 if f.checked("notify") else 0,
+        }
+        if f.get("video_url"):
+            fields["videoSource"] = "url"
+        result = page.call("webinars.schedule_webinar", "The webinar could not be scheduled", **fields)
+        if result.ok:
+            new = str(deep_get(result.data, "meeting_id", "room", default=""))
+            page.flash("success", "Webinar scheduled", "Webinar {}.".format(new) if new else "")
+            return Redirect(_webinar_url(new) if new else "/webinars")
+        return None
+    if not webinar:
+        return None
+    room = {"room": webinar}
+    if action == "delete":
+        return page.done(page.call("webinars.delete_webinar", quiet=True, **room), "Webinar deleted", "The webinar could not be deleted", "/webinars")
+    if action == "save_registration":
+        fields = _registration_fields(f, f.get("timezone") or "UTC")
+        banner = req.files.get("banner")
+        if banner and banner.content:
+            fields["banner"] = _upload(banner)  # pymeethour sends the request as multipart/form-data
+        return page.done(page.call("webinars.update_registration", quiet=True, **room, **fields), "Registration saved", "The registration could not be saved", back)
+    if action == "add_registrant":
+        person = {k: f.get(k) or None for k in ("last_name", "phone", "org", "job_title", "country")}
+        return page.done(page.call("webinars.create_registrant", quiet=True, **room, email=f.get("email"), first_name=f.get("first_name"), **person), "Registrant added", "The registrant could not be added", back)
+    if action == "resend":
+        return page.done(page.call("webinars.resend_registrant_email", quiet=True, **room, registrant_id=to_int(f.get("registrant_id"))), "E-mail sent again", "The e-mail could not be sent", back)
+    if action == "delete_registrant":
+        return page.done(page.call("webinars.delete_registrants", quiet=True, **room, registrant_id=to_int(f.get("registrant_id"))), "Registrant deleted", "The registrant could not be deleted", back)
+    if action == "bulk_delete":
+        ids = [to_int(i) for i in f.getlist("registrant_ids")]
+        if not ids:
+            page.flash("warning", "Nothing selected", "Tick the registrants to delete.")
+            return Redirect(back)
+        return page.done(page.call("webinars.delete_registrants", quiet=True, **room, registrant_ids=ids), "Registrants deleted", "The registrants could not be deleted", back)
+    if action == "import":
+        rows = _registrant_rows_from(f, req.files.get("csv"))
+        group = to_int(f.get("contact_group_id")) or None
+        if not rows and not group:
+            page.flash("danger", "Nothing to import", "Choose a CSV file, paste CSV with an email column, or pick a contact group.")
+            return Redirect(back)
+        result = page.call("webinars.import_registrants", quiet=True, **room, registrants=rows or None, contact_group_id=group)
+        if result.ok:
+            data = result.data if isinstance(result.data, dict) else {}
+            errors = [e for e in data.get("errors") or [] if isinstance(e, dict)]
+            summary = "Added {}, already registered {}, skipped {}.".format(data.get("added", 0), data.get("already", 0), data.get("skipped", 0))
+            if errors:
+                summary += " Errors: " + "; ".join("{}: {}".format(e.get("email", "?"), e.get("message", "")) for e in errors[:10])
+            page.flash("warning" if errors else "success", "Import finished", summary)
+            return Redirect(back)
+        return page.done(result, "", "The registrants could not be imported", back)
+    if action == "export":
+        result = page.call("webinars.export_registrants", quiet=True, **room)
+        if result.ok:
+            content = result.data if isinstance(result.data, str) else str(result.data or "")
+            return Download("registrants-{}.csv".format(webinar), content.encode("utf-8"), "text/csv; charset=utf-8")
+        return page.done(result, "", "The registrants could not be exported", back)
+    if action in ("add_participant", "update_participant", "remove_participant"):
+        notify = 1 if f.checked("notify") else 0
+        if action == "add_participant":
+            result = page.call("webinars.add_participant", quiet=True, **room, name=f.get("name"), role=f.get("role"), email=f.get("email") or None, initial_destination=f.get("initial_destination") or None, notify=notify)
+            return page.done(result, "Participant added", "The participant could not be added", back)
+        if action == "update_participant":
+            result = page.call("webinars.update_participant", quiet=True, **room, participant_id=to_int(f.get("participant_id")) or f.get("participant_id"), role=f.get("role") or None, initial_destination=f.get("initial_destination") or None, notify=notify)
+            return page.done(result, "Participant updated", "The participant could not be updated", back)
+        result = page.call("webinars.remove_participant", quiet=True, **room, participant_id=to_int(f.get("participant_id")) or f.get("participant_id"), notify=notify)
+        return page.done(result, "Participant removed", "The participant could not be removed", back)
+    if action == "links":
+        return None  # role links are fetched while rendering the Overview tab
+    return None
+
+
 def webinars(page: Page) -> Response:
     req = page.req
-    room = req.arg("room")
+    webinar = req.arg("webinar") or req.form.get("webinar")
+    tab = req.arg("tab", "overview")
+    tab = tab if tab in dict(WEBINAR_TABS) else "overview"
+    common = {"roles": WEBINAR_ROLES, "tabs": WEBINAR_TABS, "modes": REGISTRATION_MODES, "destinations": DESTINATIONS}
     if not page.connected:
-        return _not_connected(page, "webinars.html", roles=WEBINAR_ROLES, form_values={})
+        return _not_connected(page, "webinars.html", form_values={}, **common)
     form_values: dict[str, Any] = {}
-    links: list[dict[str, str]] = []
     if req.is_post:
-        f = req.form
-        action = f.get("action")
-        if action == "schedule":
-            people = [
-                {"email": email, "role": role}
-                for email, role in zip(f.getlist("people_email"), f.getlist("people_role"))
-                if email
-            ]
-            tz_name = f.get("timezone") or "UTC"
-            fields = {
-                "title": f.get("title"), "startAt": _iso(f.get("start"), tz_name), "endAt": _iso(f.get("end"), tz_name),
-                "timezone": tz_name, "agenda": f.get("agenda") or None, "people": people or None,
-                "visitorsToggleMode": f.get("visitors_mode") or None, "videoUrl": f.get("video_url") or None,
-            }
-            if f.get("video_url"):
-                fields["videoSource"] = "url"
-            result = page.call("webinars.schedule_webinar", "The webinar could not be scheduled", **fields)
-            if result.ok:
-                new_room = deep_get(result.data, "room", "meeting_id", default="")
-                page.flash("success", "Webinar scheduled", "Room {}".format(new_room))
-                return Redirect("/webinars" + ("?room=" + quote(str(new_room)) if new_room else ""))
-            form_values = {"title": f.get("title"), "start": f.get("start"), "end": f.get("end"), "timezone": tz_name, "video_url": f.get("video_url")}
-        elif action == "delete":
-            return page.done(page.call("webinars.delete_webinar", quiet=True, room=f.get("room")), "Webinar deleted", "The webinar could not be deleted", "/webinars")
-        elif action == "registrant":
-            result = page.call("webinars.create_registrant", quiet=True, room=f.get("room"), email=f.get("email"), first_name=f.get("first_name"), last_name=f.get("last_name") or None)
-            return page.done(result, "Registrant added", "The registrant could not be added", "/webinars?room=" + quote(f.get("room")))
-        elif action == "links":
-            room = f.get("room")
-            for role in WEBINAR_ROLES:
-                token = page.call("webinars.webinar_token", "Could not get the {} link".format(role), room=room, role=role)
-                if token.ok:
-                    links.append({"role": role, "url": str(deep_get(token.data, "joinURL", "mainJoinURL", default="")) or _join_link(page.config, room) + "?jwt=" + str(deep_get(token.data, "jwt", default=""))})
+        response = _webinar_post(page, webinar, tab)
+        if response is not None:
+            return response
+        if req.form.get("action") == "schedule":
+            form_values = {k: req.form.get(k) for k in ("title", "start", "end", "timezone", "video_url", "registration_mode", "registration_capacity", "registration_url")}
+            form_values["notify"] = req.form.checked("notify")
     result = page.call("webinars.list_webinars", quiet=True)
-    plan_message = None if result.ok else (result.message or "Webinars need the Webinar plan.")
+    plan_message = None if result.ok or result.sdk_missing else (result.message or "Webinars need the Webinar plan.")
     rows = [
-        {"room": first(w, "room", "meeting_id"), "title": first(w, "title", "topic", default="(untitled)"), "start": first(w, "startAt", "start_at", "meeting_date"), "end": first(w, "endAt", "end_at")}
+        {"id": str(first(w, "meeting_id", "room")), "title": first(w, "title", "topic", "webinar_title", default="(untitled)"), "start": first(w, "startAt", "start_at", "webinar_start_at", "start_time"), "end": first(w, "endAt", "end_at", "webinar_end_at")}
         for w in find_list(result.data, "schedules", "webinars", "data")
     ] if result.ok else []
     selected = None
-    if room and result.ok:
-        view = page.call("webinars.view_webinar", "The webinar could not be loaded", room=room)
-        registrants = page.call("webinars.list_registrants", "The registrants could not be loaded", room=room)
-        selected = {
-            "room": room,
-            "title": deep_get(view.data, "title", "topic", default=room),
-            "details": view.data if view.ok else {},
-            "registrants": [{"name": _contact_name(r), "email": first(r, "email"), "status": first(r, "status", default="")} for r in find_list(registrants.data, "registrants", "data")],
-        }
-    return page.render("webinars.html", rows=rows, plan_message=plan_message, selected=selected, roles=WEBINAR_ROLES, links=links, form_values=form_values, timezones=_timezones(page))
+    if webinar and not plan_message:
+        selected = {"id": webinar, "tab": tab}
+        view = page.call("webinars.view_webinar", "The webinar could not be loaded", room=webinar)
+        details = view.data if view.ok and isinstance(view.data, dict) else {}
+        selected["title"] = deep_get(details, "title", "topic", "webinar_title", default=webinar)
+        if tab == "overview":
+            selected["details"] = [
+                (label, deep_get(details, *keys, default="–"))
+                for label, keys in (("Webinar ID", ("meeting_id", "room")), ("Starts", ("startAt", "start_at", "webinar_start_at")), ("Ends", ("endAt", "end_at", "webinar_end_at")), ("Time zone", ("timezone",)), ("Registration", ("mode",)), ("Registered", ("registered", "count")))
+            ]
+            if req.is_post and req.form.get("action") == "links":
+                links = []
+                for role in WEBINAR_ROLES:
+                    token = page.call("webinars.webinar_token", "Could not get the {} link".format(role), room=webinar, role=role)
+                    if token.ok:
+                        links.append({"role": role, "url": str(deep_get(token.data, "joinURL", "mainJoinURL", default=""))})
+                selected["links"] = links
+        elif tab == "registration":
+            reg = page.call("webinars.view_registration", "The registration settings could not be loaded", room=webinar)
+            data = deep_get(reg.data, "registration", default={}) if reg.ok else {}
+            selected["registration"] = _registration_values(data if isinstance(data, dict) else {})
+            selected["loaded"] = reg.ok
+        elif tab == "registrants":
+            listing = page.call("webinars.list_registrants", "The registrants could not be loaded", room=webinar, limit=100)
+            selected["registrants"] = [
+                {"id": first(r, "id", "registrant_id"), "name": _contact_name(r), "email": first(r, "email"), "status": first(r, "status", default=""), "registered_at": first(r, "created_at", "registered_at", default="")}
+                for r in find_list(listing.data, "registrants", "data")
+            ]
+            groups = page.call("contacts.list_groups", quiet=True)
+            selected["groups"] = [{"id": first(g, "id", "group_id"), "name": first(g, "name", default="(no name)")} for g in find_list(groups.data, "groups", "data")]
+            if req.arg("registrant"):
+                one = page.call("webinars.view_registrant", "The registrant could not be loaded", room=webinar, registrant_id=to_int(req.arg("registrant")))
+                person = deep_get(one.data, "registrant", default={}) if one.ok else {}
+                if isinstance(person, dict) and person:
+                    selected["registrant"] = {"name": _contact_name(person), "email": first(person, "email"), "status": first(person, "status", default=""), "join_url": first(person, "join_url", "joinURL", default=""), "answers": person.get("answers") or {}}
+        elif tab == "payments":
+            payments = page.call("webinars.list_webinar_payments", "The payments could not be loaded", room=webinar)
+            selected["payments"] = [
+                {"name": first(p, "name", default=""), "email": first(p, "email"), "amount": _money(p.get("amount"), p.get("currency")), "gateway": first(p, "gateway", default=""), "status": first(p, "status", default=""), "paid_at": first(p, "paid_at", default="")}
+                for p in find_list(payments.data, "payments", "data")
+            ]
+        elif tab == "people":
+            people = page.call("webinars.list_participants", quiet=True, room=webinar)
+            if people.ok:
+                selected["people"] = [
+                    {"id": first(p, "id"), "name": first(p, "name", default=""), "email": first(p, "email"), "role": first(p, "role", default=""), "destination": first(p, "initialDestination", "initial_destination", default="main"), "join_url": first(p, "joinUrl", "joinURL", "mainJoinUrl", default="")}
+                    for p in find_list(people.data, "participants", "data")
+                ]
+            elif people.not_deployed:
+                # The participants endpoints arrive with portal PR #1581; older servers answer 404.
+                selected["people_unavailable"] = True
+            else:
+                page.alert("info" if people.sdk_missing else "danger", "Needs a newer pymeethour" if people.sdk_missing else "The participants could not be loaded", people.message)
+    return page.render(
+        "webinars.html", rows=rows, plan_message=plan_message, selected=selected, form_values=form_values,
+        timezones=_timezones(page), field_levels=FIELD_LEVELS, registration_fields=REGISTRATION_FIELDS,
+        question_types=QUESTION_TYPES, reminders=REMINDERS, **common,
+    )
+
 
 
 # --------------------------------------------------------------------------------------------- Account
