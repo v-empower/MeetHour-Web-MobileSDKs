@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% import "macros.html" as mh with context %}
+{% block content %}
+{% if not connected %}<div class="mh-alert mh-alert-warning" role="status"><strong>Not connected</strong>Endpoints that need a token will be refused. Connect in <a href="/settings">Settings</a>.</div>{% endif %}
+<section class="mh-card">
+  <form class="mh-row" method="get" action="/explorer">
+    <label for="x-endpoint">Endpoint</label>
+    <select class="mh-select" id="x-endpoint" name="endpoint" onchange="this.form.submit()">
+      {% for module, items in groups.items() %}
+      <optgroup label="{{ module }}">
+        {% for e in items %}<option value="{{ e.name }}"{% if e.name == endpoint.name %} selected{% endif %}>{{ e.name }} — {{ e.http }} {{ e.path }}</option>{% endfor %}
+      </optgroup>
+      {% endfor %}
+    </select>
+    <noscript><button class="mh-btn mh-btn-secondary">Choose</button></noscript>
+  </form>
+  <dl class="mh-kv mh-mt">
+    <dt>Request</dt><dd class="mh-mono">{{ endpoint.http }} {{ url }}</dd>
+    <dt>Token</dt><dd>{{ 'Bearer access token' if endpoint.auth else 'None' }}</dd>
+    <dt>Required</dt><dd class="mh-mono">{{ endpoint.required|join(', ') or '–' }}</dd>
+    <dt>Optional</dt><dd class="mh-mono">{{ endpoint.optional|join(', ') or '–' }}</dd>
+  </dl>
+</section>
+<section class="mh-card">
+  <form class="mh-form" method="post" action="/explorer?endpoint={{ endpoint.name }}">
+    {{ csrf_input|safe }}<input type="hidden" name="endpoint" value="{{ endpoint.name }}">
+    <div class="mh-field"><label for="x-body">JSON body</label><textarea class="mh-textarea mh-mono" id="x-body" name="body" rows="10" spellcheck="false">{{ body_text }}</textarea></div>
+    <div class="mh-form-actions"><button class="mh-btn">Send</button></div>
+  </form>
+</section>
+{% if response %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Response</h2><span class="mh-badge {{ 'mh-badge-success' if response.ok else 'mh-badge-danger' }}">HTTP {{ response.status }}</span></div>
+  {% if response.message %}<p class="mh-muted">{{ response.message }}</p>{% endif %}
+  <pre class="mh-code">{{ response.body }}</pre>
+</section>
+{% endif %}
+{% endblock %}

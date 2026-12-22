@@ -1,0 +1,74 @@
+{% extends "base.html" %}{% import "macros.html" as mh with context %}
+{% block content %}
+{% if not_connected %}{{ mh.not_connected_card() }}
+{% elif plan_message %}
+<section class="mh-card">
+  <div class="mh-alert mh-alert-warning" role="status"><strong>Webinars are not available on your plan</strong>{{ plan_message }}</div>
+  <div class="mh-form-actions"><a class="mh-btn" href="https://meethour.io/pricing" target="_blank" rel="noopener">See the Webinar plan</a></div>
+</section>
+{% else %}
+{% if selected %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>{{ selected.title }}</h2><span class="mh-muted mh-mono">{{ selected.room }}</span><a href="/webinars">Close</a></div>
+  <div class="mh-form-actions">
+    <form method="post" action="/webinars?room={{ selected.room|urlencode }}">{{ csrf_input|safe }}<input type="hidden" name="room" value="{{ selected.room }}"><button class="mh-btn mh-btn-secondary" name="action" value="links">Get role links</button></form>
+    <form method="post" action="/webinars" data-mh-confirm="Delete this webinar? Registrants are not notified.">{{ csrf_input|safe }}<input type="hidden" name="room" value="{{ selected.room }}"><button class="mh-btn mh-btn-danger" name="action" value="delete">Delete webinar</button></form>
+  </div>
+  {% if links %}
+  <dl class="mh-kv mh-mt">
+    {% for l in links %}<dt>{{ l.role|capitalize }}</dt><dd><a href="{{ l.url }}" target="_blank" rel="noopener">Open</a> <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="{{ l.url }}">Copy link</button></dd>{% endfor %}
+  </dl>
+  {% endif %}
+  <h3 class="mh-mt">Registrants</h3>
+  {% if selected.registrants %}
+  <div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Name</th><th>Email</th><th>Status</th></tr></thead><tbody>
+  {% for r in selected.registrants %}<tr><td>{{ r.name }}</td><td>{{ r.email }}</td><td>{{ r.status }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}{{ mh.empty('No registrants yet') }}{% endif %}
+  <form class="mh-form mh-mt" method="post" action="/webinars?room={{ selected.room|urlencode }}">
+    {{ csrf_input|safe }}<input type="hidden" name="room" value="{{ selected.room }}">
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="r-first">First name</label><input class="mh-input" id="r-first" name="first_name" required></div>
+      <div class="mh-field"><label for="r-last">Last name</label><input class="mh-input" id="r-last" name="last_name"></div>
+      <div class="mh-field"><label for="r-email">Email</label><input class="mh-input" id="r-email" name="email" type="email" required></div>
+    </div>
+    <div class="mh-form-actions"><button class="mh-btn" name="action" value="registrant">Add registrant</button></div>
+  </form>
+</section>
+{% endif %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Webinars</h2></div>
+  {% if rows %}
+  <div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Title</th><th>Starts</th><th>Ends</th><th><span class="mh-sr-only">Actions</span></th></tr></thead><tbody>
+  {% for w in rows %}<tr><td><strong>{{ w.title }}</strong><br><span class="mh-muted mh-mono">{{ w.room }}</span></td><td>{{ w.start }}</td><td>{{ w.end }}</td><td class="mh-actions"><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/webinars?room={{ w.room|urlencode }}">Open</a></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}{{ mh.empty('No webinars yet', 'Schedule one below.') }}{% endif %}
+</section>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Schedule a webinar</h2></div>
+  <form class="mh-form" method="post" action="/webinars">
+    {{ csrf_input|safe }}
+    <div class="mh-field"><label for="w-title">Title</label><input class="mh-input" id="w-title" name="title" required value="{{ form_values.title or '' }}"></div>
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="w-start">Start</label><input class="mh-input" id="w-start" name="start" type="datetime-local" required value="{{ form_values.start or '' }}"></div>
+      <div class="mh-field"><label for="w-end">End</label><input class="mh-input" id="w-end" name="end" type="datetime-local" required value="{{ form_values.end or '' }}"></div>
+      <div class="mh-field"><label for="w-tz">Time zone</label><select class="mh-select" id="w-tz" name="timezone">{% for z in timezones %}<option value="{{ z.value }}"{% if z.value == (form_values.timezone or 'UTC') %} selected{% endif %}>{{ z.label }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="w-visitors">Visitors mode</label><select class="mh-select" id="w-visitors" name="visitors_mode"><option value="">Default</option><option value="new-guests-only">New guests only</option><option value="move-current-guests">Move current guests</option></select></div>
+      <div class="mh-field"><label for="w-video">Video URL (optional)</label><input class="mh-input" id="w-video" name="video_url" type="url" value="{{ form_values.video_url or '' }}" placeholder="https://…/intro.mp4"></div>
+    </div>
+    <fieldset class="mh-fieldset">
+      <legend>People</legend>
+      {% for i in range(3) %}
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="w-p{{ i }}">Email</label><input class="mh-input" id="w-p{{ i }}" name="people_email" type="email"></div>
+        <div class="mh-field"><label for="w-r{{ i }}">Role</label><select class="mh-select" id="w-r{{ i }}" name="people_role">{% for r in roles %}<option value="{{ r }}"{% if r == 'panelist' %} selected{% endif %}>{{ r|capitalize }}</option>{% endfor %}</select></div>
+      </div>
+      {% endfor %}
+    </fieldset>
+    <div class="mh-form-actions"><button class="mh-btn" name="action" value="schedule">Schedule webinar</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

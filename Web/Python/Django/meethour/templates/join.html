@@ -1,0 +1,71 @@
+{% extends "base.html" %}{% import "macros.html" as mh with context %}
+{% block head %}{% if conference %}<script src="{{ conference.script }}"></script>{% endif %}{% endblock %}
+{% block content %}
+{% if conference %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Meeting {{ conference.meeting_id }}</h2><span class="mh-muted">Joined as {{ conference.mode|capitalize }}</span><a class="mh-btn mh-btn-secondary" href="/join">Join another meeting</a></div>
+  <div class="mh-conference-frame"><div id="conference" class="mh-conference"></div></div>
+</section>
+{% else %}
+{% if not connected %}<div class="mh-alert mh-alert-warning" role="status"><strong>Not connected</strong>You can join as a guest. To join as moderator or participant, connect in <a href="/settings">Settings</a>.</div>{% endif %}
+<section class="mh-card">
+  <form class="mh-form" method="post" action="/join">
+    {{ csrf_input|safe }}
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="j-id">Meeting ID or link</label><input class="mh-input" id="j-id" name="meeting_id" required value="{{ meeting_id }}" placeholder="MH1234567890"></div>
+      <div class="mh-field"><label for="j-pcode">Passcode</label><input class="mh-input" id="j-pcode" name="pcode" value="{{ pcode }}"></div>
+    </div>
+    <fieldset class="mh-fieldset">
+      <legend>Join as</legend>
+      <div class="mh-checks">
+        <label class="mh-check"><input type="radio" name="mode" value="moderator"{% if connected %} checked{% else %} disabled{% endif %}> Moderator (JWT)</label>
+        <label class="mh-check"><input type="radio" name="mode" value="participant"{% if not connected %} disabled{% endif %}> Participant (contact JWT)</label>
+        <label class="mh-check"><input type="radio" name="mode" value="guest"{% if not connected %} checked{% endif %}> Guest (no JWT)</label>
+      </div>
+      <div class="mh-field mh-mt"><label for="j-contact">Participant</label>
+        {% if attendees %}
+        <select class="mh-select" id="j-contact" name="contact_id"><option value="">Choose a participant</option>{% for a in attendees %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select>
+        {% else %}
+        <input class="mh-input" id="j-contact" name="contact_id" inputmode="numeric" placeholder="Contact ID (participants appear here once a meeting is loaded)">
+        {% endif %}
+      </div>
+    </fieldset>
+    <div class="mh-form-actions">
+      {% if connected and not attendees %}<button type="submit" class="mh-btn mh-btn-secondary" name="action" value="load">Load participants</button>{% endif %}
+      <button type="submit" class="mh-btn" name="action" value="join">Join</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if conference %}
+<script>
+  (function () {
+    var c = {{ {"domain": conference.domain, "room": conference.meeting_id, "jwt": conference.jwt, "apiKey": conference.api_key, "pcode": conference.pcode}|tojson }};
+    if (typeof MeetHourExternalAPI === 'undefined') {
+      document.getElementById('conference').outerHTML = '<div class="mh-alert mh-alert-danger" role="alert"><strong>The conference script did not load</strong>Check MEETHOUR_API_KEY and your network.</div>';
+      return;
+    }
+    var options = {
+      roomName: c.room,
+      parentNode: document.getElementById('conference'),
+      apiKey: c.apiKey,
+      pcode: c.pcode,
+      interfaceConfigOverwrite: {
+        applyMeetingSettings: true,
+        disablePrejoinHeader: true,
+        disablePrejoinFooter: true,
+        SHOW_MEET_HOUR_WATERMARK: false,
+        ENABLE_DESKTOP_DEEPLINK: false,
+        HIDE_DEEP_LINKING_LOGO: true,
+        MOBILE_APP_PROMO: false,
+        ENABLE_MOBILE_BROWSER: true
+      }
+    };
+    if (c.jwt) options.jwt = c.jwt;
+    window.meetHourApi = new MeetHourExternalAPI(c.domain, options);
+  })();
+</script>
+{% endif %}
+{% endblock %}

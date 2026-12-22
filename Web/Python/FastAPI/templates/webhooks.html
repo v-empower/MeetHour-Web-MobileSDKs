@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% import "macros.html" as mh with context %}
+{% block content %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Receiver</h2><span class="mh-muted">Paste this URL in the portal: Developers &gt; Webhook Setup.</span></div>
+  <dl class="mh-kv">
+    <dt>Receiver URL</dt><dd class="mh-mono">{{ receiver }} <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="{{ receiver }}">Copy</button></dd>
+    <dt>Signing secret</dt><dd>{% if has_secret %}<span class="mh-badge mh-badge-success">Set (MEETHOUR_WEBHOOK_SECRET)</span>{% else %}<span class="mh-badge mh-badge-warning">Not set</span>{% endif %}</dd>
+  </dl>
+  {% if not has_secret %}<div class="mh-alert mh-alert-warning mh-mt" role="status"><strong>Signatures can't be checked</strong>Copy the signing secret from <a href="{{ portal }}/customer/webhooksettings" target="_blank" rel="noopener">Webhook settings</a> into MEETHOUR_WEBHOOK_SECRET. Until then the receiver answers HTTP 503.</div>{% endif %}
+  <p class="mh-hint mh-mt">Meet Hour must reach this URL over the internet. On your machine, expose it with a tunnel (for example <code>ngrok http 8000</code>) and paste the public URL.</p>
+  <div class="mh-form-actions">
+    <form method="post" action="/webhooks">{{ csrf_input|safe }}<button class="mh-btn mh-btn-secondary" name="action" value="clear">Clear</button></form>
+    <form method="post" action="/webhooks">{{ csrf_input|safe }}<button class="mh-btn" name="action" value="test">Send a signed test event</button></form>
+  </div>
+</section>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Last 50 events</h2><a href="/webhooks">Refresh</a></div>
+  {% if events %}
+  <div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Event</th><th>Received</th><th>Signature</th><th>Payload</th></tr></thead><tbody>
+  {% for e in events %}
+  <tr>
+    <td><strong>{{ e.event_type }}</strong>{% if e.event_id %}<br><span class="mh-muted mh-mono">{{ e.event_id }}</span>{% endif %}{% if e.known is defined and not e.known %} <span class="mh-badge mh-badge-muted">Unknown type</span>{% endif %}</td>
+    <td>{{ e.received_at }}{% if e.timestamp %}<br><span class="mh-muted">sent {{ e.timestamp }}</span>{% endif %}</td>
+    <td>{% if e.signature == 'valid' %}<span class="mh-badge mh-badge-success">Valid</span>{% else %}<span class="mh-badge mh-badge-danger">{{ e.signature|capitalize }}</span>{% endif %}</td>
+    <td><details><summary>Show</summary><pre class="mh-code">{{ e.payload }}</pre></details></td>
+  </tr>
+  {% endfor %}
+  </tbody></table></div>
+  {% else %}{{ mh.empty('No events yet', 'Join a meeting or send a test event.') }}{% endif %}
+</section>
+{% endblock %}

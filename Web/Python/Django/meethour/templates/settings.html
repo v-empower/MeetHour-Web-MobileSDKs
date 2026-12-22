@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% import "macros.html" as mh with context %}
+{% block content %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Developer credentials</h2><span class="mh-muted">From <a href="{{ portal }}/customer/developers" target="_blank" rel="noopener">portal.meethour.io → Developers</a>. Defaults come from <code>.env</code>.</span></div>
+  <form class="mh-form" method="post" action="/settings" autocomplete="off">
+    {{ csrf_input|safe }}
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="s-client-id">Client ID</label><input class="mh-input" id="s-client-id" name="client_id" value="{{ values.client_id }}"{{ mh.invalid('client_id') }}>{{ mh.field_error('client_id') }}</div>
+      <div class="mh-field"><label for="s-client-secret">Client secret</label><input class="mh-input" id="s-client-secret" name="client_secret" type="password" placeholder="{{ 'Saved on this server: leave empty to keep' if secrets_known.client_secret else '' }}"{{ mh.invalid('client_secret') }}>{{ mh.field_error('client_secret') }}</div>
+    </div>
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="s-username">Username (email)</label><input class="mh-input" id="s-username" name="username" type="email" value="{{ values.username }}"{{ mh.invalid('username') }}>{{ mh.field_error('username') }}</div>
+      <div class="mh-field"><label for="s-password">Password</label><input class="mh-input" id="s-password" name="password" type="password" placeholder="{{ 'Saved on this server: leave empty to keep' if secrets_known.password else '' }}"{{ mh.invalid('password') }}>{{ mh.field_error('password') }}</div>
+    </div>
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="s-api-key">API key (for the conference script)</label><input class="mh-input" id="s-api-key" name="api_key" value="{{ values.api_key }}"></div>
+      <div class="mh-field"><label for="s-base">API host</label><input class="mh-input" id="s-base" value="{{ base_url }}" readonly><span class="mh-hint">Change with MEETHOUR_BASE_URL in .env.</span></div>
+    </div>
+    <p class="mh-hint">The client secret and password are kept in this server's memory only and are never sent back to the browser.</p>
+    <div class="mh-form-actions">
+      {% if connected %}
+      <button type="submit" class="mh-btn mh-btn-ghost" name="action" value="disconnect" formnovalidate>Disconnect</button>
+      {% if has_refresh %}<button type="submit" class="mh-btn mh-btn-secondary" name="action" value="refresh" formnovalidate>Refresh token</button>{% endif %}
+      {% endif %}
+      <button type="submit" class="mh-btn" name="action" value="connect">Save &amp; connect</button>
+    </div>
+  </form>
+</section>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Status</h2></div>
+  <dl class="mh-kv">
+    <dt>Connection</dt><dd>{% if connected %}<span class="mh-badge mh-badge-success">Connected as {{ user_label }}</span>{% else %}<span class="mh-badge mh-badge-muted">Not connected</span>{% endif %}</dd>
+    <dt>Refresh token</dt><dd>{{ 'Stored on this server' if has_refresh else 'None' }}</dd>
+  </dl>
+</section>
+{% endblock %}

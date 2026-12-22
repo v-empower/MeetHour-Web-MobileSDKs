@@ -1,0 +1,62 @@
+{% import "macros.html" as mh with context %}<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · Meet Hour example</title>
+  <link rel="icon" href="https://portal.meethour.io/dist/images/favicon.png">
+  <link rel="stylesheet" href="/static/meethour-ui.css">
+  <script src="/static/meethour-ui.js" defer></script>
+  <script src="/static/example.js" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+<div class="mh-app">
+  <aside class="mh-sidebar" aria-label="Main navigation">
+    <div class="mh-brand">
+      <img src="https://meethour.io/images/logo.SVG" alt="Meet Hour">
+      <small>Meet Hour · {{ stack }}</small>
+    </div>
+    <nav class="mh-nav">
+      {% for section, items in nav %}
+      <div class="mh-nav-section">{{ section }}</div>
+      {% for key, label, href in items %}
+      <a href="{{ href }}"{% if key == active %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+      {% endfor %}
+    </nav>
+  </aside>
+
+  <div class="mh-main">
+    <header class="mh-topbar">
+      <div class="mh-row">
+        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu">&#9776;</button>
+        <span class="mh-title">{{ title }}</span>
+      </div>
+      <div class="mh-topbar-actions">
+        {% if connected %}
+        <span class="mh-badge mh-badge-success">Connected as {{ user_label }}</span>
+        {% else %}
+        <a class="mh-badge mh-badge-muted" href="/settings">Not connected</a>
+        {% endif %}
+        <button type="button" class="mh-btn mh-btn-ghost" data-mh-theme-toggle aria-label="Theme">&#9728;</button>
+      </div>
+    </header>
+
+    <main class="mh-content">
+      <div class="mh-page-header">
+        <div>
+          <h1>{{ title }}</h1>
+          {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+        </div>
+        {% block header_actions %}{% endblock %}
+      </div>
+      {{ mh.alert_list() }}
+      {% block content %}{% endblock %}
+      {{ mh.api_panel() }}
+    </main>
+  </div>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

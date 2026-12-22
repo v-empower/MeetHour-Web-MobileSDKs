@@ -1,0 +1,91 @@
+# Meet Hour FastAPI example
+
+![Meet Hour](https://raw.githubusercontent.com/v-empower/MeetHour-Python-SDK/master/logo.png)
+
+A small FastAPI (async) app that shows every public Meet Hour API through the Python SDK
+([pymeethour](https://pypi.org/project/pymeethour/), `MeetHourClient`): schedule, join, contacts, hosts, recordings,
+transcriptions, analytics, webinars, subscription, notifications, webhooks and an API explorer. It uses the same UI as
+every other Meet Hour web example (`Web/_shared`), with no CSS framework.
+
+## Requirements
+
+- Python **3.11** (oldest supported, the SDK's minimum) to **3.15** (newest, tested).
+- FastAPI 0.168, Uvicorn, Jinja2 templates, python-multipart.
+- A Meet Hour Developer plan account ([sign up](https://meethour.io)).
+
+## Setup
+
+```bash
+cd Web/Python/FastAPI
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env    # then fill it in
+uvicorn main:app --port 8000 --reload
+```
+
+Open http://127.0.0.1:8000. Without credentials every page still opens and says it is not connected; connect on
+**Settings** (or fill `.env`). On Windows use `.venv\Scripts\activate`.
+
+`pymeethour` 1.1 (full v1.2 API) is installed from the SDK's release branch until it is published on PyPI; after the
+release `requirements.txt` switches to `pymeethour>=1.1,<2`.
+
+## Configuration (`.env`)
+
+| Variable | Required | What it is |
+|---|---|---|
+| `MEETHOUR_CLIENT_ID` | yes* | Developer client ID ([portal → Developers](https://portal.meethour.io/customer/developers)) |
+| `MEETHOUR_CLIENT_SECRET` | yes* | Developer client secret |
+| `MEETHOUR_USERNAME` | yes* | Your Meet Hour account email |
+| `MEETHOUR_PASSWORD` | yes* | Your Meet Hour password |
+| `MEETHOUR_API_KEY` | for Join | API key for the conference script |
+| `MEETHOUR_BASE_URL` | no | API host, default `https://api.meethour.io` |
+| `MEETHOUR_WEBHOOK_SECRET` | for Webhooks | Signing secret from [Webhook settings](https://portal.meethour.io/customer/webhooksettings) |
+| `MEETHOUR_CONFERENCE_DOMAIN` | no | Conference domain, default `meethour.io` |
+| `MEETHOUR_API_RELEASE` | no | Conference script version, default `v2.4.6` |
+
+\* Or type them on the Settings page. They are kept in the server's memory only and never sent back to the browser.
+
+## Pages
+
+| Page | What it shows | SDK calls |
+|---|---|---|
+| Home | Connection status, stats, next steps | `account.get_user_details`, `account.get_dashboard` |
+| Settings | Client ID / secret, username / password, API key; Save & connect, Refresh token, Disconnect | `auth.login`, `auth.refresh_token` |
+| Meetings | Upcoming / Completed / Missed / Archived tabs, pagination, View, Join, Edit, Cancel, Archive, Delete; meeting details with tools (Whiteboard, LivePad, Presentation mode, Share audio, Share video) and occurrences | `meetings.upcoming_meetings`, `completed_meetings`, `missed_meetings`, `archived_meetings`, `view_meeting`, `cancel_meeting`, `delete_meeting`, `archive_meeting`, `update_occurrence`, `delete_occurrence` |
+| Schedule | Full form (people, recurrence, options, meeting tools), success card, edit with `?meeting_id=` | `utility.get_timezones`, `contacts.list_contacts`, `meetings.schedule_meeting`, `meetings.edit_meeting` |
+| Join | Join as Moderator (JWT), Participant (contact JWT) or Guest; conference embedded with the JS SDK | `meetings.view_meeting`, `meetings.generate_jwt` |
+| Contacts | Contacts / Groups tabs, search, add / edit in a dialog, bulk add to group, group members, CSV import | `contacts.list_contacts`, `search_contacts`, `add_contact`, `edit_contact`, `delete_contact`, `list_groups`, `add_group`, `edit_group`, `delete_group`, `list_group_contacts`, `add_contacts_to_group`, `remove_contacts_from_group`, `import_group_contacts` |
+| Hosts | Hosts table, add from contacts, permissions checklist | `hosts.list_hosts`, `add_host`, `edit_host`, `delete_host`, `list_host_permissions`, `get_host_permissions`, `save_host_permissions` |
+| Recordings | Table, play in `<video>`, download, delete, default storage | `recordings.list_recordings`, `get_recording`, `delete_recording`, `storage.save_default_storage` |
+| Transcriptions | Quota, list, transcript viewer | `recordings.get_transcription_quota`, `list_transcriptions`, `view_transcription` |
+| Analytics | Date range, stat tiles, per-meeting table and details, feedback | `analytics.usage_analytics`, `list_analytics`, `meeting_analytics`, `meeting_analytics_v13`, `meeting_feedback` |
+| Webinars | List, schedule, role links, registrants; a plan warning when the plan has no webinars | `webinars.list_webinars`, `schedule_webinar`, `view_webinar`, `delete_webinar`, `webinar_token`, `create_registrant`, `list_registrants` |
+| Subscription | Plan card, features, licences; pause, resume, cancel, refund preview, switch (each asks first) | `subscriptions.my_subscription`, `list_user_subscriptions`, `refund_preview`, `update_licence_quantity`, `pause_subscription`, `resume_subscription`, `cancel_subscription`, `cancel_scheduled_change`, `switch_subscription`, `account.get_current_subscription_features` |
+| Notifications | List with unread badges, mark read, settings | `notifications.notification_centre`, `mark_notifications_read`, `save_notification_settings` |
+| Webhooks | Receiver URL, last 50 events with signature result, signed test event | `pymeethour.verify_signature`, `pymeethour.parse_event` |
+| API Explorer | Any of the SDK's endpoints by name, JSON body prefilled with required fields, raw response | `client.call(name, body)` over `pymeethour.ENDPOINTS` |
+
+Every page ends with an **API calls on this page** panel listing the SDK calls it made and the last raw request and response (secrets masked).
+
+## How it is built
+
+- `meethour_example/` is the framework-neutral core shared by the Python examples (Flask, Django, FastAPI): one
+  function per page in `pages.py`, the SDK wrapper in `sdk.py`, server-side session state in `state.py`.
+- `templates/` are Jinja2 templates built from `Web/_shared/layout.html`; `static/` holds the UI kit
+  (`meethour-ui.css`, `meethour-ui.js`) and `example.js`.
+- Both are copies: edit `Web/Python/_common` and run `Web/Python/sync-common.sh`; the UI kit is copied by
+  `Web/_shared/sync.sh`.
+- The browser only gets a random session cookie. Credentials and tokens stay in the server process, so restarting
+  it disconnects.
+- Webhooks: Meet Hour posts to `/webhooks/meethour`; the signature in `X-Signature` is checked over the raw body
+  with `verify_signature`, then `parse_event` decodes it. To receive real events on your machine, expose the port
+  with a tunnel and paste the public URL in the portal.
+
+Screenshots: see the [examples repository](https://github.com/v-empower/MeetHour-Web-MobileSDKs).
+
+## Links
+
+- API documentation: https://docs.v-empower.com/docs/MeetHour-API/
+- Python SDK: https://github.com/v-empower/MeetHour-Python-SDK
+- Webhooks: https://docs.v-empower.com/docs/MeetHour-API/l1w139chzqcpp-meethour-webhooks
+

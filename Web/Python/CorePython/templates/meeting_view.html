@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% import "macros.html" as mh with context %}
+{% block header_actions %}{% if meeting %}<span class="mh-btn-group"><a class="mh-btn mh-btn-secondary" href="/schedule?meeting_id={{ meeting.meeting_id|urlencode }}">Edit</a><a class="mh-btn" href="/join?meeting_id={{ meeting.meeting_id|urlencode }}&amp;pcode={{ meeting.pcode|urlencode }}">Join</a></span>{% endif %}{% endblock %}
+{% block content %}
+{% if not_connected %}{{ mh.not_connected_card() }}
+{% elif meeting %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>{{ meeting.topic }}</h2><a href="/meetings">Back to meetings</a></div>
+  <dl class="mh-kv">
+    <dt>Meeting ID</dt><dd class="mh-mono">{{ meeting.meeting_id }} <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="{{ meeting.meeting_id }}">Copy</button></dd>
+    <dt>Passcode</dt><dd class="mh-mono">{{ meeting.pcode or '–' }}</dd>
+    <dt>Starts</dt><dd>{{ meeting.date }} {{ meeting.time }} {{ meeting.meridiem }} {{ meeting.timezone }}</dd>
+    <dt>Duration</dt><dd>{{ meeting.duration or '–' }}</dd>
+    <dt>Type</dt><dd>{{ meeting.recurring_type or 'Recurring' if meeting.recurring else 'One-time' }}</dd>
+    {% if organizer %}<dt>Organizer</dt><dd>{{ organizer }}</dd>{% endif %}
+    {% if agenda %}<dt>Agenda</dt><dd>{{ agenda }}</dd>{% endif %}
+    <dt>Join link</dt><dd><a href="{{ meeting.join_url }}" target="_blank" rel="noopener">{{ meeting.join_url }}</a> <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="{{ meeting.join_url }}">Copy</button></dd>
+    {% for label, value in tools %}<dt>{{ label }}</dt><dd>{{ mh.yesno(value) }}</dd>{% endfor %}
+  </dl>
+</section>
+{% if people %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>People</h2></div>
+  <div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead><tbody>
+  {% for p in people %}<tr><td>{{ p.name }}</td><td>{{ p.email }}</td><td>{{ p.role }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endif %}
+{% if occurrences %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Occurrences</h2><span class="mh-muted">Change or remove one date of this recurring meeting.</span></div>
+  <div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Date</th><th>Edit this occurrence</th><th><span class="mh-sr-only">Delete</span></th></tr></thead><tbody>
+  {% for o in occurrences %}
+  <tr>
+    <td>{{ o.label }}</td>
+    <td>
+      <form method="post" action="/meetings/view?meeting_id={{ meeting.meeting_id|urlencode }}" class="mh-row">
+        {{ csrf_input|safe }}<input type="hidden" name="occurrence_id" value="{{ o.id }}">
+        <label class="mh-sr-only" for="o-date-{{ loop.index }}">Date</label><input class="mh-input" id="o-date-{{ loop.index }}" type="date" name="meeting_date" value="{{ o.date }}" required>
+        <label class="mh-sr-only" for="o-time-{{ loop.index }}">Time</label><input class="mh-input" id="o-time-{{ loop.index }}" type="time" name="meeting_time" value="{{ o.time or '10:00' }}" required>
+        <label class="mh-sr-only" for="o-tz-{{ loop.index }}">Time zone</label>
+        <select class="mh-select" id="o-tz-{{ loop.index }}" name="timezone">{% for z in timezones %}<option value="{{ z.value }}"{% if z.value == meeting.timezone %} selected{% endif %}>{{ z.label }}</option>{% endfor %}</select>
+        <button class="mh-btn mh-btn-sm" name="action" value="update_occurrence">Edit this occurrence</button>
+      </form>
+    </td>
+    <td>
+      <form method="post" action="/meetings/view?meeting_id={{ meeting.meeting_id|urlencode }}" data-mh-confirm="Delete this occurrence?">{{ csrf_input|safe }}<input type="hidden" name="occurrence_id" value="{{ o.id }}"><button class="mh-btn mh-btn-sm mh-btn-danger" name="action" value="delete_occurrence">Delete this occurrence</button></form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody></table></div>
+</section>
+{% endif %}
+{% else %}
+{{ mh.empty("Meeting not found", "It may have been deleted.") }}
+{% endif %}
+{% endblock %}
