@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Error · Meet Hour example</title>
+  <link rel="stylesheet" th:href="@{/assets/meethour-ui.css}">
+</head>
+<body>
+<main class="mh-content">
+  <div class="mh-page-header"><div><h1>Something went wrong</h1><p th:text="'HTTP ' + ${status} + '. The server log has the details.'">HTTP 500</p></div></div>
+  <div class="mh-alert mh-alert-danger" role="alert"><strong>The page could not be shown</strong><a th:href="@{/}">Go home</a></div>
+</main>
+</body>
+</html>

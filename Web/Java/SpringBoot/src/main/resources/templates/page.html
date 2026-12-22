@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${page['title']} + ' · Meet Hour example'">Meet Hour example</title>
+  <link rel="stylesheet" th:href="@{/assets/meethour-ui.css}">
+  <script th:src="@{/assets/meethour-ui.js}" defer></script>
+</head>
+<body>
+<div class="mh-app">
+  <aside class="mh-sidebar" aria-label="Main navigation">
+    <div class="mh-brand">
+      <img src="https://meethour.io/images/logo.SVG" alt="Meet Hour">
+      <small th:text="'Meet Hour · ' + ${page['stack']}">Meet Hour · Spring Boot</small>
+    </div>
+    <nav class="mh-nav" th:with="nav=${page['nav']}">
+      <div class="mh-nav-section">Start</div>
+      <a th:href="@{/}" th:attrappend="aria-current=${nav == 'home'} ? 'page'">Home</a>
+      <a th:href="@{/settings}" th:attrappend="aria-current=${nav == 'settings'} ? 'page'">Settings</a>
+      <div class="mh-nav-section">Meetings</div>
+      <a th:href="@{/meetings}" th:attrappend="aria-current=${nav == 'meetings'} ? 'page'">Meetings</a>
+      <a th:href="@{/schedule}" th:attrappend="aria-current=${nav == 'schedule'} ? 'page'">Schedule</a>
+      <a th:href="@{/join}" th:attrappend="aria-current=${nav == 'join'} ? 'page'">Join</a>
+      <div class="mh-nav-section">People</div>
+      <a th:href="@{/contacts}" th:attrappend="aria-current=${nav == 'contacts'} ? 'page'">Contacts</a>
+      <a th:href="@{/hosts}" th:attrappend="aria-current=${nav == 'hosts'} ? 'page'">Hosts</a>
+      <div class="mh-nav-section">Content</div>
+      <a th:href="@{/recordings}" th:attrappend="aria-current=${nav == 'recordings'} ? 'page'">Recordings</a>
+      <a th:href="@{/transcriptions}" th:attrappend="aria-current=${nav == 'transcriptions'} ? 'page'">Transcriptions</a>
+      <div class="mh-nav-section">Insights</div>
+      <a th:href="@{/analytics}" th:attrappend="aria-current=${nav == 'analytics'} ? 'page'">Analytics</a>
+      <div class="mh-nav-section">Webinars</div>
+      <a th:href="@{/webinars}" th:attrappend="aria-current=${nav == 'webinars'} ? 'page'">Webinars</a>
+      <div class="mh-nav-section">Account</div>
+      <a th:href="@{/subscription}" th:attrappend="aria-current=${nav == 'subscription'} ? 'page'">Subscription</a>
+      <a th:href="@{/notifications}" th:attrappend="aria-current=${nav == 'notifications'} ? 'page'">Notifications</a>
+      <div class="mh-nav-section">Developer</div>
+      <a th:href="@{/webhooks}" th:attrappend="aria-current=${nav == 'webhooks'} ? 'page'">Webhooks</a>
+      <a th:href="@{/explorer}" th:attrappend="aria-current=${nav == 'explorer'} ? 'page'">API Explorer</a>
+    </nav>
+  </aside>
+
+  <div class="mh-main">
+    <header class="mh-topbar">
+      <div class="mh-row">
+        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu">&#9776;</button>
+        <span class="mh-title" th:text="${page['title']}">Title</span>
+      </div>
+      <div class="mh-topbar-actions">
+        <span th:if="${(page['connected'] == true)}" class="mh-badge mh-badge-success" th:text="'Connected as ' + ${page['connectedAs']}">Connected</span>
+        <a th:unless="${(page['connected'] == true)}" class="mh-badge mh-badge-muted" th:href="@{/settings}">Not connected</a>
+        <button type="button" class="mh-btn mh-btn-ghost" data-mh-theme-toggle aria-label="Theme">&#9728;</button>
+      </div>
+    </header>
+
+    <main class="mh-content">
+      <div class="mh-page-header">
+        <div>
+          <h1 th:text="${page['title']}">Title</h1>
+          <p th:text="${page['subtitle']}">Subtitle</p>
+        </div>
+        <div class="mh-btn-group" th:unless="${#lists.isEmpty(page['headerActions'])}">
+          <th:block th:each="a : ${page['headerActions']}"><th:block th:replace="~{fragments :: action(${a})}"/></th:block>
+        </div>
+      </div>
+
+      <th:block th:each="a : ${page['alerts']}"><th:block th:replace="~{fragments :: component(${a})}"/></th:block>
+      <th:block th:each="comp : ${page['components']}"><th:block th:replace="~{fragments :: component(${comp})}"/></th:block>
+
+      <details class="mh-card">
+        <summary><strong>API calls on this page</strong></summary>
+        <p class="mh-muted mh-mt" th:if="${#lists.isEmpty(page['calls'])}">This page made no SDK calls.</p>
+        <th:block th:each="call : ${page['calls']}">
+          <p class="mh-muted mh-mt"><code th:text="${call['method']}">method</code>
+            <span th:unless="${(call['ok'] == true)}" class="mh-badge mh-badge-danger">failed</span></p>
+          <pre class="mh-code" th:text="'Request:&#10;' + ${call['request']} + '&#10;&#10;Response:&#10;' + ${call['response']}"></pre>
+        </th:block>
+      </details>
+    </main>
+  </div>
+</div>
+</body>
+</html>
