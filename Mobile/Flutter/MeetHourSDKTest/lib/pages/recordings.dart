@@ -120,6 +120,7 @@ class _RecordingsPageState extends State<RecordingsPage> {
 
   @override
   Widget build(BuildContext context) => AppPage(
+        icon: Icons.video_library_outlined,
         title: 'Recordings',
         subtitle: 'Cloud recordings of your meetings.',
         sdkMethods: const [

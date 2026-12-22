@@ -44,6 +44,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) => AppPage(
+        icon: Icons.settings_outlined,
         title: 'Settings',
         subtitle: 'Where this app gets its Meet Hour access token. Your credentials stay on your backend.',
         sdkMethods: const ['account.getUserDetails'],

@@ -165,6 +165,7 @@ class _MeetingDetailsPageState extends State<MeetingDetailsPage> {
     return Scaffold(
         appBar: AppBar(title: Text(widget.meetingId)),
         body: AppPage(
+          icon: Icons.event_outlined,
           title: textOf(meeting['topic'], 'Meeting details'),
           subtitle: 'Meeting details, invitees and occurrences.',
           sdkMethods: const [
@@ -192,9 +193,9 @@ class _MeetingDetailsPageState extends State<MeetingDetailsPage> {
                     KeyValueList([
                       ('Meeting ID', textOf(meeting['meeting_id'])),
                       ('Passcode', textOf(meeting['passcode'])),
-                      ('Starts', textOf(meeting['start_time'])),
+                      ('Starts', formatWhen(meeting['start_time'])),
                       ('Time zone', textOf(meeting['timezone'])),
-                      ('Duration', '${textOf(meeting['duration'])} h'),
+                      ('Duration', formatDuration(meeting['duration'])),
                       ('Agenda', textOf(meeting['agenda'])),
                       ('Organizer', textOf((_response!['organizer'] as Map?)?['email'])),
                       for (final (label, key) in const [
@@ -259,7 +260,7 @@ class _MeetingDetailsPageState extends State<MeetingDetailsPage> {
                       for (final o in occurrences)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(textOf(o['meeting_at'])),
+                          title: Text(formatWhen(o['meeting_at'])),
                           subtitle: Text('Occurrence ${textOf(o['occurrence'])}'),
                           trailing: PopupMenuButton<String>(
                             tooltip: 'Occurrence actions',

@@ -182,6 +182,7 @@ class _ContactsPageState extends State<ContactsPage> {
 
   @override
   Widget build(BuildContext context) => AppPage(
+        icon: Icons.people_outline,
         title: 'Contacts',
         subtitle: 'People you can invite to meetings.',
         sdkMethods: const [

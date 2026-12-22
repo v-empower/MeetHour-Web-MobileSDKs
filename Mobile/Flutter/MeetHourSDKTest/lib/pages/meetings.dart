@@ -154,6 +154,7 @@ class _MeetingsPageState extends State<MeetingsPage> {
 
   @override
   Widget build(BuildContext context) => AppPage(
+        icon: Icons.event_note_outlined,
         title: 'Meetings',
         subtitle: 'Upcoming, past, missed and archived meetings.',
         sdkMethods: const [
@@ -247,26 +248,62 @@ class _MeetingTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final recurring = intOf(meeting['is_recurring']) == 1;
-    final when = textOf(meeting['meeting_at'] ?? meeting['start_time']);
-    return ListTile(
+    final start = parseApiDate(meeting['meeting_at'] ?? meeting['start_time']);
+    final organizer = isOrganizer(meeting);
+    // A plain row (not a ListTile) so the date column and badges grow with the text instead of overflowing.
+    return InkWell(
       onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      title: Text(textOf(meeting['topic'], 'Untitled meeting'),
-          style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
-      subtitle: Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text('$when · ${textOf(meeting['timezone'], '')}', style: const TextStyle(color: AppColors.muted)),
-            Text('${textOf(meeting['duration'], '')} h', style: const TextStyle(color: AppColors.muted)),
-            if (recurring) const StatusBadge('Recurring'),
-          ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(children: [
+          // Day and time in a fixed column, like the dashboard's meeting list.
+          SizedBox(
+            width: 92,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(start == null ? textOf(meeting['meeting_at']) : formatDay(start),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.text)),
+                if (start != null) Text(formatTime(start), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(textOf(meeting['topic'], 'Untitled meeting'),
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.text)),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(formatDuration(meeting['duration']), style: const TextStyle(color: AppColors.muted)),
+                    organizer
+                        ? const StatusBadge('Organizer', color: AppColors.primaryDark, background: AppColors.primarySoft)
+                        : const StatusBadge('Invited', color: AppColors.warning, background: AppColors.warningSoft),
+                    if (recurring) const StatusBadge('Recurring', color: AppColors.deep, background: AppColors.light),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+        // Join is always one tap away, not hidden in the menu.
+        FilledButton(
+          onPressed: onJoin,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            minimumSize: const Size(64, 40),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          child: const Text('Join'),
         ),
-      ),
-      trailing: PopupMenuButton<String>(
+        PopupMenuButton<String>(
         tooltip: 'Meeting actions',
         onSelected: (value) {
           switch (value) {
@@ -284,12 +321,14 @@ class _MeetingTile extends StatelessWidget {
         },
         itemBuilder: (_) => [
           const PopupMenuItem(value: 'view', child: Text('View')),
-          const PopupMenuItem(value: 'join', child: Text('Join')),
           if (onArchive != null) const PopupMenuItem(value: 'archive', child: Text('Archive')),
           if (onDecline != null) const PopupMenuItem(value: 'decline', child: Text('Decline')),
           if (onDelete != null)
             const PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: AppColors.danger))),
         ],
+        ),
+          ]),
+        ]),
       ),
     );
   }

@@ -29,6 +29,45 @@ String textOf(dynamic value, [String fallback = '—']) {
 
 int? intOf(dynamic value) => value == null ? null : int.tryParse(value.toString());
 
+const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/// Parses the API's "2026-12-23 10:00:00" (also ISO 8601).
+DateTime? parseApiDate(dynamic value) => value == null ? null : DateTime.tryParse(value.toString().replaceFirst(' ', 'T'));
+
+/// "Today", "Tomorrow" or "Tue, 23 Dec" (with the year when it isn't this year).
+String formatDay(DateTime d, {DateTime? now}) {
+  final today = now ?? DateTime.now();
+  final day = DateTime(d.year, d.month, d.day);
+  final diff = day.difference(DateTime(today.year, today.month, today.day)).inDays;
+  if (diff == 0) return 'Today';
+  if (diff == 1) return 'Tomorrow';
+  if (diff == -1) return 'Yesterday';
+  final base = '${_weekdays[d.weekday - 1]}, ${d.day} ${_months[d.month - 1]}';
+  return d.year == today.year ? base : '$base ${d.year}';
+}
+
+/// "6:30 PM".
+String formatTime(DateTime d) {
+  final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+  return '$h:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'AM' : 'PM'}';
+}
+
+/// "Tue, 23 Dec · 10:00 AM" from the API's date, or the raw text when it can't be read.
+String formatWhen(dynamic value) {
+  final d = parseApiDate(value);
+  return d == null ? textOf(value) : '${formatDay(d)} · ${formatTime(d)}';
+}
+
+/// The API's duration "1:30" (hours:minutes) as "1 h 30 min".
+String formatDuration(dynamic value) {
+  final parts = textOf(value, '').split(':');
+  final h = int.tryParse(parts.first) ?? 0;
+  final m = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
+  if (h == 0 && m == 0) return textOf(value);
+  return [if (h > 0) '$h h', if (m > 0) '$m min'].join(' ');
+}
+
 /// You organize (or co-host) this meeting: the API marks it `is_editable: 1`. Organizers archive or delete their
 /// meetings; `meetings.cancelMeeting` is the invitee's decline, and the API answers 403 when the organizer calls it.
 bool isOrganizer(Map<String, dynamic> meeting) => intOf(meeting['is_editable']) != 0;
@@ -43,8 +82,11 @@ class AppPage extends StatelessWidget {
     this.sdkMethods = const <String>[],
     this.onRefresh,
     this.actions = const <Widget>[],
+    this.icon,
   });
 
+  /// The page's icon, shown in the header's chip.
+  final IconData? icon;
   final String title;
   final String subtitle;
   final List<Widget> children;
@@ -60,17 +102,11 @@ class AppPage extends StatelessWidget {
       children: [
         Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 960),
+            constraints: const BoxConstraints(maxWidth: 1080),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: AppPageHeading(title: title, subtitle: subtitle)),
-                    ...actions,
-                  ],
-                ),
+                AppPageHeading(title: title, subtitle: subtitle, icon: icon, actions: actions),
                 ...children,
                 if (sdkMethods.isNotEmpty) ApiCallsPanel(methods: sdkMethods),
               ],

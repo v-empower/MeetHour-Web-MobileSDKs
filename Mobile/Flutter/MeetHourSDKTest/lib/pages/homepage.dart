@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:MeetHourSDKTest/app.dart';
 import 'package:MeetHourSDKTest/services/session.dart';
 import 'package:MeetHourSDKTest/theme/app_theme.dart';
+import 'package:MeetHourSDKTest/widgets/brand.dart';
 import 'package:MeetHourSDKTest/widgets/common.dart';
 
 /// Kept for older code that ran `Homepage()`: the app now lives in [MeetHourExampleApp].
@@ -25,6 +26,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final _session = MeetHourSession.instance;
   Map<String, dynamic>? _dashboard;
+  Map<String, dynamic>? _next;
   String? _dashboardError;
   bool _wasConnected = false;
 
@@ -54,7 +56,20 @@ class _HomePageState extends State<HomePage> {
     if (mounted) setState(() {});
   }
 
+  /// The next upcoming meeting, for the "Next meeting" card.
+  Future<void> _loadNext() async {
+    try {
+      const params = {'limit': 1, 'page': 1};
+      final r = await _session.run('meetings.upcomingMeetings', params, (c) => c.meetings.upcomingMeetings(params));
+      final list = listFrom(r, const ['meetings']);
+      if (mounted) setState(() => _next = list.isEmpty ? null : list.first);
+    } catch (_) {
+      // The card is optional: the Meetings screen shows the error.
+    }
+  }
+
   Future<void> _loadDashboard() async {
+    _loadNext();
     try {
       final response = await _session.run('account.getDashboard', const {}, (c) => c.account.getDashboard());
       if (mounted) setState(() => _dashboard = response['data'] is Map ? Map<String, dynamic>.from(response['data']) : null);
@@ -80,11 +95,33 @@ class _HomePageState extends State<HomePage> {
         ? Map<String, dynamic>.from((_dashboard!['summary_report'] as List).first as Map)
         : const <String, dynamic>{};
     return AppPage(
+        icon: Icons.home_outlined,
       title: 'Welcome',
       subtitle: 'Connect your Meet Hour developer account, then schedule your first meeting.',
       sdkMethods: const ['account.getUserDetails', 'account.getDashboard'],
       onRefresh: hasToken ? _loadDashboard : null,
       children: [
+        if (hasToken && _next != null) _NextMeetingCard(meeting: _next!, onOpen: () => widget.onSelect(AppSection.meetings)),
+        if (hasToken)
+          // Tiles size to their text (no fixed aspect ratio), two or four a row.
+          LayoutBuilder(builder: (context, box) {
+            final cols = box.maxWidth >= 700 ? 4 : 2;
+            final width = (box.maxWidth - 10 * (cols - 1)) / cols;
+            return Wrap(spacing: 10, runSpacing: 10, children: [
+              for (final tile in <Widget>[
+              _QuickAction('Schedule', 'Now or later', Icons.add, AppColors.light, AppColors.deep,
+                  () => widget.onSelect(AppSection.schedule)),
+              _QuickAction('Join', 'ID or link', Icons.video_call_outlined, AppColors.successSoft, AppColors.success,
+                  () => widget.onSelect(AppSection.join)),
+              _QuickAction('Contacts', 'People to invite', Icons.people_outline, AppColors.warningSoft, AppColors.warning,
+                  () => widget.onSelect(AppSection.contacts)),
+              _QuickAction('Webinars', 'Role links', Icons.podcasts_outlined, AppColors.violetSoft, AppColors.violet,
+                  () => widget.onSelect(AppSection.webinars)),
+              ])
+                SizedBox(width: width, child: tile),
+            ]);
+          }),
+        if (hasToken) const SizedBox(height: 16),
         // Only real numbers: no tiles when the dashboard couldn't be loaded.
         if (hasToken && _dashboard != null)
           Wrap(
@@ -227,6 +264,86 @@ class _TokenStatus extends StatelessWidget {
               ),
             )),
           ],
+        ),
+      );
+}
+
+class _NextMeetingCard extends StatelessWidget {
+  const _NextMeetingCard({required this.meeting, required this.onOpen});
+
+  final Map<String, dynamic> meeting;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = textOf(meeting['meeting_id'], '');
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('NEXT MEETING',
+              style: TextStyle(fontSize: 12, letterSpacing: .4, fontWeight: FontWeight.w500, color: AppColors.muted)),
+          const SizedBox(height: 6),
+          Text(textOf(meeting['topic'], 'Untitled meeting'),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.text)),
+          const SizedBox(height: 2),
+          Text('${formatWhen(meeting['meeting_at'] ?? meeting['start_time'])} · ${formatDuration(meeting['duration'])}',
+              style: const TextStyle(color: AppColors.muted)),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(
+              child: ElevatedButton(
+                onPressed: () => MeetHourSession.instance.requestJoin(JoinRequest(id)),
+                child: const Text('Join now'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton(
+              onPressed: onOpen,
+              style: OutlinedButton.styleFrom(minimumSize: const Size(96, 48)),
+              child: const Text('All meetings'),
+            ),
+          ]),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction(this.label, this.hint, this.icon, this.background, this.foreground, this.onTap);
+
+  final String label;
+  final String hint;
+  final IconData icon;
+  final Color background;
+  final Color foreground;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(children: [
+              IconChip(icon, background: background, foreground: foreground),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: const TextStyle(fontWeight: FontWeight.w500, color: AppColors.text)),
+                    Text(hint, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                  ],
+                ),
+              ),
+            ]),
+          ),
         ),
       );
 }

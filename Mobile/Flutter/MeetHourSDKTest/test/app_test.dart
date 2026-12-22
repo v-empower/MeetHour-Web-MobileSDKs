@@ -54,7 +54,8 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.text('MEETINGS'), findsOneWidget);
     expect(find.text('PEOPLE'), findsOneWidget);
-    expect(find.text('Meet Hour · Flutter'), findsOneWidget);
+    expect(find.text('SDK example · Flutter'), findsOneWidget);
+    expect(find.bySemanticsLabel('Meet Hour'), findsWidgets);
     expect(find.text('Connected as dev@example.com'), findsWidgets);
   });
 

@@ -53,6 +53,9 @@ class MeetingState extends State<Meeting> {
   String pCode = "";
   bool isLoading = false;
 
+  /// Web: true once the conference was started in the panel (until then it shows a placeholder).
+  bool joined = false;
+
   /// Filled after the meeting details are loaded: who you can join as.
   List<JoinOption> joinOptions = [];
   JoinOption? selectedOption;
@@ -278,6 +281,7 @@ class MeetingState extends State<Meeting> {
   }
 
   Future<void> _joinMeeting(String? token) async {
+    if (mounted) setState(() => joined = true);
     String? serverUrl = serverText.text.trim().isEmpty ? null : serverText.text;
 
     // Enable or disable any feature flag here
@@ -364,9 +368,10 @@ class MeetingState extends State<Meeting> {
                 borderRadius: BorderRadius.circular(14),
                 side: const BorderSide(color: AppColors.border),
               ),
-              child: MeetHourConferencing(
-                extraJS: const <String>[],
-              ),
+              child: Stack(children: [
+                Positioned.fill(child: MeetHourConferencing(extraJS: const <String>[])),
+                if (!joined) const Positioned.fill(child: _ConferencePlaceholder()),
+              ]),
             ),
           ),
         ),
@@ -387,6 +392,7 @@ class MeetingState extends State<Meeting> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const AppPageHeading(
+            icon: Icons.video_call_outlined,
             title: 'Join',
             subtitle: 'Choose a meeting and how you want to join.',
           ),
@@ -427,26 +433,50 @@ class MeetingState extends State<Meeting> {
                                 style: const TextStyle(color: AppColors.muted),
                               ),
                               const SizedBox(height: 12),
-                              // A plain list instead of RadioGroup, which needs Flutter 3.35+.
+                              // One card per person (a plain list, not RadioGroup, which needs Flutter 3.35+).
                               Column(
-                                children: joinOptions
-                                    .map(
-                                      (option) => ListTile(
-                                        contentPadding: EdgeInsets.zero,
+                                children: [
+                                  for (final option in joinOptions)
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 8),
+                                      child: Semantics(
                                         selected: option == selectedOption,
-                                        leading: Icon(
-                                          option == selectedOption
-                                              ? Icons.radio_button_checked
-                                              : Icons.radio_button_unchecked,
-                                          color: option == selectedOption
-                                              ? AppColors.primary
-                                              : AppColors.muted,
+                                        button: true,
+                                        child: Material(
+                                          color: option == selectedOption ? AppColors.primarySoft : AppColors.card,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(12),
+                                            side: BorderSide(
+                                              width: 2,
+                                              color: option == selectedOption ? AppColors.primary : AppColors.divider,
+                                            ),
+                                          ),
+                                          child: InkWell(
+                                            borderRadius: BorderRadius.circular(12),
+                                            onTap: () => setState(() => selectedOption = option),
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(10),
+                                              child: Row(children: [
+                                                CircleAvatar(
+                                                  radius: 18,
+                                                  backgroundColor: option.withToken ? AppColors.light : AppColors.divider,
+                                                  child: Icon(
+                                                    option.withToken ? Icons.person_outline : Icons.public,
+                                                    size: 18,
+                                                    color: option.withToken ? AppColors.deep : AppColors.muted,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 12),
+                                                Expanded(child: Text(option.label)),
+                                                if (option == selectedOption)
+                                                  const Icon(Icons.check_circle, color: AppColors.primary),
+                                              ]),
+                                            ),
+                                          ),
                                         ),
-                                        title: Text(option.label),
-                                        onTap: () => setState(() => selectedOption = option),
                                       ),
-                                    )
-                                    .toList(),
+                                    ),
+                                ],
                               ),
                               const SizedBox(height: 10),
                               ElevatedButton(
@@ -517,4 +547,31 @@ void _onConferenceTerminated(dynamic message) {
 
 void _onError(dynamic error) {
   debugPrint("_onError broadcasted: $error");
+}
+
+/// What the web conference panel shows before you join, instead of an empty white box.
+class _ConferencePlaceholder extends StatelessWidget {
+  const _ConferencePlaceholder();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        color: const Color(0xFF1F2A3D),
+        padding: const EdgeInsets.all(24),
+        child: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(color: const Color(0xFF2E3C55), borderRadius: BorderRadius.circular(20)),
+              child: const Icon(Icons.videocam_outlined, size: 34, color: Color(0xFFB9C9E4)),
+            ),
+            const SizedBox(height: 14),
+            const Text('Your meeting opens here',
+                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            const Text('Choose who you join as, then Join. The conference loads in this panel.',
+                textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFC8D3E6), fontSize: 14)),
+          ]),
+        ),
+      );
 }

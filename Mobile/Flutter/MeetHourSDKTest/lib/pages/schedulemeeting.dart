@@ -485,6 +485,7 @@ class MyCustomFormState extends State<MyCustomForm> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const AppPageHeading(
+            icon: Icons.add_circle_outline,
             title: 'Schedule',
             subtitle: 'Create a meeting now, or schedule one for later.',
           ),
@@ -525,6 +526,7 @@ class MyCustomFormState extends State<MyCustomForm> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      const _SectionHeader(1, 'Basics', AppColors.light, AppColors.deep),
                       Padding(
                         padding: const EdgeInsets.symmetric(
                             vertical: 5.0, horizontal: 8.0),
@@ -568,8 +570,10 @@ class MyCustomFormState extends State<MyCustomForm> {
                         ),
                       ),
 
+                      const _SectionHeader(2, 'When', AppColors.warningSoft, AppColors.warning),
                       // Flutter's own date and time pickers: they work on Android, iOS and the web alike.
-                      TextButton(
+                      _PickerTile(
+                          icon: Icons.calendar_today_outlined,
                           onPressed: () async {
                             final now = DateTime.now();
                             final date = await showDatePicker(
@@ -581,11 +585,10 @@ class MyCustomFormState extends State<MyCustomForm> {
                             if (date == null) return;
                             setState(() => meetingDate = DateFormat('dd-MM-yyyy').format(date));
                           },
-                          child: Text(
-                            meetingDate.isEmpty ? 'Select Meeting Date' : 'Date: $meetingDate',
-                            style: const TextStyle(color: Colors.blue),
-                          )),
-                     TextButton(
+                          label: 'Date',
+                          value: meetingDate.isEmpty ? 'Select a date' : meetingDate),
+                     _PickerTile(
+      icon: Icons.schedule,
       onPressed: () async {
         final time = await showTimePicker(context: context, initialTime: TimeOfDay.now());
         if (time == null) return;
@@ -596,10 +599,8 @@ class MyCustomFormState extends State<MyCustomForm> {
           meetingMeridiem = time.period == DayPeriod.am ? 'AM' : 'PM';
         });
       },
-      child: Text(
-        meetingTime.isEmpty ? 'Select Meeting Time' : 'Time: $meetingTime $meetingMeridiem',
-        style: const TextStyle(color: Colors.blue),
-      ),
+      label: 'Time',
+      value: meetingTime.isEmpty ? 'Select a time' : '$meetingTime $meetingMeridiem',
     ), Padding(
   padding: const EdgeInsets.symmetric(vertical: 5.0, horizontal: 8.0),
   child: DropdownButtonFormField<String>(
@@ -654,9 +655,11 @@ class MyCustomFormState extends State<MyCustomForm> {
   child: Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Text("Select Participant/s"),
+      const _SectionHeader(3, 'People', AppColors.successSoft, AppColors.success),
+      const Text("Participants", style: TextStyle(color: AppColors.muted)),
       const SizedBox(height: 5),
-      ElevatedButton(
+      OutlinedButton.icon(
+        icon: const Icon(Icons.person_add_alt, size: 18),
         onPressed: isLoadingContacts
             ? null
             : () {
@@ -671,7 +674,7 @@ class MyCustomFormState extends State<MyCustomForm> {
             },
           );
         },
-        child: Text(isLoadingContacts ? "Loading contacts..." : "Choose Participants"),
+        label: Text(isLoadingContacts ? "Loading contacts..." : "Choose participants"),
       ),
       if (contactsError != null)
         Padding(
@@ -702,9 +705,10 @@ class MyCustomFormState extends State<MyCustomForm> {
   child: Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Text("Select Moderator/s"),
+      const Text("Moderators", style: TextStyle(color: AppColors.muted)),
       const SizedBox(height: 5),
-      ElevatedButton(
+      OutlinedButton.icon(
+        icon: const Icon(Icons.person_add_alt, size: 18),
         onPressed: isLoadingContacts
             ? null
             : () {
@@ -719,7 +723,7 @@ class MyCustomFormState extends State<MyCustomForm> {
             },
           );
         },
-        child: const Text("Choose Moderators"),
+        label: const Text("Choose moderators"),
       ),
       Wrap(
         spacing: 6.0,
@@ -729,6 +733,7 @@ class MyCustomFormState extends State<MyCustomForm> {
   ),
 ),
 
+                      const _SectionHeader(4, 'Meeting tools', AppColors.violetSoft, AppColors.violet),
                       meetingToolsCard(),
                       Container(
                         child: isLoader ? loader() : emptyWidget(),
@@ -745,14 +750,14 @@ class MyCustomFormState extends State<MyCustomForm> {
                               await _showMeetingCreated(response);
                             }
                           },
-                          child: const Text('Schedule a meeting',
-                              style: TextStyle(fontSize: 20)),
+                          child: const Text('Schedule a meeting'),
                         ),
                       ),
                       Container(
                         child: isInstant ? loader() : emptyWidget(),
                       ),
-                      ElevatedButton(
+                      OutlinedButton(
+                        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                         onPressed: !hasToken || isInstant
                             ? null
                             : () async {
@@ -762,10 +767,7 @@ class MyCustomFormState extends State<MyCustomForm> {
                             await _showMeetingCreated(response);
                           }
                         },
-                        child: const Text(
-                          'Instant Meeting',
-                          style: TextStyle(fontSize: 20),
-                        ),
+                        child: const Text('Start an instant meeting'),
                       )
                     ],
                   ),
@@ -816,4 +818,68 @@ class _MeetingDetail extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A numbered section heading with a coloured chip, as in the Schedule design.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.number, this.title, this.background, this.foreground);
+
+  final int number;
+  final String title;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(8, 18, 8, 6),
+        child: Row(children: [
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(8)),
+            child: Text('$number', style: TextStyle(color: foreground, fontWeight: FontWeight.w700, fontSize: 13)),
+          ),
+          const SizedBox(width: 10),
+          Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text)),
+        ]),
+      );
+}
+
+/// A tappable field that shows its value and opens a picker (date, time).
+class _PickerTile extends StatelessWidget {
+  const _PickerTile({required this.icon, required this.label, required this.value, required this.onPressed});
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 8),
+        child: Material(
+          color: AppColors.card,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10), side: const BorderSide(color: AppColors.border)),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: onPressed,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              child: Row(children: [
+                Icon(icon, size: 20, color: AppColors.primary),
+                const SizedBox(width: 10),
+                Text(label, style: const TextStyle(color: AppColors.muted)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(value,
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(fontWeight: FontWeight.w500, color: AppColors.text)),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
 }

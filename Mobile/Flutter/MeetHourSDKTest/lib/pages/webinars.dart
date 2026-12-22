@@ -77,6 +77,7 @@ class _WebinarsPageState extends State<WebinarsPage> {
 
   @override
   Widget build(BuildContext context) => AppPage(
+        icon: Icons.podcasts_outlined,
         title: 'Webinars',
         subtitle: 'Webinars with registration, panelists and an audience.',
         sdkMethods: const ['webinars.listWebinars', 'webinars.scheduleWebinar'],
@@ -276,6 +277,7 @@ class _WebinarDetailsPageState extends State<WebinarDetailsPage> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.room)),
       body: AppPage(
+        icon: Icons.podcasts_outlined,
         title: textOf(meeting['topic'] ?? schedule['topic'], widget.title.isEmpty ? 'Webinar' : widget.title),
         subtitle: 'Role links, registrants and joining with a role token.',
         sdkMethods: const [

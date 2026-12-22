@@ -10,6 +10,7 @@ import 'package:MeetHourSDKTest/pages/settings.dart';
 import 'package:MeetHourSDKTest/pages/webinars.dart';
 import 'package:MeetHourSDKTest/services/session.dart';
 import 'package:MeetHourSDKTest/theme/app_theme.dart';
+import 'package:MeetHourSDKTest/widgets/brand.dart';
 
 /// Screens of the example, in the order of the web examples' sidebar (Web/_shared/PAGES.md).
 enum AppSection {
@@ -33,10 +34,10 @@ enum AppSection {
 class MeetHourExampleApp extends StatelessWidget {
   const MeetHourExampleApp({super.key, this.stackLabel = 'Flutter', this.logoPackage});
 
-  /// Shown under the logo, e.g. "Meet Hour · Flutter".
+  /// Shown under the logo, e.g. "SDK example · Flutter".
   final String stackLabel;
 
-  /// Package that bundles assets/MeetHour_logo.png, when this app is used as a dependency (Flutter web example).
+  /// Package that bundles assets/meethour_logo.svg, when this app is used as a dependency (Flutter web example).
   final String? logoPackage;
 
   @override
@@ -122,14 +123,8 @@ class AppShellState extends State<AppShell> {
         }
       });
 
-  Widget get _logo => Image.asset(
-        'assets/MeetHour_logo.png',
-        package: widget.logoPackage,
-        width: 133,
-        height: 30,
-        fit: BoxFit.contain,
-        semanticLabel: 'Meet Hour',
-      );
+  Widget _logo({bool white = false, double height = 26}) =>
+      MeetHourLogo(white: white, height: height, package: widget.logoPackage);
 
   @override
   Widget build(BuildContext context) {
@@ -142,16 +137,23 @@ class AppShellState extends State<AppShell> {
     );
     if (wide) {
       return Scaffold(
+        backgroundColor: AppColors.sidebar,
         body: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Sidebar(stackLabel: widget.stackLabel, logo: _logo, selected: _section, onSelect: select),
+            _Sidebar(stackLabel: widget.stackLabel, logo: _logo(white: true), selected: _section, onSelect: select),
+            // The content sits in a rounded light panel inside the blue shell, as on the Meet Hour dashboard.
             Expanded(
-              child: Column(
-                children: [
-                  _TopBar(title: _section.label),
-                  Expanded(child: body),
-                ],
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(0, 12, 12, 12),
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(24)),
+                child: Column(
+                  children: [
+                    _TopBar(title: _section.label),
+                    Expanded(child: body),
+                  ],
+                ),
               ),
             ),
           ],
@@ -172,7 +174,7 @@ class AppShellState extends State<AppShell> {
               ),
               child: Row(
                 children: [
-                  ClipRRect(borderRadius: BorderRadius.circular(6), child: _logo),
+                  _logo(height: 24),
                   const Spacer(),
                   const _ConnectionBadge(compact: true),
                 ],
@@ -242,40 +244,36 @@ class _Sidebar extends StatelessWidget {
       width: 248,
       color: AppColors.sidebar,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
+        padding: const EdgeInsets.fromLTRB(14, 24, 14, 16),
         children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
-            alignment: Alignment.centerLeft,
-            child: logo,
-          ),
+          Padding(padding: const EdgeInsets.fromLTRB(10, 4, 10, 6), child: Align(alignment: Alignment.centerLeft, child: logo)),
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-            child: Text('Meet Hour · $stackLabel',
-                style: const TextStyle(color: AppColors.sidebarText, fontSize: 12)),
+            padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+            child: Text('SDK example · $stackLabel', style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 12)),
           ),
           for (final entry in groups.entries) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(10, 14, 10, 4),
+              padding: const EdgeInsets.fromLTRB(12, 14, 12, 4),
               child: Text(entry.key.toUpperCase(),
-                  style: const TextStyle(color: AppColors.muted, fontSize: 11, letterSpacing: .8)),
+                  style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 11, letterSpacing: 1)),
             ),
             for (final s in entry.value)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 1),
+                // The current page is a white pill with blue text, as on the Meet Hour dashboard.
                 child: Material(
                   color: s == selected ? AppColors.sidebarActive : Colors.transparent,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(10),
                   child: ListTile(
                     dense: true,
                     selected: s == selected,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    leading: Icon(s.icon, size: 20, color: s == selected ? Colors.white : AppColors.sidebarText),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    leading: Icon(s.icon, size: 20, color: s == selected ? AppColors.primary : AppColors.sidebarText),
                     title: Text(s.label,
                         style: TextStyle(
-                            color: s == selected ? Colors.white : AppColors.sidebarText,
-                            fontWeight: s == selected ? FontWeight.w600 : FontWeight.w400)),
+                            fontSize: 15,
+                            color: s == selected ? AppColors.primary : AppColors.sidebarText,
+                            fontWeight: s == selected ? FontWeight.w500 : FontWeight.w400)),
                     onTap: () => onSelect(s),
                   ),
                 ),
@@ -295,14 +293,12 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         height: 60,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        decoration: const BoxDecoration(
-          color: AppColors.card,
-          border: Border(bottom: BorderSide(color: AppColors.border)),
-        ),
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
         child: Row(
           children: [
-            Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.text)),
+            // Breadcrumb, as on the dashboard.
+            const Text('Meet Hour  ›  ', style: TextStyle(fontSize: 14, color: AppColors.muted)),
+            Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.text)),
             const Spacer(),
             const _ConnectionBadge(),
           ],
