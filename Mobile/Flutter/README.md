@@ -1,38 +1,75 @@
-# Meet Hour Android & iOS Flutter Example (https://meethour.io)
+# Meet Hour Flutter example (Android, iOS)
 
-Meet Hour SDK for Flutter. Supports Web, Android and iOS platforms.
+The Flutter example for the [meet_hour](https://pub.dev/packages/meet_hour) SDK: the REST API through
+`MeetHourClient` (every public v1.2 endpoint) and the conference through the plugin. Same screens, titles and flows
+as the web examples ([Web/_shared/PAGES.md](../../Web/_shared/PAGES.md)), with the shared colours
+(`lib/theme/app_theme.dart`). Phones get a bottom bar; from 900 px wide (tablets, web) the web examples' sidebar.
+The [Flutter web example](../../Web/Flutter) runs this same app.
 
-"Meet Hour is HD quality video conference solution with End to End Encrypted and many other features such as lobby mode, Live streaming Connect for fundraising, Video call recording, Youtube Live Stream etc." Please signup for Developer or above plan to use this SDK. Visit https://meethour.io for more details.
+## Requirements
 
-### SDK Supports Web, Android & IOS
+| | Oldest supported | Newest tested |
+|---|---|---|
+| Flutter / Dart | 3.22 / 3.4 | 3.44 stable |
+| Android | 7.0 (API 24) | API 36 |
+| iOS | 15.1 | Xcode 27 |
 
+`meet_hour` 5.1.0 adds `MeetHourClient`. Until it is on pub.dev, `pubspec.yaml` takes it from the SDK's pull
+request branch (`feat/v1.2-full-coverage`); then replace that block with `meet_hour: ^5.1.0`.
+
+## Setup
+
+```bash
+cd Mobile/Flutter/MeetHourSDKTest
+flutter pub get
+flutter run --dart-define=MEETHOUR_BACKEND_URL=http://10.0.2.2:3000/api
+flutter test
 ```
 
-Example Projects
+## Config (`--dart-define`)
 
- - Web - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Flutter/MeetHourSDKTest
- - Android & iOS - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Mobile/Flutter/MeetHourSDKTest
+| Name | Default | Use |
+|---|---|---|
+| `MEETHOUR_BACKEND_URL` | empty (set it on the Settings screen) | Your token backend |
+| `MEETHOUR_BASE_URL` | `https://api.meethour.io` | Meet Hour API |
+| `MEETHOUR_SERVER_URL` | `https://meethour.io` | Conference server |
 
-```
+## Token backend (no secrets in the app)
 
-Pub dev - https://pub.dev/packages/meet_hour
+The app never holds your Meet Hour client secret or account password. It calls a small backend that holds them
+(in its `.env`) and signs in for it. The Node.js example's `/api` is that backend; any backend with the same routes
+works (contract in [Web/_shared/PAGES.md](../../Web/_shared/PAGES.md#token-backend-spa-and-mobile-examples)):
 
-```
-  meet_hour: '>=5.0.42'
-```
+| Route | Answer |
+|---|---|
+| `POST {backend}/token` | `{"access_token": "..."}` |
+| `POST {backend}/jwt` with `{"meeting_id": "..."}` | `{"jwt": "...", "pcode": "..."}` |
 
-# MeetHour SDK Implementation - Subscribe for Developer or Above Plan.
+The access token can do anything your account can. That's fine on your own machine; in production put your own
+user sign-in in front of the backend. On the Android emulator your computer is `10.0.2.2`; on the iOS simulator it
+is `localhost`.
 
-1. SDK Examples Link - https://github.com/v-empower/MeetHour-Web-MobileSDKs
-2. API Documentation Link - https://docs.v-empower.com/docs/MeetHour-API/
+## Screens
 
-### Steps to Use Meet Hour React Flutter SDK Example
+| Screen | Title / subtitle | SDK calls |
+|---|---|---|
+| Home | Welcome / Connect your Meet Hour developer account, then schedule your first meeting. | `account.getUserDetails`, `account.getDashboard` |
+| Settings | Token backend URL, Save & connect, Disconnect | `account.getUserDetails` |
+| Meetings | Upcoming, past, missed and archived meetings (tabs, paging, Join, Archive, Delete) | `meetings.upcomingMeetings`, `completedMeetings`, `missedMeetings`, `archivedMeetings`, `archiveMeeting`, `deleteMeeting` |
+| Meeting details | Details, meeting tools, invitees, occurrences (cancel / delete one; Flutter also edits one), Cancel, Delete, Join | `meetings.viewMeeting`, `cancelMeeting`, `deleteMeeting`, `deleteOccurrence`, `updateOccurrence` |
+| Schedule | Create a meeting now, or schedule one for later. Meeting tools: Whiteboard, LivePad, Presentation mode, Share audio, Share video (on by default) | `utility.getTimezones`, `contacts.listContacts`, `meetings.scheduleMeeting` |
+| Join | Choose a meeting and how you want to join (organizer, moderators, participants, guest) | `meetings.viewMeeting`, `meetings.generateJwt` |
+| Contacts | People you can invite to meetings (search, add, edit, delete; groups) | `contacts.listContacts`, `searchContacts`, `addContact`, `editContact`, `deleteContact`, `listGroups`, `addGroup`, `listGroupContacts` |
+| Recordings | Cloud recordings (play, delete, default storage) | `recordings.listRecordings`, `getRecording`, `deleteRecording`, `storage.saveDefaultStorage` |
+| Webinars | List, schedule, role links, join with a role token, registrants (needs the Webinar plan; otherwise an upgrade notice) | `webinars.listWebinars`, `scheduleWebinar`, `viewWebinar`, `webinarToken`, `listRegistrants`, `createRegistrant`, `deleteWebinar` |
 
-1. Go to meethour.io and signup for Developer or Higher plan. Currently we offer 28 days free trial.
-2. Go to the dashboard and then click on developers menu.
-3. Copy your Client ID, Client Secret and Api Key. After copying, paste each copied text to the respective constant in the source code lib/constants/index.dart
-4. On Home page Click on Get Access Token
-5. Then Try Schedule a Meeting & Join Meeting.
+Every screen ends with **API calls on this screen**: the SDK methods it uses and the last raw request and response.
+
+API docs: <https://docs.v-empower.com/docs/MeetHour-API/>. Screenshots are linked from the pull request, not committed.
+
+---
+
+# SDK reference
 
 ## Table of Contents
   - [API End Points Supported](#api)

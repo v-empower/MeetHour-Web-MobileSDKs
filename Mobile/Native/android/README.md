@@ -1,22 +1,51 @@
-# MeetHour SDK Implementation - Steps
+# Meet Hour Android examples (Java, Kotlin)
 
-1. SDK Example Link - https://github.com/v-empower/MeetHour-Web-MobileSDKs
-2. API Documentation Link - https://docs.v-empower.com/docs/MeetHour-API/
+Two apps, [java](java/MeetHourSDKTest) and [kotlin](kotlin/MeetHourSDKTest), with the same join screen for the
+Meet Hour Android SDK (`go.meethour.io.react:meet-hour-sdk:5.0.27` from `https://repo.meethour.io/maven/releases/`).
 
-# Steps to Integrate:
+## Requirements
 
-1. Signup for Meet Hour (https://meethour.io) and signup for Developer or Higher plan. Currently we offer 28 days free trial.
-2. Once you signup for developer plan, and go to our Dashboard - (https://portal.meethour.io) and tap on "Developers" menu.
-3. Now copy and Client ID & Client Secret and keep it handy with you.
-4. Go to our API documentation and hit Login API to get oAuth Access Token - (https://bit.ly/3E2hKU7)
-5. Once you get an access token, you can access any our API. Now you first thing you have to do is create a contact in our system as soon as user signup in your platform using this API (https://bit.ly/3LRehug). This will give you unique contact_id of that user. You require this id when you schedule a meeting below.
-6. Later go to Schedule Meeting API -> Pass all the parameters needed to generate a new meetings - (https://bit.ly/3riFLkx)
-7. Once the meeting is genereate, in order to join a meeting you require to Generate JWT Token using this API (https://bit.ly/3ur5pFR) and pass it to the conference URL via MT Parameter - https://meethour.io?mt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiIsImFjY2Vzc190b2tlbiI6ImV5SjBlWEFpT2lKS1YxUWlMQ0poYkdjaU9pSlNVekkxTmlKOS5leUpoZFdRaU9pSTVNemxrWmpVeE5pMDJNekEzTFRRNVkyUXRPVGMxTXkwek1XRTNNemRrT1RGaE1HWWlMQ0pxZEdraU9pSmtNMlUyT
+| | Oldest supported | Newest tested |
+|---|---|---|
+| Android | 7.0 (API 24) | API 36 (compileSdk / targetSdk 36) |
+| JDK | 17 | 19 |
+| Build | AGP 9.5.3 (built-in Kotlin), Gradle 9.9.4 | |
+
+## Setup
+
+```bash
+cd Mobile/Native/android/kotlin/MeetHourSDKTest   # or java/MeetHourSDKTest
+./gradlew testDebugUnitTest assembleDebug
+./gradlew installDebug -PMEETHOUR_BACKEND_URL=http://10.0.2.2:3000/api
+```
+
+## Config (`gradle.properties` or `-P`)
+
+| Name | Default | Use |
+|---|---|---|
+| `MEETHOUR_BACKEND_URL` | `http://10.0.2.2:3000/api` | Token backend (editable in the app) |
+| `MEETHOUR_SERVER_URL` | `https://meethour.io` | Conference server |
+
+Cleartext HTTP is allowed only for `10.0.2.2`, `localhost` and `127.0.0.1` (`res/xml/network_security_config.xml`).
+Debug builds use your local debug key; sign release builds with your own key (none is in the repo).
+
+## Token backend
+
+The native SDKs have no REST client, so these apps only join. They ask your backend for a meeting JWT:
+`POST {backend}/jwt` with `{"meeting_id": "..."}` answers `{"jwt": "...", "pcode": "..."}`. The backend holds your
+Meet Hour client ID, client secret and password; none are in the app. The Node.js example's `/api` implements it
+(contract in [Web/_shared/PAGES.md](../../../Web/_shared/PAGES.md#token-backend-spa-and-mobile-examples)). To try
+without a backend, join as a guest. Scheduling and the other API screens are in the Flutter and React Native examples.
+
+## Screen
+
+**Join** — "Choose a meeting and how you want to join.": meeting ID or link, your name, join as Moderator (JWT
+from the backend) or Guest (no JWT), conference options (microphone off, camera off, audio only, pre-join page,
+hide invite functions), token backend URL. Shared design colours.
 
 ---
-id: dev-guide-android-sdk
-title: Meet Hour Android SDK
----
+
+# SDK reference
 
 ## Latest Verion - 5.0.27
 

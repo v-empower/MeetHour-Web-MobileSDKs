@@ -1,345 +1,77 @@
-# React Native Meet Hour SDK - Example.
+# Meet Hour React Native example
 
-Meet Hour Example project for React Native with APIs
+The React Native example for [react-native-meet-hour-sdk](https://www.npmjs.com/package/react-native-meet-hour-sdk):
+the REST API through `MeetHourClient` (every public v1.2 endpoint) and the conference through `MeetHourView` /
+`launchMeetHourView`. Same screens, titles and flows as the Flutter and web examples, with the shared colours
+(`src/styles/styles.js`).
 
-[Meet Hour - HD Quality free video conference solution](https://meethour.io)
-Meet Hour is HD Quality video conference solution with End to End Encrypted and many other features such as lobby mode, Donor box & Click&Pledge Connect for fundraising, Video call recording, Youtube Live Stream etc.
+## Requirements
 
-### NPM package (Latest version - 3.0.46)
+| | Oldest supported | Newest tested |
+|---|---|---|
+| Node.js | 22 | 26 |
+| React Native | 0.84.1 (the version the native Meet Hour SDK 5.0.x is built with) | 0.84.1 |
+| Android | 7.0 (API 24) | API 36 |
+| iOS | 15.1 | Xcode 27 |
 
-```
-https://www.npmjs.com/package/react-native-meet-hour-sdk
+The conference view needs the React Native version the native SDK bundles (Android `meet-hour-sdk` 5.0.27 uses
+`react-android` 0.84.1), so the example stays on 0.84 until a native SDK release moves. SDK 3.1.0 adds
+`MeetHourClient`; until it is on npm, `package.json` takes it from the SDK's pull request branch.
 
-```
-### Support for 0.72.4 version as well.
+## Setup
 
-Example Project is here - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Mobile/ReactNative
-
-### Steps to Use Meet Hour React Native SDK Example
-
-1. Go to meethour.io and signup for Developer or Higher plan. Currently we offer 28 days free trial.
-2. Go to the dashboard and then click on developers menu.
-3. Copy your Client ID, Client Secret and Api Key. After copying, paste each copied text to the respective constant in the source code src/constants/index.js
-4. On Home page Click on Get Access Token
-5. Then Try Schedule a Meeting & Join Meeting.
-
-## Run Program
-
-```
+```bash
 cd Mobile/ReactNative/MeetHourSDKTest
-
 npm install
-
-npm start
-
-npm run android
-
-npm run ios
-
+cd ios && pod install && cd ..
+npm run android   # or: npm run ios
+npm test && npm run typecheck
 ```
 
-![](screenshot.png)
+## Config (`src/config.ts`)
 
+| Name | Default | Use |
+|---|---|---|
+| `BACKEND_URL` | empty (set it on the Settings screen) | Your token backend |
+| `API_BASE_URL` | `https://api.meethour.io` | Meet Hour API |
+| `SERVER_URL` | `https://meethour.io` | Conference server |
 
-### API End Points Supported
+## Token backend (no secrets in the app)
 
-1. To Get Access Token Endpoint : => https://docs.v-empower.com/docs/MeetHour-API/a44a7d7669f91-user-login-get-access-token
+The app never holds your Meet Hour client secret or account password. It calls a small backend that holds them
+(in its `.env`) and signs in for it. The Node.js example's `/api` is that backend; any backend with the same routes
+works (contract in [Web/_shared/PAGES.md](../../Web/_shared/PAGES.md#token-backend-spa-and-mobile-examples)):
 
-   ```
-       ApiServices.login({
-               grant_type, client_id, client_secret, username, password
-           });
-   ```
+| Route | Answer |
+|---|---|
+| `POST {backend}/token` | `{"access_token": "..."}` |
+| `POST {backend}/jwt` with `{"meeting_id": "..."}` | `{"jwt": "...", "pcode": "..."}` |
 
-   => You have to pass respective values in the argument section. Hence, to get desired response.
+The access token can do anything your account can. That's fine on your own machine; in production put your own
+user sign-in in front of the backend. On the Android emulator your computer is `10.0.2.2`; on the iOS simulator it
+is `localhost`.
 
-2. To schedule a meeting: => https://docs.v-empower.com/docs/MeetHour-API/2de4b757a6312-meeting-schedule-meeting
+## Screens
 
-   ```
-       ApiServices. scheduleMeeting(token: string, body: ScheduleMeetingType)
+The tab bar has Home, Meetings, Schedule, Join and More (Contacts, Recordings, Webinars, Settings).
 
-           type ScheduleMeetingType {
-                   agenda?: string;
-                   attend?:
-                       | Array<number>
-                       | Array<UserObjectType>
-                       | Array<UserObjectType | number>;
-                   default_recording_storage?: string;
-                   duration_hr?: number;
-                   duration_min?: number;
-                   enable_pre_registration?: number;
-                   endBy?: string;
-                   end_date_time?: string;
-                   end_times?: number;
-                   groups?: Array<number | string>;
-                   hostusers?:
-                       | Array<number>
-                       | Array<UserObjectType>
-                       | Array<UserObjectType | number>;
-                   instructions?: string;
-                   is_recurring?: number;
-                   is_show_portal?: number;
-                   meeting_agenda?: string;
-                   meeting_date: string;
-                   meeting_meridiem: string;
-                   meeting_name: string;
-                   meeting_time: string;
-                   meeting_topic?: string;
-                   monthlyBy?: string;
-                   monthlyByDay?: string;
-                   monthlyByWeekday?: string;
-                   monthlyByWeekdayIndex?: string;
-                   options?: Array<string>;
-                   passcode: string;
-                   recurring_type?: string;
-                   repeat_interval?: number;
-                   send_calendar_invite?: number;
-                   timezone: string;
-                   weeklyWeekDays?: number;
-               };
+| Screen | Title / subtitle | SDK calls |
+|---|---|---|
+| Home | Welcome / Connect your Meet Hour developer account, then schedule your first meeting. | `account.getUserDetails`, `account.getDashboard` |
+| Settings | Token backend URL, Save & connect, Disconnect | `account.getUserDetails` |
+| Meetings | Upcoming, past, missed and archived meetings (tabs, paging, Join, Archive, Delete) | `meetings.upcomingMeetings`, `completedMeetings`, `missedMeetings`, `archivedMeetings`, `archiveMeeting`, `deleteMeeting` |
+| Meeting details | Details, meeting tools, invitees, occurrences (cancel / delete one; Flutter also edits one), Cancel, Delete, Join | `meetings.viewMeeting`, `cancelMeeting`, `deleteMeeting`, `deleteOccurrence`, `updateOccurrence` |
+| Schedule | Create a meeting now, or schedule one for later. Meeting tools: Whiteboard, LivePad, Presentation mode, Share audio, Share video (on by default) | `utility.getTimezones`, `contacts.listContacts`, `meetings.scheduleMeeting` |
+| Join | Choose a meeting and how you want to join (organizer, moderators, participants, guest) | `meetings.viewMeeting`, `meetings.generateJwt` |
+| Contacts | People you can invite to meetings (search, add, edit, delete; groups) | `contacts.listContacts`, `searchContacts`, `addContact`, `editContact`, `deleteContact`, `listGroups`, `addGroup`, `listGroupContacts` |
+| Recordings | Cloud recordings (play, delete, default storage) | `recordings.listRecordings`, `getRecording`, `deleteRecording`, `storage.saveDefaultStorage` |
+| Webinars | List, schedule, role links, join with a role token, registrants (needs the Webinar plan; otherwise an upgrade notice) | `webinars.listWebinars`, `scheduleWebinar`, `viewWebinar`, `webinarToken`, `listRegistrants`, `createRegistrant`, `deleteWebinar` |
 
+Every screen ends with **API calls on this screen**: the SDK methods it uses and the last raw request and response.
 
-       type UserObjectType {
-               email?: string;
-               first_name?: string;
-               last_name?: string;
-           }
-   ```
+---
 
-3. To Generate JWT Token Endpoint => https://docs.v-empower.com/docs/MeetHour-API/b7e3d0ab3906f-generate-jwt
-
-   ```
-       ApiServices.generateJwt(token: string, body: GenerateJwtType)
-
-      type GenerateJwtType {
-               config?: {
-               disableDeepLinking?: string;
-               dropboxappKey?: string;
-               dropboxredirectURI?: string;
-               enableClosePage?: string;
-               enableWelcomePage?: string;
-               fileRecordingsEnabled?: boolean;
-               liveStreamingEnabled?: boolean;
-               p2penabled?: boolean;
-               requireDisplayName?: string;
-               resolution?: number;
-               startAudioMuted?: number;
-               videoheightideal?: number;
-               videoheightmax?: number;
-               videoheightmin?: number;
-               videowidthideal?: number;
-               videowidthmax?: number;
-               videowidthmin?: number;
-               };
-               contact_id?: number;
-               meeting_id: string;
-               ui_config?: {
-               ANDROID_APP_PACKAGE?: string;
-               APP_NAME?: string;
-               APP_SCHEME?: string;
-               BRAND_WATERMARK_BACKGROUND?: string;
-               DEFAULT_LOGO_URL?: string;
-               ENABLE_MOBILE_BROWSER?: string;
-               HIDE_DEEP_LINKING_LOGO?: string;
-               MEET_HOUR_WATERMARK_LINK?: string;
-               MOBILE_APP_PROMO?: string;
-               MOBILE_DOWNLOAD_LINK_ANDROID?: string;
-               MOBILE_DOWNLOAD_LINK_IOS?: string;
-               NATIVE_APP_NAME?: string;
-               PROVIDER_NAME?: string;
-               SHOW_MEET_HOUR_WATERMARK?: string;
-               disablePrejoinFooter?: string;
-               disablePrejoinHeader?: string;
-               toolbar_buttons?: Array<string>;
-               };
-           };
-   ```
-
-4. To fetch User Details: => https://docs.v-empower.com/docs/MeetHour-API/ff9d0e37d9191-user-details
-
-   ```
-       ApiServices.userDetails(token: string)
-   ```
-
-5. To fetch access Token using Refresh Token: => https://docs.v-empower.com/docs/MeetHour-API/d851be1af9804-get-access-token-using-refresh-token
-
-   ```
-       ApiServices.getRefreshToken(token: string, body: RefreshTokenType)
-
-       type RefreshTokenType {
-               client_id: string;
-               client_secret: string;
-               grant_type: string;
-               refresh_token: string;
-       }
-   ```
-
-6. To add a contact in Meet Hour database: => https://docs.v-empower.com/docs/MeetHour-API/bd1e416413e8c-add-contact
-
-   ```
-       ApiServices.addContact(token: string, body: AddContactType)
-
-       type AddContactType {
-               country_code?: string;
-               email: string;
-               firstname: string;
-               image?: string;
-               is_show_portal?: boolean;
-               lastname?: string;
-               phone?: string;
-           }
-   ```
-
-7. To get Timezones of various countries: => https://docs.v-empower.com/docs/MeetHour-API/c688c29bce9b9-timezone-list
-
-   ```
-       ApiServices.timezone(token: string)
-
-   ```
-
-8. To get list of all the contacts in your Meet Hour account: => https://api.meethour.io/api/{version}/customer/contacts
-
-   ```
-       ApiServices.contactsList(token: string, body: ContactsType)
-
-       type ContactsType {
-               exclude_hosts: number;
-               limit: number;
-               page: number;
-           }
-
-   ```
-
-9. To make changes in the existing contact details: => https://docs.v-empower.com/docs/MeetHour-API/28cae9187d215-edit-contact
-
-   ````
-    ApiServices.editContact(token: string, body: EditContactType)
-
-    type EditContactType {
-            contact_id: number;
-            country_code: string;
-            email: string;
-            firstname: string;
-            image: string;
-            is_show_portal: boolean;
-            lastname: string;
-            phone: string;
-        }
-
-    ```
-
-   ````
-
-10. To get Upcoming Meetings: => https://docs.v-empower.com/docs/MeetHour-API/31df88388416d-upcoming-meetings
-
-    ```
-        ApiServices.upcomingMeetings(token: string, body: {
-            limit: number;
-            page: number;
-        })
-    ```
-
-11. To archive a meeting: => https://docs.v-empower.com/docs/MeetHour-API/1dd64523cc6bf-archive-meeting
-
-    ```
-        ApiServices.archiveMeeting(
-                token: string,
-                body: {
-                    id?: number;
-            })
-    ```
-
-12. To get the details of a missed meeting: => https://docs.v-empower.com/docs/MeetHour-API/92998e2dda102-missed-meetings
-
-    ```
-        ApiServices.missedMeetings(
-            token: string,
-            body: {
-                limit: number;
-                page: number;
-            })
-    ```
-
-13. To get completed meetings: => https://docs.v-empower.com/docs/MeetHour-API/aa9ef6a678250-completed-meetings
-
-    ```
-        ApiServices.completedMeetings(
-            token: string,
-            body: {
-            limit: number;
-            page: number;
-            })
-    ```
-
-14. To edit an existing meeting: => https://docs.v-empower.com/docs/MeetHour-API/5dedde36380b4-meeting-edit-meeting
-
-    ```
-        ApiServices.editMeeting(token: string, body: EditMeetingType)
-
-        type EditMeeting {
-            agenda?: string;
-            attend?:
-                | Array<number>
-                | Array<UserObjectType>
-                | Array<number & UserObjectType>;
-            duration_hr?: number;
-            duration_min?: number;
-            enable_pre_registration?: number;
-            endBy?: string;
-            end_date_time?: string;
-            groups?: Array<number>;
-            hostusers?:
-                | Array<number>
-                | Array<UserObjectType>
-                | Array<number & UserObjectType>;
-            instructions?: string;
-            is_recurring?: number;
-            is_show_portal?: number;
-            meeting_agenda?: string;
-            meeting_date?: string;
-            meeting_id: string;
-            meeting_meridiem?: string;
-            meeting_name?: string;
-            meeting_time?: string;
-            meeting_topic?: string;
-            old_attend?:
-                | Array<number>
-                | Array<UserObjectType>
-                | Array<number & UserObjectType>;
-            options?: Array<string>;
-            passcode?: string;
-            recurring_type?: string;
-            repeat_interval?: number;
-            timezone?: string;
-        }
-
-        type UserObjectType {
-            email?: string;
-            first_name?: string;
-            last_name?: string;
-        }
-    ```
-
-15. To view a meeting: => https://docs.v-empower.com/docs/MeetHour-API/7e9a0a1e0da7f-meeting-view-meeting
-
-    ```
-        ApiServices.viewMeeting(
-            token: string,
-            body: { meeting_id: string }
-            )
-    ```
-
-16. To get all the recordings list: => https://docs.v-empower.com/docs/MeetHour-API/ce7c4fd8cae7e-recording-list
-
-    ```
-        ApiServices.recordingsList(token: string, body: RecordingsList)
-
-        type RecordingsList {
-            filter_by: string;
-            limit: number;
-            page: number;
-        }
-    ```
+# SDK reference
 
 ## Usage
 

@@ -1,99 +1,72 @@
-# Meet Hour Flutter Web Example (https://meethour.io)
+# Meet Hour Flutter web example
 
-Meet Hour SDK for Flutter. Supports Web, Android and iOS platforms.
+The [Flutter example](../../Mobile/Flutter) running in the browser. `lib/main.dart` only starts that app
+(`MeetHourExampleApp`, a path dependency on `Mobile/Flutter/MeetHourSDKTest`), so every screen is shared. From
+900 px wide it shows the web examples' sidebar layout with the shared kit's colours; the page's loading screen uses
+`web/assets/meethour-ui.css` from [Web/_shared](../_shared). Meetings are embedded with the Meet Hour conference
+script; the JWT and passcode are passed to it.
 
-"Meet Hour is HD quality video conference solution with End to End Encrypted and many other features such as lobby mode, Live streaming Connect for fundraising, Video call recording, Youtube Live Stream etc." Please signup for Developer or above plan to use this SDK. Visit https://meethour.io for more details.
+## Requirements
 
-### SDK Supports Web, Android & IOS
-### Supports WASM Web
+| | Oldest supported | Newest tested |
+|---|---|---|
+| Flutter / Dart | 3.22 / 3.4 | 3.44 stable |
+| Browser | Current Chrome, Edge, Firefox, Safari | |
 
-```
-
-Example Projects
-
- - Web - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Flutter/MeetHourSDKTest
- - Android & iOS - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Mobile/Flutter/MeetHourSDKTest
-
-```
-
-Pub dev - https://pub.dev/packages/meet_hour
-
-```
-  meet_hour: '>=5.0.40'
-```
-
-# MeetHour SDK Implementation - Subscribe for Developer or Above Plan.
-
-1. SDK Examples Link - https://github.com/v-empower/MeetHour-Web-MobileSDKs
-2. API Documentation Link - https://docs.v-empower.com/docs/MeetHour-API/
-
-### Steps to Use Meet Hour React Flutter SDK Example
-
-1. Go to meethour.io and signup for Developer or Higher plan. Currently we offer 28 days free trial.
-2. Go to the dashboard and then click on developers menu.
-3. Copy your Client ID, Client Secret and Api Key. After copying, paste each copied text to the respective constant in the source code lib/constants/index.dart
-4. On Home page Click on Get Access Token
-5. Then Try Schedule a Meeting & Join Meeting.
-
-
-## Getting Started - Running the Example
-<a name="running-the-example"></a>
-
-The runnable example project lives at `Web/Flutter/MeetHourSDKTest`.
-
-### Prerequisites
-
-- Flutter SDK (stable channel) with the `flutter` CLI on your `PATH`.
-- Chrome installed (only needed if you plan to run/debug via `-d chrome`).
-- Your Client ID, Client Secret and Api Key from the [Meet Hour developer portal](https://portal.meethour.io/customer/developers), set in `lib/constants/index.dart`.
-
-### Setup
+## Setup
 
 ```bash
 cd Web/Flutter/MeetHourSDKTest
 flutter pub get
+flutter run -d chrome --dart-define=MEETHOUR_BACKEND_URL=http://localhost:3000/api
+flutter build web --release
 ```
 
-### Run in the browser
+## Config
 
-```bash
-# Default (canvaskit/html) renderer
-flutter run -d chrome
+| Where | Name | Use |
+|---|---|---|
+| `--dart-define` | `MEETHOUR_BACKEND_URL` | Token backend (also on the Settings screen) |
+| `--dart-define` | `MEETHOUR_BASE_URL`, `MEETHOUR_SERVER_URL` | API and conference server |
+| `web/meethour-config.js` | `apiKey` | Your API key for the conference script (public, like in every web example) |
 
-# WASM (skwasm) renderer
-flutter run -d chrome --wasm
-```
+Browsers block cross-origin calls unless the API or your backend allows your origin: serve the app from the same
+origin as the backend, or enable CORS on the backend.
 
-> **Blank white page with `--wasm`?** The skwasm renderer requires a working WebGL context. Recent versions of Chrome removed the automatic SwiftShader software-WebGL fallback, so on machines without GPU-accelerated WebGL the launched Chrome window renders nothing. Use the wrapper script in `tools/chrome-wasm.sh` to force software WebGL back on:
-> ```bash
-> CHROME_EXECUTABLE="$(pwd)/tools/chrome-wasm.sh" flutter run -d chrome --wasm
-> ```
-> Or export `CHROME_EXECUTABLE` once in your shell profile so plain `flutter run -d chrome --wasm` picks it up automatically.
+## Token backend (no secrets in the app)
 
-> **`Uncaught FlutterLoader could not find a build compatible with configuration and environment`?** This means Chrome is serving a stale, cached service worker from a previous build. Clear it with:
-> ```bash
-> rm -rf .dart_tool/chrome-device
-> ```
-> (or open DevTools → Application → Service Workers → Unregister, then Clear site data, then hard reload).
+The app never holds your Meet Hour client secret or account password. It calls a small backend that holds them
+(in its `.env`) and signs in for it. The Node.js example's `/api` is that backend; any backend with the same routes
+works (contract in [Web/_shared/PAGES.md](../_shared/PAGES.md#token-backend-spa-and-mobile-examples)):
 
-### Build for production
+| Route | Answer |
+|---|---|
+| `POST {backend}/token` | `{"access_token": "..."}` |
+| `POST {backend}/jwt` with `{"meeting_id": "..."}` | `{"jwt": "...", "pcode": "..."}` |
 
-```bash
-flutter build web            # default renderer
-flutter build web --wasm     # skwasm/wasm renderer
-```
+The access token can do anything your account can. That's fine on your own machine; in production put your own
+user sign-in in front of the backend. On the Android emulator your computer is `10.0.2.2`; on the iOS simulator it
+is `localhost`.
 
-Output is written to `build/web`; serve it with any static file server.
+## Screens
 
-### Static analysis
+| Screen | Title / subtitle | SDK calls |
+|---|---|---|
+| Home | Welcome / Connect your Meet Hour developer account, then schedule your first meeting. | `account.getUserDetails`, `account.getDashboard` |
+| Settings | Token backend URL, Save & connect, Disconnect | `account.getUserDetails` |
+| Meetings | Upcoming, past, missed and archived meetings (tabs, paging, Join, Archive, Delete) | `meetings.upcomingMeetings`, `completedMeetings`, `missedMeetings`, `archivedMeetings`, `archiveMeeting`, `deleteMeeting` |
+| Meeting details | Details, meeting tools, invitees, occurrences (cancel / delete one; Flutter also edits one), Cancel, Delete, Join | `meetings.viewMeeting`, `cancelMeeting`, `deleteMeeting`, `deleteOccurrence`, `updateOccurrence` |
+| Schedule | Create a meeting now, or schedule one for later. Meeting tools: Whiteboard, LivePad, Presentation mode, Share audio, Share video (on by default) | `utility.getTimezones`, `contacts.listContacts`, `meetings.scheduleMeeting` |
+| Join | Choose a meeting and how you want to join (organizer, moderators, participants, guest) | `meetings.viewMeeting`, `meetings.generateJwt` |
+| Contacts | People you can invite to meetings (search, add, edit, delete; groups) | `contacts.listContacts`, `searchContacts`, `addContact`, `editContact`, `deleteContact`, `listGroups`, `addGroup`, `listGroupContacts` |
+| Recordings | Cloud recordings (play, delete, default storage) | `recordings.listRecordings`, `getRecording`, `deleteRecording`, `storage.saveDefaultStorage` |
+| Webinars | List, schedule, role links, join with a role token, registrants (needs the Webinar plan; otherwise an upgrade notice) | `webinars.listWebinars`, `scheduleWebinar`, `viewWebinar`, `webinarToken`, `listRegistrants`, `createRegistrant`, `deleteWebinar` |
 
-```bash
-flutter analyze
-```
+Every screen ends with **API calls on this screen**: the SDK methods it uses and the last raw request and response.
 
+---
 
-## Screenshot
-![](screenshot.png)
+# SDK reference
 
 ## Table of Contents
   - [Getting Started - Running the Example](#running-the-example)
