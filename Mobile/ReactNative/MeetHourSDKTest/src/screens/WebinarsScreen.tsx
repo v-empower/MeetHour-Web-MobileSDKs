@@ -35,7 +35,7 @@ export default function WebinarsScreen({onOpen}: {onOpen: (room: string) => void
     setPlanMissing(false);
     try {
       const response = await run('webinars.listWebinars', {}, c => c.webinars.listWebinars({}));
-      setWebinars(listFrom(response, ['webinars', 'meetings', 'items']));
+      setWebinars(listFrom(response, ['schedules', 'webinars', 'meetings', 'items']));
     } catch (e) {
       setPlanMissing(isPlanError(e));
       setError(describeError(e));

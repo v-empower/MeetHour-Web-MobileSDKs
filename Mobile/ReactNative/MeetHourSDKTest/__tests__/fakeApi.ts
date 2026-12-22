@@ -78,7 +78,7 @@ export function fakeApi(options: {webinarPlan?: boolean; userDetailsFails?: bool
         });
       case '/api/v1.2/webinar/list':
         return options.webinarPlan
-          ? ok({success: true, webinars: [{room: 'MHR222', topic: 'Launch', startAt: 1797350400000}]})
+          ? ok({success: true, schedules: [{room: 'MHR222', topic: 'Launch', startAt: 1797350400000}]})
           : ok({success: false, code: 1181, feature: 'webinar-mode', message: 'Your plan does not include webinars.'}, 403);
       case '/api/v1.2/webinar/view':
         return ok({success: true, schedule: {room: 'MHR222', startAt: 1797350400000}});

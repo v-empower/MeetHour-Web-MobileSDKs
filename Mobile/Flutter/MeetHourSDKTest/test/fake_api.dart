@@ -106,7 +106,13 @@ class FakeApi {
           ],
         });
       case '/api/v1.2/meeting/getContactSearch':
-        return _json({'success': true, 'contacts': []});
+        // The API returns search results under `usercontacts`.
+        return _json({
+          'success': true,
+          'usercontacts': [
+            {'id': 52, 'email': 'found@example.com', 'first_name': 'Found', 'last_name': 'Person'}
+          ],
+        });
       case '/api/v1.2/customer/videorecordinglist':
         return _json({
           'success': true,
@@ -129,7 +135,7 @@ class FakeApi {
         }
         return _json({
           'success': true,
-          'webinars': [
+          'schedules': [
             {'room': 'MHR222', 'topic': 'Launch', 'startAt': 1797350400000}
           ],
         });

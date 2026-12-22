@@ -167,10 +167,15 @@ void main() {
     await tester.tap(find.widgetWithText(ListTile, 'Contacts'));
     await tester.pumpAndSettle();
     expect(find.text('Taylor Brooks'), findsOneWidget);
+    // Search results come from `usercontacts`.
+    await tester.enterText(find.widgetWithText(TextField, 'Search contacts'), 'found');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(find.text('Found Person'), findsOneWidget);
     await tester.ensureVisible(find.text('API calls on this page'));
     await tester.tap(find.text('API calls on this page'));
     await tester.pumpAndSettle();
-    expect(find.text('Last call: contacts.listContacts'), findsOneWidget);
+    expect(find.text('Last call: contacts.searchContacts'), findsOneWidget);
   });
 
   testWidgets('T8 recordings from every storage in one list', (tester) async {

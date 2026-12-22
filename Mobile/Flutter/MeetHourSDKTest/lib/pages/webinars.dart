@@ -50,7 +50,7 @@ class _WebinarsPageState extends State<WebinarsPage> {
     });
     try {
       final response = await _session.run('webinars.listWebinars', const {}, (c) => c.webinars.listWebinars());
-      if (mounted) setState(() => _webinars = listFrom(response, const ['webinars', 'meetings', 'items']));
+      if (mounted) setState(() => _webinars = listFrom(response, const ['schedules', 'webinars', 'meetings', 'items']));
     } catch (e) {
       if (mounted) {
         setState(() {

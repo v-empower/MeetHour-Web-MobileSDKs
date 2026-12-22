@@ -448,7 +448,7 @@ class MyCustomFormState extends State<MyCustomForm> {
             const SizedBox(height: 12),
             _MeetingDetail(label: 'Meeting name', value: data['topic']),
             _MeetingDetail(label: 'Meeting ID', value: data['meeting_id']),
-            _MeetingDetail(label: 'Passcode', value: data['pcode']),
+            _MeetingDetail(label: 'Passcode', value: data['passcode'] ?? data['pcode']),
             _MeetingDetail(label: 'Join link', value: data['joinURL']),
             const SizedBox(height: 16),
             ElevatedButton(

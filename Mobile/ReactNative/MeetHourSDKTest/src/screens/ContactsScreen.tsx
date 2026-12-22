@@ -16,6 +16,7 @@ export default function ContactsScreen() {
   const [members, setMembers] = useState<{group: any; list: any[]}>();
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
   const [form, setForm] = useState<{id?: number; firstname: string; lastname: string; email: string}>();
 
@@ -36,7 +37,7 @@ export default function ContactsScreen() {
       guard(async () => {
         if (term.trim()) {
           const params = {search_string: term.trim()};
-          setContacts(listFrom(await run('contacts.searchContacts', params, c => c.contacts.searchContacts(params)), ['contacts', 'data']));
+          setContacts(listFrom(await run('contacts.searchContacts', params, c => c.contacts.searchContacts(params)), ['usercontacts', 'contacts', 'data']));
         } else {
           const params = {limit: 50, page: 1, exclude_hosts: 0};
           setContacts(listFrom(await run('contacts.listContacts', params, c => c.contacts.listContacts(params)), ['contacts']));
@@ -59,11 +60,14 @@ export default function ContactsScreen() {
     }
   }, [connected, tab, loadContacts, loadGroups]);
 
-  const save = () =>
-    guard(async () => {
-      if (!form) {
-        return;
-      }
+  // Saving has its own flag, so the form isn't blocked while the list loads.
+  const save = async () => {
+    if (!form) {
+      return;
+    }
+    setSaving(true);
+    setError(undefined);
+    try {
       const {id, ...fields} = form;
       if (id) {
         const params = {...fields, contact_id: id};
@@ -72,8 +76,14 @@ export default function ContactsScreen() {
         await run('contacts.addContact', fields, c => c.contacts.addContact(fields));
       }
       setForm(undefined);
-      await loadContacts('');
-    });
+    } catch (e) {
+      setError(describeError(e));
+      return;
+    } finally {
+      setSaving(false);
+    }
+    await loadContacts('');
+  };
 
   const remove = async (contact: any) => {
     if (!(await confirm('Delete contact?', `Deletes ${text(contact.email)} from your contacts.`, 'Delete'))) {
@@ -131,7 +141,7 @@ export default function ContactsScreen() {
                     value={form.email}
                     onChangeText={v => setForm({...form, email: v})}
                   />
-                  <ButtonComponent title="Save" isLoading={loading} disabled={!form.firstname || !form.email.includes('@')} onPress={save} />
+                  <ButtonComponent title="Save" isLoading={saving} disabled={!form.firstname || !form.email.includes('@')} onPress={save} />
                   <ButtonComponent title="Cancel" variant="ghost" onPress={() => setForm(undefined)} />
                 </Card>
               ) : (

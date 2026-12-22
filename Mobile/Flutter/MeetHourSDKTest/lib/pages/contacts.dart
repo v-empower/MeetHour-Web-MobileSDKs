@@ -68,7 +68,7 @@ class _ContactsPageState extends State<ContactsPage> {
           final params = {'search_string': term};
           final response =
               await _session.run('contacts.searchContacts', params, (c) => c.contacts.searchContacts(params));
-          _contacts = listFrom(response, const ['contacts', 'data']);
+          _contacts = listFrom(response, const ['usercontacts', 'contacts', 'data']);
           _totalPages = 1;
         } else {
           final params = {'limit': _pageSize, 'page': _page, 'exclude_hosts': 0};
