@@ -138,7 +138,7 @@ function App() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.card} />
+      <StatusBar barStyle="light-content" backgroundColor={colors.primary} />
       <View style={local.root}>
         <Header />
         <KeyboardAvoidingView

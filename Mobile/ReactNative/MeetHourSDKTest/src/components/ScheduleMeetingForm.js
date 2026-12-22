@@ -13,6 +13,7 @@ import {SelectList} from 'react-native-dropdown-select-list';
 import * as RNLocalize from 'react-native-localize';
 import {describeError, run} from '../services/session';
 import ButtonComponent from './ButtonComponent';
+import {SectionHeader} from './ui';
 import MeetingToolsField, {DEFAULT_TOOLS, meetingToolParams} from './MeetingTools';
 import styles, {colors, selectListStyles} from '../styles/styles';
 import {
@@ -257,6 +258,7 @@ const ScheduleMeetingForm = ({onScheduled}) => {
         can start the meeting and manage it.
       </Text>
 
+      <SectionHeader number={1} title="Basics" />
       <Text style={styles.label}>Meeting name</Text>
       <TextInput
         style={styles.input}
@@ -277,6 +279,7 @@ const ScheduleMeetingForm = ({onScheduled}) => {
         onChangeText={setPasscode}
       />
 
+      <SectionHeader number={2} title="When" kind="warning" />
       <View style={local.row}>
         <View style={local.column}>
           <Text style={styles.label}>Date</Text>
@@ -358,6 +361,7 @@ const ScheduleMeetingForm = ({onScheduled}) => {
         </View>
       ) : null}
 
+      <SectionHeader number={3} title="People" kind="success" />
       <Text style={styles.label}>Participants</Text>
       {contacts.length > 0 ? (
         <ContactPicker
@@ -405,6 +409,7 @@ const ScheduleMeetingForm = ({onScheduled}) => {
         onRemove={remove(moderators, setModerators)}
       />
 
+      <SectionHeader number={4} title="Options" kind="violet" />
       <MeetingToolsField tools={tools} onChange={setTools} />
 
       <ButtonComponent

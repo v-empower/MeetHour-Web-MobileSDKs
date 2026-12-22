@@ -47,6 +47,7 @@ export function Page({
         ) : undefined
       }>
       <View style={ui.header}>
+        <View style={ui.headerMark} />
         <View style={ui.flex}>
           <Text accessibilityRole="header" style={styles.pageTitle}>
             {title}
@@ -86,12 +87,69 @@ export function Notice({message, kind = 'danger'}: {message: string; kind?: Aler
   );
 }
 
-export function Badge({label}: {label: string}) {
+type BadgeKind = 'primary' | 'success' | 'warning' | 'danger' | 'violet' | 'muted';
+const badgeColors: Record<BadgeKind, [string, string]> = {
+  primary: [colors.primarySoft, colors.primary],
+  success: [colors.successSoft, colors.success],
+  warning: [colors.warningSoft, colors.warning],
+  danger: [colors.dangerSoft, colors.danger],
+  violet: [colors.violetSoft, colors.violet],
+  muted: [colors.divider, colors.muted],
+};
+
+export function Badge({label, kind = 'primary'}: {label: string; kind?: BadgeKind}) {
+  const [bg, fg] = badgeColors[kind];
   return (
-    <View style={ui.badge}>
-      <Text style={ui.badgeText}>{label}</Text>
+    <View style={[ui.badge, {backgroundColor: bg}]}>
+      <Text style={[ui.badgeText, {color: fg}]}>{label}</Text>
     </View>
   );
+}
+
+/** A numbered section heading, as in the Schedule design. */
+export function SectionHeader({number, title, kind = 'primary'}: {number: number; title: string; kind?: BadgeKind}) {
+  const [bg, fg] = badgeColors[kind];
+  return (
+    <View style={ui.section}>
+      <View style={[ui.sectionNumber, {backgroundColor: bg}]}>
+        <Text style={[ui.sectionNumberText, {color: fg}]}>{number}</Text>
+      </View>
+      <Text style={ui.sectionTitle}>{title}</Text>
+    </View>
+  );
+}
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Parses the API's "2026-12-23 10:00:00" (also ISO 8601). */
+export function parseApiDate(value: unknown): Date | null {
+  if (value === null || value === undefined || value === '') return null;
+  const d = new Date(String(value).replace(' ', 'T'));
+  return isNaN(d.getTime()) ? null : d;
+}
+
+/** "Today", "Tomorrow", "Yesterday" or "Tue, 23 Dec". */
+export function formatDay(d: Date, now = new Date()): string {
+  const day = (x: Date) => Math.round(new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime() / 86400000);
+  const diff = day(d) - day(now);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Tomorrow';
+  if (diff === -1) return 'Yesterday';
+  return `${WEEKDAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+
+/** "6:30 PM". */
+export function formatTime(d: Date): string {
+  const h = d.getHours() % 12 || 12;
+  return `${h}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() < 12 ? 'AM' : 'PM'}`;
+}
+
+/** The API's "1:30" (hours:minutes) as "1 h 30 min". */
+export function formatDuration(value: unknown): string {
+  const [h, m] = String(value ?? '').split(':').map(n => parseInt(n, 10) || 0);
+  if (!h && !m) return '';
+  return [h ? `${h} h` : '', m ? `${m} min` : ''].filter(Boolean).join(' ');
 }
 
 export function Empty({message}: {message: string}) {
@@ -252,7 +310,22 @@ export const layout = StyleSheet.create({
 
 const ui = StyleSheet.create({
   flex: {flex: 1},
-  header: {flexDirection: 'row', alignItems: 'flex-start'},
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: 16,
+    paddingBottom: 0,
+    marginBottom: 16,
+  },
+  headerMark: {width: 6, alignSelf: 'stretch', borderRadius: 3, backgroundColor: colors.primary, marginRight: 12, marginBottom: 16},
+  section: {flexDirection: 'row', alignItems: 'center', marginTop: 14, marginBottom: 8},
+  sectionNumber: {width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center', marginRight: 10},
+  sectionNumberText: {fontSize: 13, fontWeight: '700'},
+  sectionTitle: {fontSize: 16, fontWeight: '700', color: colors.text},
   flush: {padding: 0, overflow: 'hidden'},
   notice: {borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 16},
   noticeText: {fontSize: 14, lineHeight: 20},

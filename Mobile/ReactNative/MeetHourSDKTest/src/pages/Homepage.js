@@ -1,9 +1,9 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {StyleSheet, Text, View} from 'react-native';
+import {Pressable, StyleSheet, Text, View} from 'react-native';
 import Description from '../components/Description';
 import ButtonComponent from '../components/ButtonComponent';
-import {Notice, Page} from '../components/ui';
-import {connect, describeError, run, useSession} from '../services/session';
+import {Notice, Page, formatDay, formatTime, parseApiDate, text} from '../components/ui';
+import {connect, describeError, listFrom, requestJoin, run, useSession} from '../services/session';
 import styles, {colors} from '../styles/styles';
 
 const STEPS = [
@@ -18,6 +18,7 @@ const HomePage = ({setSelectedScreen}) => {
   const hasToken = session.connected;
   const [dashboard, setDashboard] = useState(null);
   const [dashboardError, setDashboardError] = useState(null);
+  const [next, setNext] = useState(null);
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -27,6 +28,14 @@ const HomePage = ({setSelectedScreen}) => {
       setDashboard(response?.data ?? null);
     } catch (error) {
       setDashboardError(describeError(error));
+    }
+    try {
+      const upcoming = await run('meetings.upcomingMeetings', {limit: 1, page: 1}, c =>
+        c.meetings.upcomingMeetings({limit: 1, page: 1}),
+      );
+      setNext(listFrom(upcoming, ['meetings'])[0] ?? null);
+    } catch {
+      // The Meetings screen shows the error; Home just leaves the card out.
     }
   }, []);
 
@@ -50,8 +59,17 @@ const HomePage = ({setSelectedScreen}) => {
     <Page
       title="Welcome"
       subtitle="Connect your Meet Hour developer account, then schedule your first meeting."
-      sdkMethods={['account.getUserDetails', 'account.getDashboard']}
+      sdkMethods={['account.getUserDetails', 'account.getDashboard', 'meetings.upcomingMeetings']}
       onRefresh={hasToken ? loadDashboard : undefined}>
+      {hasToken && next ? <NextMeeting meeting={next} onAll={() => setSelectedScreen('Meetings')} /> : null}
+      {hasToken ? (
+        <View style={local.actions}>
+          <QuickAction label="Schedule a meeting" hint="Now or later" onPress={() => setSelectedScreen('ScheduleMeeting')} />
+          <QuickAction label="Join a meeting" hint="By ID or link" onPress={() => setSelectedScreen('JoinMeeting')} />
+          <QuickAction label="Invite contacts" hint="People and groups" onPress={() => setSelectedScreen('Contacts')} />
+          <QuickAction label="Host a webinar" hint="Webinar plan" onPress={() => setSelectedScreen('Webinars')} />
+        </View>
+      ) : null}
       {hasToken && dashboard ? (
         <View style={local.stats}>
           <Stat label="Upcoming meetings" value={summary.total_upcoming_meeting} />
@@ -105,6 +123,37 @@ const HomePage = ({setSelectedScreen}) => {
   );
 };
 
+function NextMeeting({meeting, onAll}) {
+  const at = parseApiDate(meeting.meeting_at ?? meeting.start_time);
+  return (
+    <View style={local.next}>
+      <Text style={local.nextLabel}>NEXT MEETING</Text>
+      <Text style={local.nextTitle}>{text(meeting.topic, 'Untitled meeting')}</Text>
+      <Text style={local.nextWhen}>{at ? `${formatDay(at)} · ${formatTime(at)}` : text(meeting.meeting_at)}</Text>
+      <View style={local.nextButtons}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => requestJoin({meetingId: String(meeting.meeting_id)})}
+          style={({pressed}) => [local.nextJoin, pressed && local.pressed]}>
+          <Text style={local.nextJoinText}>Join now</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={onAll} style={({pressed}) => [local.nextAll, pressed && local.pressed]}>
+          <Text style={local.nextAllText}>All meetings</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+function QuickAction({label, hint, onPress}) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({pressed}) => [local.action, pressed && local.pressed]}>
+      <Text style={local.actionLabel}>{label}</Text>
+      <Text style={local.actionHint}>{hint}</Text>
+    </Pressable>
+  );
+}
+
 function Stat({label, value}) {
   return (
     <View style={local.stat}>
@@ -115,6 +164,34 @@ function Stat({label, value}) {
 }
 
 const local = StyleSheet.create({
+  next: {
+    backgroundColor: colors.primary,
+    borderRadius: 16,
+    padding: 18,
+    marginBottom: 16,
+  },
+  nextLabel: {color: 'rgba(255,255,255,0.75)', fontSize: 12, fontWeight: '700', letterSpacing: 1},
+  nextTitle: {color: colors.white, fontSize: 20, fontWeight: '700', marginTop: 6},
+  nextWhen: {color: 'rgba(255,255,255,0.85)', fontSize: 14, marginTop: 4},
+  nextButtons: {flexDirection: 'row', marginTop: 14},
+  nextJoin: {backgroundColor: colors.white, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 9, marginRight: 10},
+  nextJoinText: {color: colors.primary, fontWeight: '700'},
+  nextAll: {borderColor: 'rgba(255,255,255,0.6)', borderWidth: 1, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8},
+  nextAllText: {color: colors.white, fontWeight: '600'},
+  pressed: {opacity: 0.75},
+  actions: {flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5, marginBottom: 11},
+  action: {
+    flexBasis: '46%',
+    flexGrow: 1,
+    margin: 5,
+    backgroundColor: colors.card,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: 14,
+  },
+  actionLabel: {fontSize: 15, fontWeight: '700', color: colors.text},
+  actionHint: {fontSize: 13, color: colors.muted, marginTop: 2},
   stats: {
     flexDirection: 'row',
     flexWrap: 'wrap',
