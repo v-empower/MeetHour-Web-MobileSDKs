@@ -13,12 +13,8 @@ analytics, subscription, webhooks, API Explorer) are in the [plain PHP](../CoreP
 
 | | Oldest | Newest |
 |---|---|---|
-| WordPress | 6.0 (tested; the plugin declares 5.0) | 7.2 |
-| PHP | 8.1 | 8.5 (newest official WordPress image) |
-
-The plugin declares PHP 7.4, but its `composer.lock` already needs PHP 8.1 (Symfony 6.4, Carbon's Doctrine types 3),
-and the lock can't be re-resolved for 7.4: its iCal generator needs `nesbot/carbon` 2, and Composer blocks every
-Carbon 2 release because of security advisories. So `setup/plugin.sh` resolves for PHP 8.1 (`PLATFORM_PHP`).
+| WordPress | 5.9 (the plugin's minimum) | 7.2 |
+| PHP | 8.1 (the plugin's minimum) | 8.5 (newest official WordPress image) |
 
 Docker with Compose 2.24 or later. Nothing else: PHP, MariaDB and Composer run in containers.
 
@@ -35,7 +31,7 @@ Open <http://localhost:8080> for the site and <http://localhost:8080/wp-admin> (
 values in `.env`) for the Meet Hour menu. Without credentials the site works and shows "Not connected"; add them in
 wp-admin > Meet Hour and click **Generate Access Token**, or put them in `.env` and run `setup` again.
 
-Oldest tested WordPress and PHP: set `WORDPRESS_IMAGE=6.0-php8.1-apache` and `WORDPRESS_CLI_IMAGE=cli-php8.1` in `.env`, then
+Oldest supported WordPress and PHP: set `WORDPRESS_IMAGE=5.9-php8.1-apache` and `WORDPRESS_CLI_IMAGE=cli-2-php8.1` in `.env`, then
 `docker compose down -v && docker compose up -d && docker compose run --rm setup`.
 
 Stop: `docker compose down` (add `-v` to delete the site and database).
@@ -44,8 +40,8 @@ Stop: `docker compose down` (add `-v` to delete the site and database).
 
 The `plugin` service clones the plugin from its pull request branch (`PLUGIN_REF`, default `feat/php-sdk-1.2`, plugin
 1.1.0) and installs its Composer packages. Until `meethour/php-sdk` 1.2.0 is on Packagist, it installs the SDK from the
-SDK's `feat/v1.2-full-coverage` branch (`SDK_REF`), updating only the SDK (and what it needs) in the plugin's
-`composer.lock`, which predates SDK 1.2. After both releases, `PLUGIN_REF` becomes the release tag and the
+SDK's `feat/v1.2-full-coverage` branch (`SDK_REF`), resolving from the plugin's `composer.json` (its `composer.lock`
+predates SDK 1.2). After both releases, `PLUGIN_REF` becomes the release tag and the
 SDK comes from Packagist (`^1.2`). To fetch the plugin again: `docker compose run --rm -e REFRESH=1 plugin`.
 
 ## `.env`
@@ -62,7 +58,7 @@ SDK comes from Packagist (`^1.2`). To fetch the plugin again: `docker compose ru
 | `MEETHOUR_DEMO_RECORDING_POST_ID` | – | Post ID of a recording on wp-admin > Meet Hour > Recordings. |
 | `WORDPRESS_IMAGE`, `WORDPRESS_CLI_IMAGE` | `php8.5-apache`, `cli-php8.5` | WordPress and WP-CLI images. |
 | `PLUGIN_REF` | `feat/php-sdk-1.2` | Plugin branch or tag. |
-| `PLATFORM_PHP` | `8.1.0` | PHP version the plugin's Composer packages are resolved for. |
+| `PLATFORM_PHP` | the plugin's pin (8.1) | Resolve the plugin's Composer packages for another PHP version. |
 
 `.env` is never committed; only `.env.example` is.
 

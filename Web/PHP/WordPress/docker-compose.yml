@@ -26,7 +26,7 @@ services:
       PLUGIN_REPO: ${PLUGIN_REPO:-https://github.com/v-empower/MeetHour-WordPress-Plugin.git}
       PLUGIN_REF: ${PLUGIN_REF:-feat/php-sdk-1.2}
       SDK_REF: ${SDK_REF:-dev-feat/v1.2-full-coverage as 1.2.0}
-      PLATFORM_PHP: ${PLATFORM_PHP:-8.1.0}
+      PLATFORM_PHP: ${PLATFORM_PHP:-}
     volumes:
       - plugin:/plugin
       - ./setup:/setup:ro
