@@ -20,6 +20,7 @@ import io.meethour.example.Pages;
 import io.meethour.example.Router;
 import io.meethour.example.WebhookStore;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * One handler per page of Web/_shared/PAGES.md. Each builds the page model with {@link Pages} (where the SDK calls
@@ -79,8 +80,20 @@ public class PagesController {
     }
 
     @RequestMapping("/webinars")
-    public String webinars(HttpServletRequest req, Model model) {
-        return render("webinars", Pages::webinars, req, model);
+    public String webinars(HttpServletRequest req, HttpServletResponse resp, Model model) throws IOException {
+        Page page = Router.handle("webinars", Pages::webinars, new Ctx(req));
+        if (page.isDownload()) {
+            // The registrants CSV export: sent as a file, not a page.
+            resp.setContentType(page.str("downloadType"));
+            resp.setHeader("Content-Disposition", "attachment; filename=\"" + page.str("downloadName") + "\"");
+            resp.getOutputStream().write(page.str("downloadContent").getBytes(StandardCharsets.UTF_8));
+            return null;
+        }
+        if (!page.redirectTo().isEmpty()) {
+            return "redirect:/" + page.redirectTo();
+        }
+        model.addAttribute("page", page);
+        return "page";
     }
 
     @RequestMapping("/subscription")

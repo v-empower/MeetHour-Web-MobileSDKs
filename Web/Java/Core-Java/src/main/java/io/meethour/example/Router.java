@@ -41,7 +41,7 @@ public final class Router {
         }
         try {
             Page page = fn.apply(ctx);
-            return page.redirectTo().isEmpty() ? page.finish(ctx) : page;
+            return page.redirectTo().isEmpty() && !page.isDownload() ? page.finish(ctx) : page;
         } catch (RuntimeException e) {
             Page p = new Page(name.isEmpty() ? "home" : name, "Something went wrong", "The page could not be built.");
             ctx.alerts.add(Ui.alert("danger", "Unexpected error", e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage())));

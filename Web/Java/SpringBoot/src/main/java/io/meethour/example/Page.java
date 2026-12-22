@@ -28,6 +28,16 @@ public final class Page extends Ui.C {
         return this;
     }
 
+    /** A file to send instead of a page (the registrants CSV export). */
+    public Page download(String filename, String contentType, String content) {
+        set("downloadName", filename).set("downloadType", contentType).set("downloadContent", content == null ? "" : content);
+        return this;
+    }
+
+    public boolean isDownload() {
+        return containsKey("downloadName");
+    }
+
     public String redirectTo() {
         return str("redirect");
     }

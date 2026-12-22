@@ -72,11 +72,14 @@ called and the last raw request and response.
 | Recordings | `/recordings` | `recordings.listRecordings`, `getRecording`, `deleteRecording`, `storage.saveDefaultStorage` |
 | Transcriptions | `/transcriptions` | `recordings.listTranscriptions`, `viewTranscription`, `getTranscriptionQuota` |
 | Analytics | `/analytics` | `analytics.usageAnalytics`, `listAnalytics`, `meetingAnalytics`, `meetingAnalyticsV13`, `meetingFeedback` |
-| Webinars | `/webinars` | `webinars.listWebinars`, `scheduleWebinar`, `viewWebinar`, `deleteWebinar`, `webinarToken`, `createRegistrant`, `listRegistrants` |
+| Webinars | `/webinars`, one webinar at `/webinars?webinar=<room>` (tabs Overview, Registration, Registrants, Payments, People; `&export=csv` downloads the registrants) | `webinars.listWebinars`, `scheduleWebinar`, `viewWebinar`, `deleteWebinar`, `webinarToken`, `viewRegistration`, `updateRegistration` (banner as multipart), `createRegistrant`, `listRegistrants`, `viewRegistrant`, `resendRegistrantEmail`, `deleteRegistrants`, `importRegistrants`, `exportRegistrants`, `listWebinarPayments`, `listParticipants`, `addParticipant`, `updateParticipant`, `removeParticipant` |
 | Subscription | `/subscription` | `subscriptions.mySubscription`, `listUserSubscriptions`, `refundPreview`, `updateLicenceQuantity`, `pauseSubscription`, `resumeSubscription`, `cancelSubscription`, `cancelScheduledChange`, `switchSubscription`, `account.getCurrentSubscriptionFeatures` |
 | Notifications | `/notifications` | `notifications.notificationCentre`, `markNotificationsRead`, `saveNotificationSettings` |
 | Webhooks | `/webhooks` (receiver: `POST /webhooks/receive`) | webhook signature check and event parsing |
 | API Explorer | `/explorer` | any of the 101 endpoints, by name, from the SDK's endpoint table |
+
+The People tab needs a Meet Hour server with the webinar participants API; an older one answers 404 and the tab says
+so instead of failing.
 
 Without credentials every page opens and shows **Not connected** with a link to Settings. Subscription actions change
 real billing, so each asks for confirmation first.

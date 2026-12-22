@@ -7,6 +7,7 @@
     <form method="post" action="<c:out value='${a.post}'/>" style="display:inline"<c:if test="${not empty a.confirm}"> data-mh-confirm="<c:out value='${a.confirm}'/>"</c:if>>
       <c:forEach var="f" items="${a.fields}"><input type="hidden" name="<c:out value='${f.key}'/>" value="<c:out value='${f.value}'/>"></c:forEach>
       <c:forEach var="f" items="${a.multi}"><c:forEach var="v" items="${f.value}"><input type="hidden" name="<c:out value='${f.key}'/>" value="<c:out value='${v}'/>"></c:forEach></c:forEach>
+      <c:forEach var="sel" items="${a.selects}"><select class="mh-select" name="<c:out value='${sel.name}'/>" aria-label="<c:out value='${sel.label}'/>" style="width:auto;display:inline-block"><c:forEach var="o" items="${sel.options}"><option value="<c:out value='${o.value}'/>"${o.selected ? ' selected' : ''}><c:out value="${o.label}"/></option></c:forEach></select> </c:forEach>
       <button type="submit" class="${cls}"><c:out value="${a.label}"/></button>
     </form>
   </c:when>

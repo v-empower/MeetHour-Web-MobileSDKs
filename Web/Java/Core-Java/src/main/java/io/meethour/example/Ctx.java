@@ -70,6 +70,9 @@ public final class Ctx {
     /** Text content of an uploaded file, or "" when none. */
     public String file(String name) {
         try {
+            if (request.getContentType() == null || !request.getContentType().startsWith("multipart/")) {
+                return "";
+            }
             Part part = request.getPart(name);
             if (part == null || part.getSize() == 0) {
                 return "";
@@ -81,6 +84,39 @@ public final class Ctx {
             }
         } catch (IOException | RuntimeException | jakarta.servlet.ServletException e) {
             return "";
+        }
+    }
+
+    /** An uploaded file. */
+    public static final class Upload {
+        public final byte[] bytes;
+        public final String filename;
+        public final String contentType;
+
+        Upload(byte[] bytes, String filename, String contentType) {
+            this.bytes = bytes;
+            this.filename = filename;
+            this.contentType = contentType;
+        }
+    }
+
+    /** The uploaded file in a multipart field, or null when none was chosen. */
+    public Upload upload(String name) {
+        try {
+            if (request.getContentType() == null || !request.getContentType().startsWith("multipart/")) {
+                return null;
+            }
+            Part part = request.getPart(name);
+            if (part == null || part.getSize() == 0) {
+                return null;
+            }
+            try (InputStream in = part.getInputStream()) {
+                String fn = part.getSubmittedFileName();
+                return new Upload(in.readAllBytes(), fn == null || fn.isEmpty() ? name : fn,
+                        part.getContentType() == null ? "application/octet-stream" : part.getContentType());
+            }
+        } catch (IOException | RuntimeException | jakarta.servlet.ServletException e) {
+            return null;
         }
     }
 

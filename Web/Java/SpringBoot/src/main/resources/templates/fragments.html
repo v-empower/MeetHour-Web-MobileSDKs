@@ -11,6 +11,7 @@
         th:attr="data-mh-confirm=${#strings.isEmpty(a['confirm']) ? null : a['confirm']}">
     <input th:each="f : ${a['fields']}" type="hidden" th:name="${f.key}" th:value="${f.value}">
     <th:block th:if="${a['multi'] != null}" th:each="f : ${a['multi']}"><input th:each="v : ${f.value}" type="hidden" th:name="${f.key}" th:value="${v}"></th:block>
+    <th:block th:if="${a['selects'] != null}" th:each="sel : ${a['selects']}"><select class="mh-select" th:name="${sel['name']}" th:attr="aria-label=${sel['label']}" style="width:auto;display:inline-block"><option th:each="o : ${sel['options']}" th:value="${o['value']}" th:selected="${(o['selected'] == true)}" th:text="${o['label']}">Option</option></select> </th:block>
     <button type="submit" th:class="${cls}" th:text="${a['label']}">Action</button>
   </form>
   <button th:if="${#strings.isEmpty(a['post']) and !#strings.isEmpty(a['copy'])}" type="button" class="mh-btn mh-btn-sm mh-btn-ghost" th:attr="data-mh-copy=${a['copy']}">Copy</button>
@@ -48,7 +49,7 @@
                 th:attr="aria-invalid=${#strings.isEmpty(f['error']) ? null : 'true'}" th:text="${f.value}"></textarea>
       <input th:if="${f['type'] != 'select' and f['type'] != 'textarea'}" class="mh-input" th:type="${f['type']}" th:id="${f['id']}" th:name="${f['name']}"
              th:value="${f['type'] == 'file' or f['type'] == 'password'} ? null : ${f.value}" th:required="${f['required']}" th:placeholder="${f['placeholder']}"
-             th:min="${f['min']}" th:max="${f['max']}" th:attr="minlength=${f['minlength']}, accept=${f['accept']}, autocomplete=${f['autocomplete']}, aria-invalid=${#strings.isEmpty(f['error']) ? null : 'true'}">
+             th:min="${f['min']}" th:max="${f['max']}" th:step="${f['step']}" th:attr="minlength=${f['minlength']}, accept=${f['accept']}, autocomplete=${f['autocomplete']}, aria-invalid=${#strings.isEmpty(f['error']) ? null : 'true'}">
       <span th:unless="${#strings.isEmpty(f['hint'])}" class="mh-hint" th:text="${f['hint']}">Hint</span>
       <span th:unless="${#strings.isEmpty(f['error'])}" class="mh-error-text" th:text="${f['error']}">Error</span>
     </div>
@@ -80,7 +81,7 @@
           <thead><tr><th th:if="${x['selectForm'] != null}"><span class="mh-sr-only">Select</span></th><th th:each="col : ${x['columns']}" th:text="${col}">Column</th></tr></thead>
           <tbody>
             <tr th:each="r : ${x['rows']}">
-              <td th:if="${x['selectForm'] != null}"><input type="checkbox" name="contact_id" th:value="${r['select']}" th:attr="form=${x['selectForm']}" aria-label="Select"></td>
+              <td th:if="${x['selectForm'] != null}"><input type="checkbox" th:name="${x['selectName'] != null ? x['selectName'] : 'contact_id'}" th:value="${r['select']}" th:attr="form=${x['selectForm']}" aria-label="Select"></td>
               <td th:each="cell : ${r['cells']}">
                 <span th:if="${!#strings.isEmpty(cell['badge'])}" th:class="${#strings.isEmpty(cell['badgeKind'])} ? 'mh-badge' : 'mh-badge mh-badge-' + ${cell['badgeKind']}" th:text="${cell['badge']}">Badge</span>
                 <th:block th:if="${#strings.isEmpty(cell['badge']) and !#strings.isEmpty(cell['sub'])}"><strong th:text="${cell['text']}">Text</strong><br><span th:class="${(cell['subMono'] == true)} ? 'mh-muted mh-mono' : 'mh-muted'" th:text="${cell['sub']}">Sub</span></th:block>
@@ -109,6 +110,7 @@
     </th:block>
   </dl>
 
+  <th:block th:if="${x['type'] == 'group'}"><th:block th:each="child : ${x['children']}"><th:block th:replace="~{fragments :: component(${child})}"/></th:block></th:block>
   <pre th:if="${x['type'] == 'code'}" class="mh-code" th:text="${x['text']}"></pre>
   <h3 th:if="${x['type'] == 'text' and (x['heading'] == true)}" class="mh-mt" th:text="${x['text']}">Heading</h3>
   <p th:if="${x['type'] == 'text' and not (x['heading'] == true)}" class="mh-muted mh-mt" th:text="${x['text']}">Text</p>

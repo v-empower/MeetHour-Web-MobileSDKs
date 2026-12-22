@@ -28,6 +28,12 @@ public class AppServlet extends HttpServlet {
             resp.sendRedirect(req.getContextPath() + "/" + page.redirectTo());
             return;
         }
+        if (page.isDownload()) {
+            resp.setContentType(page.str("downloadType"));
+            resp.setHeader("Content-Disposition", "attachment; filename=\"" + page.str("downloadName") + "\"");
+            resp.getOutputStream().write(page.str("downloadContent").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return;
+        }
         resp.setContentType("text/html; charset=UTF-8");
         req.setAttribute("page", page);
         req.getRequestDispatcher("/WEB-INF/jsp/page.jsp").forward(req, resp);

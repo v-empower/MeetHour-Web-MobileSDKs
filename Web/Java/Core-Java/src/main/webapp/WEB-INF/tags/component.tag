@@ -36,7 +36,7 @@
             <tbody>
               <c:forEach var="r" items="${x.rows}">
                 <tr>
-                  <c:if test="${not empty x.selectForm}"><td><input type="checkbox" name="contact_id" value="<c:out value='${r.select}'/>" form="<c:out value='${x.selectForm}'/>" aria-label="Select"></td></c:if>
+                  <c:if test="${not empty x.selectForm}"><td><input type="checkbox" name="${empty x.selectName ? 'contact_id' : x.selectName}" value="<c:out value='${r.select}'/>" form="<c:out value='${x.selectForm}'/>" aria-label="Select"></td></c:if>
                   <c:forEach var="cell" items="${r.cells}">
                     <td>
                       <c:choose>
@@ -71,6 +71,7 @@
       </c:forEach>
     </dl>
   </c:when>
+  <c:when test="${x.type == 'group'}"><c:forEach var="child" items="${x.children}"><mh:component x="${child}"/></c:forEach></c:when>
   <c:when test="${x.type == 'code'}"><pre class="mh-code"><c:out value="${x.text}"/></pre></c:when>
   <c:when test="${x.type == 'text'}"><c:choose><c:when test="${x.heading}"><h3 class="mh-mt"><c:out value="${x.text}"/></h3></c:when><c:otherwise><p class="mh-muted mh-mt"><c:out value="${x.text}"/></p></c:otherwise></c:choose></c:when>
   <c:when test="${x.type == 'empty'}"><div class="mh-empty"><h3><c:out value="${x.title}"/></h3><p><c:out value="${x.text}"/></p></div></c:when>
