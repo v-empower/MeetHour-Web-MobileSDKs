@@ -10,11 +10,14 @@ Explorer. Every call goes through the [Meet Hour PHP SDK](https://github.com/v-e
 
 | | Oldest | Newest |
 |---|---|---|
-| PHP | 8.2 (CodeIgniter 4.7's minimum) | 8.6 |
+| PHP | 8.2 (CodeIgniter 4.7's minimum) | 8.5 |
 | CodeIgniter | 4.7 | 4.7 |
 
 Extensions: `intl`, `mbstring`, `json`, `curl`. No database. [Composer 2](https://getcomposer.org).
 For PHP 7.4 to 8.1, use the [plain PHP example](../CorePHP): same pages, same code.
+
+PHP 8.6 isn't supported by CodeIgniter 4.7.7 yet: PHP 8.6 warns that its session handler has no `create_sid()`
+method, and CodeIgniter turns that warning into an error on every request. Use PHP 8.5 until CodeIgniter ships a fix.
 
 ## Setup
 

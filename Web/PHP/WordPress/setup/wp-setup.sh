@@ -47,11 +47,11 @@ page() { # slug title content
 MEETING="${MEETHOUR_DEMO_MEETING_ID:-}"
 WEBINAR="${MEETHOUR_DEMO_WEBINAR_ROOM:-}"
 RECORDING="${MEETHOUR_DEMO_RECORDING_POST_ID:-}"
-page meeting "Meeting" "<!-- wp:paragraph --><p>The <code>[meethour meeting_id=\"…\"]</code> shortcode embeds a meeting. Visitors join from this page.</p><!-- /wp:paragraph -->
+page meeting "Meeting" "<!-- wp:paragraph --><p>The <code>[[meethour meeting_id=\"…\"]]</code> shortcode embeds a meeting. Visitors join from this page.</p><!-- /wp:paragraph -->
 <!-- wp:shortcode -->[meethour meeting_id=\"${MEETING:-MH0000000000}\" style=\"width:100%;height:70vh;border:0\"]<!-- /wp:shortcode -->"
-page webinar "Webinar" "<!-- wp:paragraph --><p>The <code>[meethour_webinar room=\"…\"]</code> shortcode embeds a webinar (Webinar plan). Visitors watch; signed-in users join with their name.</p><!-- /wp:paragraph -->
+page webinar "Webinar" "<!-- wp:paragraph --><p>The <code>[[meethour_webinar room=\"…\"]]</code> shortcode embeds a webinar (Webinar plan). Visitors watch; signed-in users join with their name.</p><!-- /wp:paragraph -->
 <!-- wp:shortcode -->[meethour_webinar room=\"${WEBINAR:-MH0000000000}\" role=\"visitor\"]<!-- /wp:shortcode -->"
-page recording "Recording" "<!-- wp:paragraph --><p>The <code>[meethour recording_id=\"…\"]</code> shortcode plays a recording synced from Meet Hour (wp-admin &gt; Meet Hour &gt; Recordings lists the IDs).</p><!-- /wp:paragraph -->
+page recording "Recording" "<!-- wp:paragraph --><p>The <code>[[meethour recording_id=\"…\"]]</code> shortcode plays a recording synced from Meet Hour (wp-admin &gt; Meet Hour &gt; Recordings lists the IDs).</p><!-- /wp:paragraph -->
 <!-- wp:shortcode -->[meethour recording_id=\"${RECORDING:-0}\"]<!-- /wp:shortcode -->"
 home=$(wp post list --post_type=page --name=home --field=ID --format=ids)
 [ -z "$home" ] && home=$(wp post create --post_type=page --post_status=publish --post_name=home --post_title="Meet Hour WordPress example" --post_content="" --porcelain)

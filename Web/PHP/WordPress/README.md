@@ -13,8 +13,11 @@ analytics, subscription, webhooks, API Explorer) are in the [plain PHP](../CoreP
 
 | | Oldest | Newest |
 |---|---|---|
-| WordPress | 5.0 (the plugin's minimum) | 7.2 |
-| PHP | 7.4 | 8.5 (newest official WordPress image) |
+| WordPress | 6.0 (tested; the plugin declares 5.0) | 7.2 |
+| PHP | 8.1 | 8.5 (newest official WordPress image) |
+
+The plugin declares PHP 7.4, but its Composer packages need PHP 8.0 or later (its iCal generator requires
+`spatie/enum` 3, which needs PHP 8), so `setup/plugin.sh` resolves them for PHP 8.1 (`PLATFORM_PHP`).
 
 Docker with Compose 2.24 or later. Nothing else: PHP, MariaDB and Composer run in containers.
 
@@ -31,7 +34,7 @@ Open <http://localhost:8080> for the site and <http://localhost:8080/wp-admin> (
 values in `.env`) for the Meet Hour menu. Without credentials the site works and shows "Not connected"; add them in
 wp-admin > Meet Hour and click **Generate Access Token**, or put them in `.env` and run `setup` again.
 
-Older WordPress and PHP: set `WORDPRESS_IMAGE=6.0-php7.4-apache` and `WORDPRESS_CLI_IMAGE=cli-2-php7.4` in `.env`, then
+Oldest tested WordPress and PHP: set `WORDPRESS_IMAGE=6.0-php8.1-apache` and `WORDPRESS_CLI_IMAGE=cli-php8.1` in `.env`, then
 `docker compose down -v && docker compose up -d && docker compose run --rm setup`.
 
 Stop: `docker compose down` (add `-v` to delete the site and database).
@@ -57,6 +60,7 @@ SDK comes from Packagist (`^1.2`). To fetch the plugin again: `docker compose ru
 | `MEETHOUR_DEMO_RECORDING_POST_ID` | – | Post ID of a recording on wp-admin > Meet Hour > Recordings. |
 | `WORDPRESS_IMAGE`, `WORDPRESS_CLI_IMAGE` | `php8.5-apache`, `cli-php8.5` | WordPress and WP-CLI images. |
 | `PLUGIN_REF` | `feat/php-sdk-1.2` | Plugin branch or tag. |
+| `PLATFORM_PHP` | `8.1.0` | PHP version the plugin's Composer packages are resolved for. |
 
 `.env` is never committed; only `.env.example` is.
 
