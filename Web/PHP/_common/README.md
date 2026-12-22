@@ -8,6 +8,10 @@ titles and SDK calls (see [`Web/_shared/PAGES.md`](../../_shared/PAGES.md)).
   each call shown in "API calls on this page" (secrets masked).
 - `src/Store.php`: the session interface each framework implements; `src/NativeSessionStore.php` is the plain PHP one.
 - `src/WebhookLog.php`: the last 50 webhook deliveries, in a JSON file.
+- `src/WebinarPages.php`: the Webinars page (part of `App`): schedule form, and one webinar's Overview, Registration,
+  Registrants, Payments and People tabs.
+- `src/Testing/FakeClient.php`: a stand-in for `MeetHourClient` that the examples' tests use (`Api::$clientFactory`);
+  it records each SDK call and returns canned answers.
 - `views/`: plain PHP templates with the markup of [`layout.html`](../../_shared/layout.html).
 
 Plain PHP 7.4 or later, no framework classes. Each example has its own copy in `meethour/`, so it runs alone after a

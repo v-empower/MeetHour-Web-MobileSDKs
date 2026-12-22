@@ -17,6 +17,10 @@ $what = isset($what) ? $what : 'This page';
     <p>Add your Meet Hour developer credentials on the Settings page (or in <code>.env</code>) to load this page.</p>
     <a class="mh-btn mh-mt" href="<?= $this->e($this->url('settings')) ?>">Go to Settings</a>
   </div>
+<?php elseif ($result->kind === 'sdk_missing'): ?>
+  <div class="mh-alert mh-alert-warning" role="status">
+    <strong>Needs a newer Meet Hour PHP SDK</strong><?= $this->e($result->message) ?>
+  </div>
 <?php elseif (!empty($planAware) && $result->isPlanMissing()): ?>
   <div class="mh-alert mh-alert-warning" role="status">
     <strong>Not on your plan</strong><?= $this->e($result->message) ?>

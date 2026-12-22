@@ -33,7 +33,7 @@ $room = function (array $w): string {
           <td><strong><?= $this->e($this->pick($w + $s, ['topic', 'title'], 'Webinar')) ?></strong><br><span class="mh-muted mh-mono"><?= $this->e($room($w)) ?></span></td>
           <td><?= $this->e($this->pick($s, ['startAt', 'start_time'])) ?></td>
           <td><?= $this->e($this->pick($s, ['endAt', 'end_time'])) ?></td>
-          <td class="mh-actions"><a class="mh-btn mh-btn-sm" href="<?= $this->e($this->url('webinar', ['room' => $room($w)])) ?>">Open</a></td>
+          <td class="mh-actions"><a class="mh-btn mh-btn-sm" href="<?= $this->e($this->url('webinars', ['webinar' => $room($w)])) ?>">Open</a></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -60,7 +60,22 @@ $room = function (array $w): string {
         </select>
       </div>
     </div>
-    <label class="mh-check"><input type="checkbox" name="visitors" value="1" checked> Visitors mode (an audience that watches and raises a hand)</label>
+    <label class="mh-check"><input type="checkbox" name="visitors" value="1" checked> Audience (visitors watch and raise a hand to speak)</label>
+    <fieldset class="mh-fieldset mh-mt">
+      <legend>Registration</legend>
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="w-reg">Registration</label>
+          <select class="mh-select" id="w-reg" name="registration_mode">
+            <option value="none">None: anyone with the link joins</option>
+            <option value="page">Registration page on Meet Hour</option>
+            <option value="external">External page (your own form)</option>
+          </select>
+        </div>
+        <div class="mh-field"><label for="w-cap">Capacity</label><input class="mh-input" id="w-cap" name="capacity" type="number" min="1" placeholder="No limit"></div>
+        <div class="mh-field"><label for="w-ext">External registration URL</label><input class="mh-input" id="w-ext" name="external_url" type="url" placeholder="https://…"><span class="mh-hint">Only for an external page.</span></div>
+      </div>
+      <p class="mh-hint">Fields, questions, price and reminders are on the webinar's Registration tab.</p>
+    </fieldset>
     <fieldset class="mh-fieldset mh-mt">
       <legend>People</legend>
       <?php for ($i = 0; $i < 3; $i++): ?>
@@ -77,6 +92,7 @@ $room = function (array $w): string {
       <p class="mh-hint">You are always added as the first moderator. Leave rows empty to skip them.</p>
     </fieldset>
     <div class="mh-field"><label for="w-video">Prerecorded video (optional)</label><input class="mh-input" id="w-video" name="video_url" type="url" placeholder="https://… or a YouTube ID"><span class="mh-hint">Plays full screen for visitors at the start time.</span></div>
+    <label class="mh-check mh-mt"><input type="checkbox" name="notify" value="1"> Notify people (e-mail each person their role link)</label>
     <div class="mh-form-actions"><button type="submit" class="mh-btn">Schedule webinar</button></div>
   </form>
 </section>

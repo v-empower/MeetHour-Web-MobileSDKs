@@ -15,6 +15,8 @@ use MeetHourApp\Webhooks\Webhook;
  */
 final class App
 {
+    use WebinarPages;
+
     /** slug => [nav label, h1, subtitle, nav section] */
     public const PAGES = [
         'home' => ['Home', 'Welcome', 'Connect your Meet Hour developer account, then schedule your first meeting.', 'Start'],
@@ -990,106 +992,6 @@ final class App
         }
 
         return $tiles;
-    }
-
-    /** @return array{0: string, 1: array<string, mixed>}|Response */
-    private function pageWebinars(Request $r)
-    {
-        if ($r->isPost()) {
-            $tz = $r->str('timezone', 'UTC');
-            $people = [];
-            foreach ((array) $r->input('people', []) as $p) {
-                if (is_array($p) && (isset($p['email']) && trim((string) $p['email']) !== '' || isset($p['name']) && trim((string) $p['name']) !== '')) {
-                    $people[] = array_filter([
-                        'name' => trim((string) (isset($p['name']) ? $p['name'] : '')),
-                        'email' => trim((string) (isset($p['email']) ? $p['email'] : '')),
-                        'role' => in_array(isset($p['role']) ? $p['role'] : '', ['moderator', 'panelist', 'presenter', 'participant', 'visitor'], true) ? $p['role'] : 'participant',
-                    ]);
-                }
-            }
-            $params = [
-                'title' => $r->str('title'),
-                'topic' => $r->str('title'),
-                'startAt' => str_replace('T', ' ', $r->str('start')),
-                'endAt' => str_replace('T', ' ', $r->str('end')),
-                'timezone' => $tz,
-                'setup' => ['visitors' => $r->str('visitors') === '1'],
-                'people' => $people,
-            ];
-            if ($r->str('video_url') !== '') {
-                $params['videoSource'] = 'url';
-                $params['videoUrl'] = $r->str('video_url');
-            }
-            $result = $this->api->call('webinars.scheduleWebinar', $params);
-            $this->flash($result, 'Webinar scheduled', 'The webinar could not be scheduled');
-            $room = (string) $result->get('room', $result->get('data.room', $result->get('meeting_id', '')));
-            if ($result->ok() && $room !== '') {
-                return $this->back('webinar', ['room' => $room]);
-            }
-
-            return $this->back('webinars');
-        }
-
-        $list = $this->api->call('webinars.listWebinars');
-        $timezones = $this->api->call('utility.getTimezones');
-
-        return ['webinars', [
-            'result' => $list,
-            'rows' => $list->rows(['schedules', 'webinars', 'data.webinars', 'data']),
-            'planMissing' => $list->isPlanMissing(),
-            'timezones' => $timezones->rows(['timezones', 'data']),
-        ]];
-    }
-
-    /** @return array{0: string, 1: array<string, mixed>}|Response */
-    private function pageWebinar(Request $r)
-    {
-        $room = $r->str('room');
-        if ($room === '') {
-            return $this->back('webinars');
-        }
-        if ($r->isPost()) {
-            if ($r->str('action') === 'delete') {
-                $result = $this->api->call('webinars.deleteWebinar', ['room' => $room]);
-                $this->flash($result, 'Webinar deleted', 'The webinar could not be deleted');
-                if ($result->ok()) {
-                    return $this->back('webinars');
-                }
-            } elseif ($r->str('action') === 'registrant') {
-                $this->flash($this->api->call('webinars.createRegistrant', [
-                    'room' => $room,
-                    'email' => $r->str('email'),
-                    'first_name' => $r->str('first_name'),
-                    'last_name' => $r->str('last_name'),
-                ]), 'Registrant added', 'The registrant could not be added');
-            }
-
-            return $this->back('webinar', ['room' => $room]);
-        }
-
-        $view = $this->api->call('webinars.viewWebinar', ['room' => $room]);
-        $links = [];
-        // webinarToken works for any room you own, so the links are shown even if viewWebinar fails.
-        if ($view->ok() || $view->kind === Result::API_ERROR) {
-            foreach (['moderator', 'panelist', 'presenter', 'participant', 'visitor'] as $role) {
-                $token = $this->api->call('webinars.webinarToken', ['room' => $room, 'role' => $role, 'name' => ucfirst($role)]);
-                $links[$role] = $token->ok() ? (string) $token->get('joinURL', $token->get('mainJoinURL', '')) : '';
-            }
-        }
-        $registrants = $this->api->call('webinars.listRegistrants', ['room' => $room]);
-        $schedule = (array) $view->get('schedule', $view->get('webinar', $view->get('data', [])));
-        $meeting = (array) $view->get('meeting', []);
-
-        return ['webinar', [
-            'room' => $room,
-            'view' => $view,
-            'schedule' => $schedule,
-            'meeting' => $meeting,
-            'links' => $links,
-            'registrants' => $registrants,
-            'registrantRows' => $registrants->rows(['registrants', 'data.registrants', 'data']),
-            'title' => $this->view->pick($meeting + $schedule, ['topic', 'title'], 'Webinar ' . $room),
-        ]];
     }
 
     /** @return array{0: string, 1: array<string, mixed>}|Response */

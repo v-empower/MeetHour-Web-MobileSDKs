@@ -12,6 +12,8 @@
         <code>$client-&gt;<?= $this->e(str_replace('.', '->', (string) $call['method'])) ?>(<?= $call['params'] === [] ? '' : '[…]' ?>)</code>
         <?php if ($call['kind'] === 'ok'): ?>
           <span class="mh-badge mh-badge-success"><?= $this->e($call['status'] ?: 'OK') ?></span>
+        <?php elseif ($call['kind'] === 'sdk_missing'): ?>
+          <span class="mh-badge mh-badge-warning">Not sent: not in this SDK version</span>
         <?php elseif ($call['kind'] === 'not_connected'): ?>
           <span class="mh-badge mh-badge-muted">Not sent: not connected</span>
         <?php else: ?>

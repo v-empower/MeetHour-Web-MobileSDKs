@@ -21,6 +21,14 @@ final class Api
 {
     private const SECRET_FIELDS = ['client_secret', 'password', 'refresh_token', 'access_token', 'jwt', 'mt'];
 
+    /**
+     * Tests only: when set, client() returns what this returns instead of a real MeetHourClient
+     * (see MeetHour\Example\Testing\FakeClient).
+     *
+     * @var callable|null
+     */
+    public static $clientFactory;
+
     /** @var Config */
     private $config;
     /** @var Store */
@@ -190,8 +198,12 @@ final class Api
         return (int) $this->store->get('expires_at', 0);
     }
 
-    public function client(): MeetHourClient
+    /** @return MeetHourClient */
+    public function client()
     {
+        if ($this->client === null && self::$clientFactory !== null) {
+            $this->client = (self::$clientFactory)();
+        }
         if ($this->client === null) {
             $stack = HandlerStack::create();
             $stack->push(Middleware::history($this->history));
@@ -238,6 +250,13 @@ final class Api
             return $result;
         }
 
+        if ($group !== null && $group !== 'auth' && !$this->hasMethod($group, $endpoint)) {
+            $result = new Result(Result::SDK_MISSING, [], sprintf('The installed Meet Hour PHP SDK has no $client->%s->%s() yet. Run "composer update meethour/php-sdk" to get it.', $group, $endpoint));
+            $this->record($label, $params, null, $result);
+
+            return $result;
+        }
+
         $before = count($this->history);
         try {
             $client = $this->client();
@@ -245,6 +264,10 @@ final class Api
                 $data = $client->{$group}->{$endpoint}($params);
             } else {
                 $data = $client->call($endpoint, $params);
+            }
+            if (is_string($data)) {
+                // Text endpoints (exportRegistrants) return the body as a string.
+                $data = ['text' => $data];
             }
             $result = new Result(Result::OK, $data, isset($data['message']) && is_string($data['message']) ? $data['message'] : '');
         } catch (MeetHourApiException $e) {
@@ -273,6 +296,14 @@ final class Api
         $this->record($label, $params, count($this->history) > $before ? $this->history[count($this->history) - 1] : null, $result);
 
         return $result;
+    }
+
+    /** Whether the installed SDK has $client->{$group}->{$method}(). */
+    public function hasMethod(string $group, string $method): bool
+    {
+        $client = $this->client();
+
+        return isset($client->{$group}) && is_object($client->{$group}) && is_callable([$client->{$group}, $method]);
     }
 
     /**

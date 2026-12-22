@@ -10,6 +10,8 @@ final class Result
     public const VALIDATION = 'validation';
     public const NETWORK = 'network';
     public const NOT_CONNECTED = 'not_connected';
+    /** The installed SDK doesn't have this method yet (update meethour/php-sdk). */
+    public const SDK_MISSING = 'sdk_missing';
 
     /** @var string */
     public $kind;

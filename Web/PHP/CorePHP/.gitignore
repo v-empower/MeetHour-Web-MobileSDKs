@@ -3,3 +3,5 @@
 .env
 /storage/*
 !/storage/.gitignore
+/.phpunit.result.cache
+/.phpunit.cache

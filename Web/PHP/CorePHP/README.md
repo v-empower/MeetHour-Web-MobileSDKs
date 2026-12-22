@@ -26,6 +26,8 @@ composer serve              # php -S localhost:8000 -t public public/index.php
 Open <http://localhost:8000>. Without credentials every page opens and says "Not connected"; add them on the Settings page
 or in `.env`.
 
+Tests: `composer test` (PHPUnit; the SDK is replaced by `MeetHour\Example\Testing\FakeClient`, so no request is sent).
+
 With Docker instead of a local PHP:
 
 ```bash
@@ -72,7 +74,7 @@ on the server. Values saved on the Settings page override `.env` for that sessio
 | Recordings | `/recordings` | `recordings.listRecordings`, `getRecording`, `deleteRecording`, `storage.saveDefaultStorage` |
 | Transcriptions | `/transcriptions` | `recordings.getTranscriptionQuota`, `listTranscriptions`, `viewTranscription` |
 | Analytics | `/analytics` | `analytics.usageAnalytics`, `listAnalytics`, `meetingAnalytics`, `meetingAnalyticsV13`, `meetingFeedback` |
-| Webinars | `/webinars`, `/webinar?room=` | `webinars.listWebinars`, `scheduleWebinar`, `viewWebinar`, `deleteWebinar`, `webinarToken`, `createRegistrant`, `listRegistrants` |
+| Webinars | `/webinars`; one webinar at `/webinars?webinar=<meeting_id>&tab=overview\|registration\|registrants\|payments\|people` | `webinars.listWebinars`, `scheduleWebinar` (with `registration` and `notify`), `viewWebinar`, `deleteWebinar`, `webinarToken`; Registration tab: `viewRegistration`, `updateRegistration` (banner sent as multipart with `MeetHourApp\Client\Upload`), `uploadRegistrationMedia`; Registrants tab: `listRegistrants`, `createRegistrant`, `viewRegistrant`, `resendRegistrantEmail`, `deleteRegistrants`, `importRegistrants`, `exportRegistrants` (CSV download); Payments tab: `listWebinarPayments`; People tab: `listParticipants`, `addParticipant`, `updateParticipant`, `removeParticipant` (an info notice when the API doesn't have them yet, portal PR #1581) |
 | Subscription | `/subscription` | `subscriptions.mySubscription`, `listUserSubscriptions`, `refundPreview`, `updateLicenceQuantity`, `pauseSubscription`, `resumeSubscription`, `cancelSubscription`, `cancelScheduledChange`, `switchSubscription`, `account.getCurrentSubscriptionFeatures` |
 | Notifications | `/notifications` | `notifications.notificationCentre`, `markNotificationsRead`, `saveNotificationSettings` |
 | Webhooks | `/webhooks`, receiver `POST /webhooks/receive` | `MeetHourApp\Webhooks\Webhook::verifySignature`, `parseEvent` |

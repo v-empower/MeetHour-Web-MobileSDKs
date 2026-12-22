@@ -60,10 +60,33 @@ class MeetHour extends BaseController
             $this->request->getMethod(),
             (array) $this->request->getGet(),
             (array) $this->request->getPost(),
-            $_FILES,
+            $this->files(),
             (string) $this->request->getBody(),
             $headers,
         );
+    }
+
+    /**
+     * Uploaded files in the $_FILES shape the pages read.
+     *
+     * @return array<string, array{name: string, type: string, tmp_name: string, error: int, size: int}>
+     */
+    private function files(): array
+    {
+        $files = [];
+        foreach ($this->request->getFiles() as $field => $file) {
+            if ($file instanceof \CodeIgniter\HTTP\Files\UploadedFile) {
+                $files[$field] = [
+                    'name' => $file->getClientName(),
+                    'type' => (string) $file->getClientMimeType(),
+                    'tmp_name' => $file->getTempName(),
+                    'error' => $file->getError(),
+                    'size' => (int) $file->getSize(),
+                ];
+            }
+        }
+
+        return $files;
     }
 
     private function send(PageResponse $out): ResponseInterface

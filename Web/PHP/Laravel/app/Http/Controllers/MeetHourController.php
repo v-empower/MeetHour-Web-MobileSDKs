@@ -58,10 +58,33 @@ class MeetHourController extends Controller
             $request->method(),
             $request->query(),
             $request->post(),
-            $_FILES,
+            $this->files($request),
             $request->getContent(),
             array_map(fn ($values) => (string) ($values[0] ?? ''), $request->headers->all()),
         );
+    }
+
+    /**
+     * Uploaded files in the $_FILES shape the pages read.
+     *
+     * @return array<string, array{name: string, type: string, tmp_name: string, error: int, size: int}>
+     */
+    private function files(Request $request): array
+    {
+        $files = [];
+        foreach ($request->allFiles() as $field => $file) {
+            if ($file instanceof \Illuminate\Http\UploadedFile) {
+                $files[$field] = [
+                    'name' => $file->getClientOriginalName(),
+                    'type' => (string) $file->getClientMimeType(),
+                    'tmp_name' => $file->getPathname(),
+                    'error' => $file->getError(),
+                    'size' => (int) $file->getSize(),
+                ];
+            }
+        }
+
+        return $files;
     }
 
     private function send(\MeetHour\Example\Response $out): Response
