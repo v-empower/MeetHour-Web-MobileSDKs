@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import 'package:MeetHourSDKTest/pages/analytics.dart';
+import 'package:MeetHourSDKTest/pages/api_explorer.dart';
 import 'package:MeetHourSDKTest/pages/contacts.dart';
+import 'package:MeetHourSDKTest/pages/hosts.dart';
 import 'package:MeetHourSDKTest/pages/homepage.dart';
 import 'package:MeetHourSDKTest/pages/joinmeeting.dart';
 import 'package:MeetHourSDKTest/pages/meetings.dart';
+import 'package:MeetHourSDKTest/pages/notifications.dart';
 import 'package:MeetHourSDKTest/pages/recordings.dart';
 import 'package:MeetHourSDKTest/pages/schedulemeeting.dart';
 import 'package:MeetHourSDKTest/pages/settings.dart';
+import 'package:MeetHourSDKTest/pages/subscription.dart';
+import 'package:MeetHourSDKTest/pages/transcriptions.dart';
+import 'package:MeetHourSDKTest/pages/webhooks.dart';
 import 'package:MeetHourSDKTest/pages/webinars.dart';
 import 'package:MeetHourSDKTest/services/session.dart';
 import 'package:MeetHourSDKTest/theme/app_theme.dart';
@@ -20,8 +28,15 @@ enum AppSection {
   schedule('Schedule', Icons.add_circle_outline, 'Meetings'),
   join('Join', Icons.video_call_outlined, 'Meetings'),
   contacts('Contacts', Icons.people_outline, 'People'),
+  hosts('Hosts', Icons.badge_outlined, 'People'),
   recordings('Recordings', Icons.video_library_outlined, 'Content'),
-  webinars('Webinars', Icons.podcasts_outlined, 'Webinars');
+  transcriptions('Transcriptions', Icons.subtitles_outlined, 'Content'),
+  analytics('Analytics', Icons.insights_outlined, 'Insights'),
+  webinars('Webinars', Icons.podcasts_outlined, 'Webinars'),
+  subscription('Subscription', Icons.workspace_premium_outlined, 'Account'),
+  notifications('Notifications', Icons.notifications_none, 'Account'),
+  webhooks('Webhooks', Icons.webhook_outlined, 'Developer'),
+  explorer('API Explorer', Icons.terminal, 'Developer');
 
   const AppSection(this.label, this.icon, this.group);
 
@@ -118,8 +133,22 @@ class AppShellState extends State<AppShell> {
             return const ContactsPage();
           case AppSection.recordings:
             return const RecordingsPage();
+          case AppSection.hosts:
+            return const HostsPage();
+          case AppSection.transcriptions:
+            return const TranscriptionsPage();
+          case AppSection.analytics:
+            return const AnalyticsPage();
           case AppSection.webinars:
             return const WebinarsPage();
+          case AppSection.subscription:
+            return const SubscriptionPage();
+          case AppSection.notifications:
+            return const NotificationsPage();
+          case AppSection.webhooks:
+            return const WebhooksPage();
+          case AppSection.explorer:
+            return const ApiExplorerPage();
         }
       });
 
@@ -162,22 +191,25 @@ class AppShellState extends State<AppShell> {
     }
     final bottomIndex = _bottomSections.indexOf(_section);
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
+      // The blue header runs under the status bar (white status bar icons), as in the design.
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
         child: Column(
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: const BoxDecoration(
-                color: AppColors.card,
-                border: Border(bottom: BorderSide(color: AppColors.border, width: 0.7)),
-              ),
-              child: Row(
-                children: [
-                  _logo(height: 24),
-                  const Spacer(),
-                  const _ConnectionBadge(compact: true),
-                ],
+              color: AppColors.primary,
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Row(
+                    children: [
+                      _logo(white: true, height: 24),
+                      const Spacer(),
+                      const _ConnectionBadge(compact: true),
+                    ],
+                  ),
+                ),
               ),
             ),
             Expanded(child: body),
