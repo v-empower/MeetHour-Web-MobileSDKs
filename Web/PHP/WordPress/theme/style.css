@@ -1,0 +1,14 @@
+/*
+Theme Name: Meet Hour Example
+Description: Small theme for the Meet Hour WordPress example. It uses the shared Meet Hour examples UI kit (assets/meethour-ui.css) and shows the Meet Hour plugin's shortcodes.
+Version: 1.0.0
+Requires at least: 5.0
+Requires PHP: 7.4
+License: Apache-2.0
+Text Domain: meethour-example
+*/
+
+/* Everything else comes from assets/meethour-ui.css. */
+.mh-content .wp-block-shortcode, .mh-content iframe { max-width: 100%; }
+.mh-content iframe { width: 100%; min-height: 70vh; border: 0; border-radius: var(--mh-radius-lg); background: #000; }
+.mh-content video { width: 100%; border-radius: var(--mh-radius-lg); }

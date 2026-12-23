@@ -1,1 +1,7 @@
-/vendor
+/vendor/
+/composer.lock
+.env
+/storage/*
+!/storage/.gitignore
+/.phpunit.result.cache
+/.phpunit.cache
