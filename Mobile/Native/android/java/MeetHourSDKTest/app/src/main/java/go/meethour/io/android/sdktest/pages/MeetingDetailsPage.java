@@ -162,7 +162,11 @@ public class MeetingDetailsPage extends Page {
 
     private void archive(JsonObject m) {
         ui.confirm("Archive this meeting?", "It moves to the Archived tab.", "Archive", false, () -> {
-            Map<String, Object> q = J.m("id", J.str(m, "id"), "meeting_id", meetingId);
+            // meeting_id is enough (the API also takes the row id); id is sent only when the list has it.
+            Map<String, Object> q = J.m("meeting_id", meetingId);
+            if (!J.str(m, "id").isEmpty()) {
+                q.put("id", J.str(m, "id"));
+            }
             call("meetings.archiveMeeting", q, c -> c.meetings().archiveMeeting(q), r -> {
                 ui.toast("Meeting archived.");
                 activity.goBack();

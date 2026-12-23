@@ -184,7 +184,9 @@ class MeetingsPage(activity: MainActivity) : Page(activity) {
 
     private fun archive(m: JsonObject) {
         ui.confirm("Archive this meeting?", "It moves to the Archived tab.", "Archive", false) {
-            val q = J.m("id", J.str(m, "id"), "meeting_id", J.str(m, "meeting_id"))
+            // meeting_id is enough (the API also takes the row id); id is sent only when the list has it.
+            val q = J.m("meeting_id", J.str(m, "meeting_id"))
+            J.str(m, "id").takeIf { it.isNotEmpty() }?.let { q["id"] = it }
             call("meetings.archiveMeeting", q, { c -> c.meetings().archiveMeeting(q) }) {
                 ui.toast("Meeting archived.")
                 load(true)
