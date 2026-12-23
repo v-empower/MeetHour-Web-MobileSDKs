@@ -68,7 +68,7 @@
     } then:^(NSDictionary *result) {
         [weakSelf fill:meetings title:@"Per meeting" rows:MHList(result, @[@"meeting_analytics", @"analytics", @"meetings"]) row:^UIView *(NSDictionary *row) {
             NSString *meetingId = MHText(row[@"meeting_id"], @"");
-            NSString *detail = [NSString stringWithFormat:@"%@ · %@ participant(s) · %@ min", MHFormatWhen(MHFirst(row, @[@"start_time", @"meeting_date", @"created_at"])),
+            NSString *detail = [NSString stringWithFormat:@"%@ · %@ participant(s) · %@ min", MHFormatWhen(MHFirst(row, @[@"meeting_date", @"start_time", @"created_at"])),
                                 MHText(MHFirst(row, @[@"participants", @"total_participants", @"participants_count"]), @"—"),
                                 MHText(MHFirst(row, @[@"duration", @"minutes", @"total_minutes"]), @"—")];
             UIStackView *texts = MHVStack(@[MHLabel(MHText(MHFirst(row, @[@"topic", @"meeting_name"]), meetingId), 15, UIFontWeightSemibold, MHTheme.text), MHHint(detail)], 2);
@@ -85,7 +85,7 @@
     [self run:@"analytics.meetingFeedback" params:feedbackParams call:^(MeetHourClient *c, MHResultBlock done) {
         [c.analytics meetingFeedback:feedbackParams completion:done];
     } then:^(NSDictionary *result) {
-        [weakSelf fill:feedback title:@"Feedback" rows:MHList(result, @[@"feedback", @"feedbacks", @"meeting_feedback"]) row:^UIView *(NSDictionary *row) {
+        [weakSelf fill:feedback title:@"Feedback" rows:MHList(result, @[@"feedback", @"ratings", @"feedbacks", @"meeting_feedback"]) row:^UIView *(NSDictionary *row) {
             NSString *rating = MHText(MHFirst(row, @[@"rating", @"stars", @"score"]), @"—");
             return MHVStack(@[MHLabel([NSString stringWithFormat:@"%@ · %@ ★", MHText(MHFirst(row, @[@"topic", @"meeting_name", @"meeting_id"]), @"Meeting"), rating], 15, UIFontWeightSemibold, MHTheme.text),
                               MHHint(MHText(MHFirst(row, @[@"comment", @"feedback", @"message"]), @"No comment."))], 2);

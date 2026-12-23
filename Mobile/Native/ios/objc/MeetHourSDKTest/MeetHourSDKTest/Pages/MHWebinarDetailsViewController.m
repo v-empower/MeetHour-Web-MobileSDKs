@@ -597,7 +597,7 @@ static NSDecimalNumber *MHDecimal(NSString *text) {
         [weakSelf renderPeople:MHList(result, @[@"participants"])];
     } failed:^(NSError *error) {
         if ([MeetHourErrors isNotFound:error]) {
-            [weakSelf showMessage:@"Webinar people management isn't deployed on this server yet (portal PR #1581)." tone:MHToneInfo];
+            [weakSelf showMessage:@"This Meet Hour server doesn't offer webinar people management yet (the API answered 404)." tone:MHToneInfo];
             [weakSelf setBodyViews:@[]];
         } else {
             [weakSelf showError:error];

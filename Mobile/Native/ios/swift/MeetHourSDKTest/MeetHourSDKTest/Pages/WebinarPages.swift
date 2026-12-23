@@ -714,7 +714,7 @@ struct WebinarPeople: View {
     var body: some View {
         VStack(spacing: 16) {
             if notDeployed {
-                AlertBanner("Webinar people management isn't deployed on this server yet (portal PR #1581).", tone: .info)
+                AlertBanner("This Meet Hour server doesn't offer webinar people management yet (the API answered 404).", tone: .info)
             } else {
                 StatusArea(state: state)
                 Card(padding: 0) {

@@ -253,7 +253,7 @@ struct AnalyticsView: View {
                             HStack {
                                 VStack(alignment: .leading) {
                                     Text(J.text(J.first(row.json, ["topic", "meeting_name", "meeting_id"]))).font(.subheadline.weight(.semibold)).foregroundColor(Brand.text)
-                                    Text("\(Dates.when(J.first(row.json, ["start_time", "meeting_at", "date"]))) · \(J.text(J.first(row.json, ["participants", "total_participants"]), "0")) participants")
+                                    Text("\(Dates.when(J.first(row.json, ["meeting_date", "start_time", "meeting_at", "date"]))) · \(J.text(J.first(row.json, ["participants", "participants_count", "total_participants"]), "0")) participants")
                                         .font(.caption).foregroundColor(Brand.muted)
                                 }
                                 Spacer()
@@ -301,7 +301,7 @@ struct AnalyticsView: View {
             feedbackParams["page"] = 1
             do {
                 let response = try await session.run("analytics.meetingFeedback", feedbackParams) { try await $0.analytics.meetingFeedback(feedbackParams) }
-                feedback = J.items(J.list(response, ["feedback", "meeting_feedback", "feedbacks"]))
+                feedback = J.items(J.list(response, ["feedback", "ratings", "meeting_feedback", "feedbacks"]))
             } catch { feedbackProblem = Problem(error) }
         }
     }

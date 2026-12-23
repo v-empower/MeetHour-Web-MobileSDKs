@@ -69,7 +69,7 @@ Tabs **Home**, **Meetings**, **Schedule**, **Join**, **More**; each page starts 
 | Transcriptions | Quota tiles, list, transcript |
 | Analytics | Date range, usage tiles, per-meeting analytics (v1.2 and v1.3), feedback |
 | Webinars | List, schedule (audience, registration none / page / external, capacity, notify) |
-| Webinar details | Overview (role links, join as a role), Registration (mode, fields, questions, highlights, price, reminders, banner and media upload), Registrants (add, import, export CSV, resend, delete), Payments, People (add, change role or destination, remove; an info notice until portal PR #1581 is deployed) |
+| Webinar details | Overview (role links, join as a role), Registration (mode, fields, questions, highlights, price, reminders, banner and media upload), Registrants (add, import, export CSV, resend, delete), Payments, People (add, change role or destination, remove; an info notice if the server answers 404) |
 | Subscription | Plan, features, licences, pause / resume / cancel / switch, each behind a confirm |
 | Notifications | Inbox with unread badges, mark read, settings |
 | Webhooks | The receiver URL to paste in the portal and the events your backend received, with the signature check |
