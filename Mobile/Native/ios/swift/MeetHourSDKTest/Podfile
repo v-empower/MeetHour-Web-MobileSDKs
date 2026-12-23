@@ -6,7 +6,7 @@ target 'MeetHourSDKTest' do
   use_frameworks!
 
   # Pods for MeetHourSDKTest
-        pod 'MeetHourSDK', '~> 5.0.31'
+        pod 'MeetHourSDK', '5.0.27'
 
     post_install do |installer|
         installer.pods_project.targets.each do |target|
@@ -28,5 +28,5 @@ target 'MeetHour Broadcast Extension' do
   # Frameworks like the app target, but static: the extension's MeetHourSDK subspec is compiled from source, and
   # a second dynamic MeetHourSDK.framework would clash with the app's in the app bundle.
   use_frameworks! :linkage => :static
-  pod 'MeetHourSDK/BroadcastExtension', '~> 5.0.31'
+  pod 'MeetHourSDK/BroadcastExtension', '5.0.27'
 end
