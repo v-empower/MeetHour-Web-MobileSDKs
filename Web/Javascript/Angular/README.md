@@ -10,6 +10,8 @@ UI kit and the Angular SDK (`angular-meethour`):
 
 ## Requirements
 
+A Meet Hour account on the Developer plan or higher ([sign up](https://meethour.io)). The free trial is 2 days without a card, or 5 days if you add a card.
+
 | | Oldest | Newest | Tested |
 |---|---|---|---|
 | Node.js (to build) | 22.22 | 26 | 22.24.0 (build) and 26.15.1 (dev server) |
