@@ -87,6 +87,57 @@ public static class Ui
     public static C Fieldset(string legend) => new C().Set("kind", "fieldset").Set("legend", legend).Set("items", new List<object>());
     public static C Checks() => new C().Set("kind", "checks").Set("items", new List<object>());
 
+    /// <summary>A numbered form section (Schedule): 1 Basics, 2 When, 3 People, 4 Meeting tools.</summary>
+    public static C Section(int step, string legend) => new C().Set("kind", "section").Set("step", step).Set("legend", legend).Set("items", new List<object>());
+
+    /// <summary>A grid of meeting tool cards; its items come from <see cref="Tool"/>.</summary>
+    public static C Tools() => new C().Set("kind", "tools").Set("items", new List<object>());
+
+    /// <summary>A checkbox shown as a tool card with a small coloured mark (tone: "", warning, success, violet).</summary>
+    public static C Tool(string name, string value, string label, bool isChecked, string mark, string tone) =>
+        Check(name, value, label, isChecked).Set("mark", mark).Set("tone", tone);
+
+    /// <summary>Radio cards (Join as); items come from <see cref="Person"/>.</summary>
+    public static C People(string label) => new C().Set("kind", "people").Set("label", label).Set("items", new List<object>());
+
+    public static C Person(string name, string value, string title, string role, string initials, string tone, bool isChecked) =>
+        new C().Set("kind", "person").Set("name", name).Set("value", value).Set("title", title).Set("role", role)
+            .Set("initials", initials).Set("tone", tone).Set("checked", isChecked);
+
+    /// <summary>The Meetings list (layout.html): rows from <see cref="MeetingRow"/>, an empty state and pagination.</summary>
+    public static C Meetings() => Make("meetings").Set("rows", new List<object>());
+
+    public static C MeetingRow(string day, string time, string title, string href, string meetingId, bool recurring, bool organizer) =>
+        new C().Set("day", day).Set("time", time).Set("initials", Initials(title)).Set("title", title).Set("href", href)
+            .Set("meetingId", meetingId).Set("recurring", recurring).Set("organizer", organizer).Set("actions", new List<object>());
+
+    /// <summary>The blue "Next meeting" card on Home.</summary>
+    public static C NextMeeting(string label, string title, string meta) =>
+        Make("nextMeeting").Set("label", label).Set("title", title).Set("meta", meta).Set("actions", new List<object>());
+
+    public static C QuickActions() => Make("quickActions").Set("items", new List<object>());
+
+    public static C Quick(string label, string sub, string href, string icon, string tone) =>
+        new C().Set("label", label).Set("sub", sub).Set("href", href).Set("icon", icon).Set("tone", tone);
+
+    /// <summary>Join: a side card (summary, form) and the dark stage that holds the conference.</summary>
+    public static C JoinLayout() => Make("joinLayout").Set("side", new List<object>()).Set("stage", new List<object>());
+
+    public static C Summary(string eyebrow, string title, string meta) => Make("summary").Set("eyebrow", eyebrow).Set("title", title).Set("meta", meta);
+
+    /// <summary>"Weekly product sync" -> "WP"; anything without letters or digits -> "M".</summary>
+    public static string Initials(string? text)
+    {
+        var output = "";
+        foreach (var w in (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var ch = w.FirstOrDefault(char.IsLetterOrDigit);
+            if (ch != default) output += char.ToUpperInvariant(ch);
+            if (output.Length == 2) break;
+        }
+        return output == "" ? "M" : output;
+    }
+
     public static C NotConnected() =>
         Alert("warning", "Not connected", "Add your Meet Hour developer credentials in Settings (or in .env) to load this page.")
             .Set("href", "settings").Set("linkLabel", "Open Settings");
@@ -96,6 +147,15 @@ public static class Ui
 public sealed class Page : Ui.C
 {
     public const string Stack = "ASP.NET Core";
+
+    /// <summary>Breadcrumb label per nav key (the nav key is also the page's icon name).</summary>
+    private static readonly Dictionary<string, string> NavLabels = new()
+    {
+        ["home"] = "Home", ["settings"] = "Settings", ["meetings"] = "Meetings", ["schedule"] = "Schedule", ["join"] = "Join",
+        ["contacts"] = "Contacts", ["hosts"] = "Hosts", ["recordings"] = "Recordings", ["transcriptions"] = "Transcriptions",
+        ["analytics"] = "Analytics", ["webinars"] = "Webinars", ["subscription"] = "Subscription",
+        ["notifications"] = "Notifications", ["webhooks"] = "Webhooks", ["explorer"] = "API Explorer",
+    };
 
     public Page(string nav, string title, string subtitle)
     {
@@ -122,6 +182,9 @@ public sealed class Page : Ui.C
     {
         var conn = ctx.Conn;
         Set("stack", Stack).Set("connected", conn.IsConnected).Set("connectedAs", conn.Email);
+        var nav = Str("nav");
+        Set("crumb", NavLabels.TryGetValue(nav, out var crumb) ? crumb : Str("title"));
+        Set("crumbParent", nav is "schedule" or "join");
         var top = new List<object>();
         if (conn.Flash != null) { top.Add(conn.Flash); conn.Flash = null; }
         top.AddRange(ctx.Alerts);
@@ -133,7 +196,7 @@ public sealed class Page : Ui.C
     private static void MarkErrors(Ui.C node, Ctx ctx)
     {
         if (node.Str("kind") == "field" && ctx.FieldErrors.TryGetValue(node.Str("name").Replace("[]", ""), out var err)) node.Set("error", err);
-        foreach (var key in new[] { "items", "children", "tabs" })
+        foreach (var key in new[] { "items", "children", "tabs", "side", "stage" })
             foreach (var child in node.Items(key)) MarkErrors(child, ctx);
     }
 }

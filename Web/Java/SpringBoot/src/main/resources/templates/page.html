@@ -11,54 +11,58 @@
 <div class="mh-app">
   <aside class="mh-sidebar" aria-label="Main navigation">
     <div class="mh-brand">
-      <img src="https://meethour.io/images/logo.SVG" alt="Meet Hour">
-      <small th:text="'Meet Hour · ' + ${page['stack']}">Meet Hour · Spring Boot</small>
+      <span class="mh-logo" role="img" aria-label="Meet Hour"></span>
+      <small th:text="'SDK example · ' + ${page['stack']}">SDK example · Spring Boot</small>
     </div>
     <nav class="mh-nav" th:with="nav=${page['nav']}">
       <div class="mh-nav-section">Start</div>
-      <a th:href="@{/}" th:attrappend="aria-current=${nav == 'home'} ? 'page'">Home</a>
-      <a th:href="@{/settings}" th:attrappend="aria-current=${nav == 'settings'} ? 'page'">Settings</a>
+      <a th:href="@{/}" th:attrappend="aria-current=${nav == 'home'} ? 'page'"><i class="mh-ico mh-ico-home" aria-hidden="true"></i>Home</a>
+      <a th:href="@{/settings}" th:attrappend="aria-current=${nav == 'settings'} ? 'page'"><i class="mh-ico mh-ico-settings" aria-hidden="true"></i>Settings</a>
       <div class="mh-nav-section">Meetings</div>
-      <a th:href="@{/meetings}" th:attrappend="aria-current=${nav == 'meetings'} ? 'page'">Meetings</a>
-      <a th:href="@{/schedule}" th:attrappend="aria-current=${nav == 'schedule'} ? 'page'">Schedule</a>
-      <a th:href="@{/join}" th:attrappend="aria-current=${nav == 'join'} ? 'page'">Join</a>
+      <a th:href="@{/meetings}" th:attrappend="aria-current=${nav == 'meetings'} ? 'page'"><i class="mh-ico mh-ico-meetings" aria-hidden="true"></i>Meetings</a>
+      <a th:href="@{/schedule}" th:attrappend="aria-current=${nav == 'schedule'} ? 'page'"><i class="mh-ico mh-ico-schedule" aria-hidden="true"></i>Schedule</a>
+      <a th:href="@{/join}" th:attrappend="aria-current=${nav == 'join'} ? 'page'"><i class="mh-ico mh-ico-join" aria-hidden="true"></i>Join</a>
       <div class="mh-nav-section">People</div>
-      <a th:href="@{/contacts}" th:attrappend="aria-current=${nav == 'contacts'} ? 'page'">Contacts</a>
-      <a th:href="@{/hosts}" th:attrappend="aria-current=${nav == 'hosts'} ? 'page'">Hosts</a>
+      <a th:href="@{/contacts}" th:attrappend="aria-current=${nav == 'contacts'} ? 'page'"><i class="mh-ico mh-ico-contacts" aria-hidden="true"></i>Contacts</a>
+      <a th:href="@{/hosts}" th:attrappend="aria-current=${nav == 'hosts'} ? 'page'"><i class="mh-ico mh-ico-hosts" aria-hidden="true"></i>Hosts</a>
       <div class="mh-nav-section">Content</div>
-      <a th:href="@{/recordings}" th:attrappend="aria-current=${nav == 'recordings'} ? 'page'">Recordings</a>
-      <a th:href="@{/transcriptions}" th:attrappend="aria-current=${nav == 'transcriptions'} ? 'page'">Transcriptions</a>
+      <a th:href="@{/recordings}" th:attrappend="aria-current=${nav == 'recordings'} ? 'page'"><i class="mh-ico mh-ico-recordings" aria-hidden="true"></i>Recordings</a>
+      <a th:href="@{/transcriptions}" th:attrappend="aria-current=${nav == 'transcriptions'} ? 'page'"><i class="mh-ico mh-ico-transcriptions" aria-hidden="true"></i>Transcriptions</a>
       <div class="mh-nav-section">Insights</div>
-      <a th:href="@{/analytics}" th:attrappend="aria-current=${nav == 'analytics'} ? 'page'">Analytics</a>
+      <a th:href="@{/analytics}" th:attrappend="aria-current=${nav == 'analytics'} ? 'page'"><i class="mh-ico mh-ico-analytics" aria-hidden="true"></i>Analytics</a>
       <div class="mh-nav-section">Webinars</div>
-      <a th:href="@{/webinars}" th:attrappend="aria-current=${nav == 'webinars'} ? 'page'">Webinars</a>
+      <a th:href="@{/webinars}" th:attrappend="aria-current=${nav == 'webinars'} ? 'page'"><i class="mh-ico mh-ico-webinars" aria-hidden="true"></i>Webinars</a>
       <div class="mh-nav-section">Account</div>
-      <a th:href="@{/subscription}" th:attrappend="aria-current=${nav == 'subscription'} ? 'page'">Subscription</a>
-      <a th:href="@{/notifications}" th:attrappend="aria-current=${nav == 'notifications'} ? 'page'">Notifications</a>
+      <a th:href="@{/subscription}" th:attrappend="aria-current=${nav == 'subscription'} ? 'page'"><i class="mh-ico mh-ico-subscription" aria-hidden="true"></i>Subscription</a>
+      <a th:href="@{/notifications}" th:attrappend="aria-current=${nav == 'notifications'} ? 'page'"><i class="mh-ico mh-ico-notifications" aria-hidden="true"></i>Notifications</a>
       <div class="mh-nav-section">Developer</div>
-      <a th:href="@{/webhooks}" th:attrappend="aria-current=${nav == 'webhooks'} ? 'page'">Webhooks</a>
-      <a th:href="@{/explorer}" th:attrappend="aria-current=${nav == 'explorer'} ? 'page'">API Explorer</a>
+      <a th:href="@{/webhooks}" th:attrappend="aria-current=${nav == 'webhooks'} ? 'page'"><i class="mh-ico mh-ico-webhooks" aria-hidden="true"></i>Webhooks</a>
+      <a th:href="@{/explorer}" th:attrappend="aria-current=${nav == 'explorer'} ? 'page'"><i class="mh-ico mh-ico-explorer" aria-hidden="true"></i>API Explorer</a>
     </nav>
   </aside>
 
   <div class="mh-main">
     <header class="mh-topbar">
       <div class="mh-row">
-        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu">&#9776;</button>
-        <span class="mh-title" th:text="${page['title']}">Title</span>
+        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu"><i class="mh-ico mh-ico-menu" aria-hidden="true"></i></button>
+        <ol class="mh-breadcrumb" aria-label="Breadcrumb">
+          <li><a th:href="@{/}">Meet Hour</a></li>
+          <li th:if="${(page['crumbParent'] == true)}"><a th:href="@{/meetings}">Meetings</a></li>
+          <li aria-current="page" th:text="${page['crumb']}">Page</li>
+        </ol>
       </div>
       <div class="mh-topbar-actions">
-        <span th:if="${(page['connected'] == true)}" class="mh-badge mh-badge-success" th:text="'Connected as ' + ${page['connectedAs']}">Connected</span>
+        <span th:if="${(page['connected'] == true)}" class="mh-badge mh-badge-success" th:text="'Connected · ' + ${page['connectedAs']}">Connected</span>
         <a th:unless="${(page['connected'] == true)}" class="mh-badge mh-badge-muted" th:href="@{/settings}">Not connected</a>
-        <button type="button" class="mh-btn mh-btn-ghost" data-mh-theme-toggle aria-label="Theme">&#9728;</button>
+        <button type="button" class="mh-icon-btn" data-mh-theme-toggle aria-label="Theme"></button>
       </div>
     </header>
 
     <main class="mh-content">
       <div class="mh-page-header">
-        <div>
-          <h1 th:text="${page['title']}">Title</h1>
-          <p th:text="${page['subtitle']}">Subtitle</p>
+        <div class="mh-page-title">
+          <span class="mh-icon-chip"><i th:class="'mh-ico mh-ico-' + ${page['nav']}" aria-hidden="true"></i></span>
+          <div><h1 th:text="${page['title']}">Title</h1><p th:text="${page['subtitle']}">Subtitle</p></div>
         </div>
         <div class="mh-btn-group" th:unless="${#lists.isEmpty(page['headerActions'])}">
           <th:block th:each="a : ${page['headerActions']}"><th:block th:replace="~{fragments :: action(${a})}"/></th:block>

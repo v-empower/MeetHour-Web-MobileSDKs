@@ -35,7 +35,6 @@ public final class Pages {
 
     public static Page home(Ctx ctx) {
         Page p = new Page("home", "Welcome", "Connect your Meet Hour developer account, then schedule your first meeting.");
-        p.action(Ui.link("Next: schedule a meeting", "schedule"));
         MeetHourClient c = client(ctx);
         Ui.C status = Ui.card("Connection", "");
         Ui.C kv = Ui.kv();
@@ -44,12 +43,15 @@ public final class Pages {
             kv.add("items", Ui.item("Status", "Not connected"));
             kv.add("items", Ui.item("Next step", "Add your client ID, client secret, username and password in Settings."));
             status.child(Ui.buttons().add("items", Ui.link("Open Settings", "settings")));
-            p.add(Ui.notConnected()).add(status);
-            p.add(nextSteps());
+            p.add(Ui.notConnected()).add(quickActions()).add(status);
             return p;
         }
         JsonObject me = ctx.call("account.getUserDetails", Map.of(), () -> c.account().getUserDetails());
         JsonObject dash = ctx.call("account.getDashboard", Map.of(), () -> c.account().getDashboard());
+        Map<String, Object> uq = m("limit", PAGE_SIZE, "page", 1);
+        JsonObject upcoming = ctx.call("meetings.upcomingMeetings", uq, () -> c.meetings().upcomingMeetings(uq));
+        p.add(nextMeeting(J.list(upcoming, "meetings")));
+        p.add(quickActions());
         p.add(Ui.stats()
                 .add("items", Ui.stat("Upcoming meetings", J.str(dash, "data.upcoming_meetings", "data.total_upcoming_meetings",
                         "upcoming_meetings", "data.summary_report.upcoming_meetings", "data.summary_report.total_meetings")))
@@ -60,17 +62,37 @@ public final class Pages {
         kv.add("items", Ui.item("E-mail", ctx.conn.email()));
         kv.add("items", Ui.item("Plan", J.str(me, "data.subscription_name", "subscription_name")));
         kv.add("items", Ui.item("Time zone", J.str(me, "data.timezone", "timezone")));
-        p.add(status).add(nextSteps());
+        p.add(status);
         return p;
     }
 
-    private static Ui.C nextSteps() {
-        return Ui.card("Next steps", "").child(Ui.buttons()
-                .add("items", Ui.link("Schedule a meeting", "schedule"))
-                .add("items", Ui.link("Join a meeting", "join").set("style", "secondary"))
-                .add("items", Ui.link("Add contacts", "contacts").set("style", "secondary"))
-                .add("items", Ui.link("Set up webhooks", "webhooks").set("style", "secondary"))
-                .add("items", Ui.link("Try the API Explorer", "explorer").set("style", "secondary")));
+    /** The earliest upcoming meeting as the blue card, or "No upcoming meetings". */
+    private static Ui.C nextMeeting(List<JsonObject> upcoming) {
+        JsonObject next = null;
+        for (JsonObject mt : upcoming) {
+            String st = J.str(mt, "start_time");
+            if (next == null || (!st.isEmpty() && st.compareTo(J.str(next, "start_time")) < 0)) {
+                next = mt;
+            }
+        }
+        if (next == null) {
+            return Ui.nextMeeting("Next meeting", "No upcoming meetings", "Schedule one and it shows up here.")
+                    .add("actions", Ui.link("Schedule a meeting", "schedule").set("style", "light").set("icon", "plus"));
+        }
+        String id = J.str(next, "meeting_id");
+        String[] w = whenParts(next);
+        String meta = w[0] + (w[1].isEmpty() ? "" : " · " + w[1]) + " · " + id;
+        return Ui.nextMeeting("Next meeting", J.str(next, "topic", "meeting_name"), meta)
+                .add("actions", Ui.link("Join now", "join?meeting_id=" + enc(id) + pcodeParam(next)).set("style", "light").set("icon", "join"))
+                .add("actions", Ui.link("All meetings", "meetings").set("style", "secondary"));
+    }
+
+    private static Ui.C quickActions() {
+        return Ui.quickActions()
+                .add("items", Ui.quick("Schedule a meeting", "Now or for later", "schedule", "schedule", "light"))
+                .add("items", Ui.quick("Join a meeting", "By meeting ID", "join", "join", "warning"))
+                .add("items", Ui.quick("Contacts", "People you invite", "contacts", "contacts", "success"))
+                .add("items", Ui.quick("Recordings", "Cloud recordings", "recordings", "recordings", "violet"));
     }
 
     // =====================================================================================================
@@ -179,15 +201,13 @@ public final class Pages {
                     default: return c.meetings().upcomingMeetings(q);
                 }
             });
-            Ui.C table = Ui.table("Topic", "Starts", "Duration", "Type", "");
+            Ui.C table = Ui.meetings().set("note", "Times are in each meeting's time zone.");
             for (JsonObject mt : J.list(res, "meetings")) {
                 String id = J.str(mt, "meeting_id");
-                Ui.C row = Ui.row();
-                row.add("cells", Ui.cell(J.str(mt, "topic", "meeting_name")).set("sub", id).set("subMono", true));
-                row.add("cells", Ui.cell(when(J.str(mt, "start_time", "meeting_date"))).set("sub", J.str(mt, "timezone")));
-                row.add("cells", Ui.cell(duration(mt)));
-                row.add("cells", Ui.cell("").set("badge", recurring(mt)));
                 boolean mine = isOrganizer(ctx, mt);
+                String[] w = whenParts(mt);
+                Ui.C row = Ui.meetingRow(w[0], w[1], J.str(mt, "topic", "meeting_name"), "meetings?view=" + enc(id), id,
+                        J.truthy(mt.get("is_recurring")), mine);
                 if (!l[0].equals("completed") && !l[0].equals("archived")) {
                     row.add("actions", Ui.link("Join", "join?meeting_id=" + enc(id) + pcodeParam(mt)).set("sm", true));
                 }
@@ -199,13 +219,13 @@ public final class Pages {
                     }
                     if (!l[0].equals("archived")) {
                         row.add("actions", Ui.post("Archive", "meetings", Map.of("op", "archive", "id", J.str(mt, "id"), "tab", l[0]),
-                                "Archive this meeting?").set("style", "ghost").set("sm", true));
+                                "Archive this meeting?").set("style", "secondary").set("sm", true));
                     }
                     row.add("actions", Ui.post("Delete", "meetings", Map.of("op", "delete", "meeting_id", id, "tab", l[0]),
-                            "Delete this meeting? This can't be undone.").set("style", "ghost").set("sm", true));
+                            "Delete this meeting? This can't be undone.").set("style", "danger-outline").set("sm", true));
                 } else if (l[0].equals("upcoming")) {
                     row.add("actions", Ui.post("Decline", "meetings", Map.of("op", "decline", "meeting_id", id, "tab", l[0]),
-                            "Decline this invitation? The organizer is told.").set("style", "ghost").set("sm", true));
+                            "Decline this invitation? The organizer is told.").set("style", "danger-outline").set("sm", true));
                 }
                 table.add("rows", row);
             }
@@ -300,10 +320,10 @@ public final class Pages {
                 .add("items", Ui.link("Analytics", "analytics?meeting_id=" + enc(meetingId)).set("style", "secondary"));
         if (isOrganizer(ctx, mt)) {
             buttons.add("items", Ui.link("Edit", "schedule?meeting_id=" + enc(meetingId)).set("style", "secondary"))
-                    .add("items", Ui.post("Archive", "meetings", Map.of("op", "archive", "id", J.str(mt, "id")), "Archive this meeting?").set("style", "ghost"))
-                    .add("items", Ui.post("Delete", "meetings", Map.of("op", "delete", "meeting_id", meetingId), "Delete this meeting? This can't be undone.").set("style", "ghost"));
+                    .add("items", Ui.post("Archive", "meetings", Map.of("op", "archive", "id", J.str(mt, "id")), "Archive this meeting?").set("style", "secondary"))
+                    .add("items", Ui.post("Delete", "meetings", Map.of("op", "delete", "meeting_id", meetingId), "Delete this meeting? This can't be undone.").set("style", "danger-outline"));
         } else {
-            buttons.add("items", Ui.post("Decline", "meetings", Map.of("op", "decline", "meeting_id", meetingId), "Decline this invitation? The organizer is told.").set("style", "ghost"));
+            buttons.add("items", Ui.post("Decline", "meetings", Map.of("op", "decline", "meeting_id", meetingId), "Decline this invitation? The organizer is told.").set("style", "danger-outline"));
         }
         card.child(buttons);
         p.add(card);
@@ -422,7 +442,7 @@ public final class Pages {
         List<String> chosenDays = new ArrayList<>();
         JsonObject settings = new JsonObject();
         if (editing) {
-            p.set("subtitle", "Edit the meeting and save it.");
+            p.set("subtitle", "Edit meeting " + meetingId + " and save it.");
             Map<String, Object> q = m("meeting_id", meetingId);
             JsonObject res = ctx.call("meetings.viewMeeting", q, () -> c.meetings().viewMeeting(q));
             JsonObject mt = J.obj(res, "meeting", "data.meeting", "data");
@@ -479,41 +499,25 @@ public final class Pages {
         JsonObject contacts = ctx.call("contacts.listContacts", cq, () -> c.contacts().listContacts(cq));
 
         Ui.C f = Ui.form(editing ? "schedule?meeting_id=" + enc(meetingId) : "schedule", "post", editing ? "Save meeting" : "Schedule a meeting");
-        f.set("cancel", "meetings");
-        f.add("items", Ui.formRow()
+        f.set("cancel", "meetings").set("cls", "mh-schedule-main");
+        Ui.C basics = Ui.section(1, "Basics");
+        basics.add("items", Ui.formRow()
                 .add("items", Ui.field("text", "meeting_name", "Meeting name", v.get("meeting_name")).set("required", true).set("placeholder", "Weekly sync"))
                 .add("items", Ui.field("text", "passcode", "Passcode", v.get("passcode")).set("required", !editing).set("minlength", 6)));
-        f.add("items", Ui.field("textarea", "agenda", "Agenda", v.get("agenda")));
+        basics.add("items", Ui.field("textarea", "agenda", "Agenda", v.get("agenda")));
+        f.add("items", basics);
+
         List<Ui.C> hours = new ArrayList<>();
         for (int h = 0; h <= 12; h++) {
             hours.add(Ui.option(String.valueOf(h), h + " h"));
         }
-        f.add("items", Ui.formRow()
+        Ui.C when = Ui.section(2, "When");
+        when.add("items", Ui.formRow()
                 .add("items", Ui.field("date", "date", "Date", v.get("date")).set("required", true))
                 .add("items", Ui.field("time", "time", "Time", v.get("time")).set("required", true))
                 .add("items", Ui.select("duration_hr", "Hours", v.get("duration_hr"), hours))
                 .add("items", Ui.select("duration_min", "Minutes", v.get("duration_min"), Ui.options("0", "0 min", "15", "15 min", "30", "30 min", "45", "45 min")))
                 .add("items", Ui.select("timezone", "Time zone", v.get("timezone"), tzOptions)));
-
-        Ui.C people = Ui.fieldset("Participants and moderators");
-        List<JsonObject> cl = J.list(contacts, "contacts");
-        if (cl.isEmpty()) {
-            people.set("hint", "No contacts yet. Add some on the Contacts page to invite them.");
-        } else {
-            Ui.C attend = Ui.checks().set("label", "Participants");
-            Ui.C hosts = Ui.checks().set("label", "Moderators");
-            List<String> chosenA = ctx.params("attend");
-            List<String> chosenH = ctx.params("hostusers");
-            for (JsonObject ct : cl) {
-                String id = J.str(ct, "id");
-                String name = (J.str(ct, "firstname", "first_name") + " " + J.str(ct, "lastname", "last_name")).trim();
-                String label = name.isEmpty() ? J.str(ct, "email") : name + " (" + J.str(ct, "email") + ")";
-                attend.add("items", Ui.check("attend", id, label, chosenA.contains(id)));
-                hosts.add("items", Ui.check("hostusers", id, label, chosenH.contains(id)));
-            }
-            people.add("items", attend).add("items", hosts);
-        }
-        f.add("items", people);
 
         Ui.C rep = Ui.fieldset("Repeat");
         rep.add("items", Ui.formRow()
@@ -533,30 +537,48 @@ public final class Pages {
         rep.add("items", Ui.formRow()
                 .add("items", Ui.field("number", "monthlyByDay", "Day of month (monthly)", v.get("monthlyByDay")).set("min", 1).set("max", 31)));
         rep.set("hint", "Weekly needs at least one weekday. An end date can be at most 3 months ahead.");
-        f.add("items", rep);
+        when.add("items", rep);
+        f.add("items", when);
+
+        Ui.C people = Ui.section(3, "People");
+        List<JsonObject> cl = J.list(contacts, "contacts");
+        if (cl.isEmpty()) {
+            people.set("hint", "No contacts yet. Add some on the Contacts page to invite them.");
+        } else {
+            Ui.C attend = Ui.checks().set("label", "Participants");
+            Ui.C hosts = Ui.checks().set("label", "Moderators");
+            List<String> chosenA = ctx.params("attend");
+            List<String> chosenH = ctx.params("hostusers");
+            for (JsonObject ct : cl) {
+                String id = J.str(ct, "id");
+                String name = (J.str(ct, "firstname", "first_name") + " " + J.str(ct, "lastname", "last_name")).trim();
+                String label = name.isEmpty() ? J.str(ct, "email") : name + " (" + J.str(ct, "email") + ")";
+                attend.add("items", Ui.check("attend", id, label, chosenA.contains(id)));
+                hosts.add("items", Ui.check("hostusers", id, label, chosenH.contains(id)));
+            }
+            people.add("items", attend).add("items", hosts);
+        }
+        f.add("items", people);
 
         boolean post = ctx.isPost();
         List<String> opts = ctx.params("options");
-        Ui.C o = Ui.fieldset("Options");
-        o.add("items", Ui.checks()
+        Ui.C tools = Ui.section(4, "Meeting tools");
+        tools.add("items", Ui.tools()
+                .add("items", Ui.tool("options", "WHITE_BOARD", "Whiteboard", post ? opts.contains("WHITE_BOARD") : !editing || J.truthy(settings.get("WHITE_BOARD")), "W", ""))
+                .add("items", Ui.tool("options", "LIVEPAD", "LivePad", post ? opts.contains("LIVEPAD") : !editing || J.truthy(settings.get("LIVEPAD")), "L", "warning"))
+                .add("items", Ui.tool("presentation_mode", "1", "Presentation mode", post ? !ctx.param("presentation_mode").isEmpty() : !editing || onOff(settings, "PRESENTATION_MODE").equals("On"), "P", "success"))
+                .add("items", Ui.tool("share_audio", "1", "Share audio", post ? !ctx.param("share_audio").isEmpty() : !editing || onOff(settings, "SHARE_AUDIO").equals("On"), "A", "violet"))
+                .add("items", Ui.tool("share_video", "1", "Share video", post ? !ctx.param("share_video").isEmpty() : !editing || onOff(settings, "SHARE_VIDEO").equals("On"), "V", "")));
+        tools.add("items", Ui.checks()
                 .add("items", Ui.check("options", "ALLOW_GUEST", "Guest join", post ? opts.contains("ALLOW_GUEST") : !editing || J.truthy(settings.get("ALLOW_GUEST"))))
                 .add("items", Ui.check("options", "ENABLE_LOBBY", "Lobby", post ? opts.contains("ENABLE_LOBBY") : J.truthy(settings.get("ENABLE_LOBBY"))))
                 .add("items", Ui.check("options", "JOIN_ANYTIME", "Join anytime", post ? opts.contains("JOIN_ANYTIME") : !editing || J.truthy(settings.get("JOIN_ANYTIME"))))
                 .add("items", Ui.check("send_calendar_invite", "1", "Send calendar invite", !post || !ctx.param("send_calendar_invite").isEmpty())));
-        o.add("items", Ui.formRow().add("items", Ui.select("default_recording_storage", "Recording storage",
+        tools.add("items", Ui.formRow().add("items", Ui.select("default_recording_storage", "Recording storage",
                 ctx.param("default_recording_storage", "Local"), Ui.options("Local", "Meet Hour cloud", "Dropbox", "Dropbox", "OneDrive", "OneDrive", "Custom", "Custom (S3)"))));
-        f.add("items", o);
-
-        Ui.C tools = Ui.fieldset("Meeting tools");
-        tools.add("items", Ui.checks()
-                .add("items", Ui.check("options", "WHITE_BOARD", "Whiteboard", post ? opts.contains("WHITE_BOARD") : !editing || J.truthy(settings.get("WHITE_BOARD"))))
-                .add("items", Ui.check("options", "LIVEPAD", "LivePad", post ? opts.contains("LIVEPAD") : !editing || J.truthy(settings.get("LIVEPAD"))))
-                .add("items", Ui.check("presentation_mode", "1", "Presentation mode", post ? !ctx.param("presentation_mode").isEmpty() : !editing || onOff(settings, "PRESENTATION_MODE").equals("On")))
-                .add("items", Ui.check("share_audio", "1", "Share audio", post ? !ctx.param("share_audio").isEmpty() : !editing || onOff(settings, "SHARE_AUDIO").equals("On")))
-                .add("items", Ui.check("share_video", "1", "Share video", post ? !ctx.param("share_video").isEmpty() : !editing || onOff(settings, "SHARE_VIDEO").equals("On"))));
         tools.set("hint", "Unchecked tools are sent as 0. Moderators always have Presentation mode, Share audio and Share video in the meeting.");
         f.add("items", tools);
-        p.add(Ui.card(editing ? "Edit meeting " + meetingId : "New meeting", "").child(f));
+        p.add(f);
         return p;
     }
 
@@ -618,13 +640,16 @@ public final class Pages {
         }
         String as = ctx.param("as");
         MeetHourClient c = client(ctx);
+        Ui.C layout = Ui.joinLayout();
         if (!meetingId.isEmpty() && !as.isEmpty()) {
             String jwt = "";
             String pcode = ctx.param("pcode");
+            JsonObject viewed = null;
             if (c != null && pcode.isEmpty()) {
                 Map<String, Object> q = m("meeting_id", meetingId);
                 JsonObject view = ctx.call("meetings.viewMeeting", q, () -> c.meetings().viewMeeting(q));
                 pcode = J.str(view, "meeting.pcode", "data.meeting.pcode", "meeting.encrypted_passcode");
+                viewed = J.obj(view, "meeting", "data.meeting");
             }
             if (!as.equals("guest")) {
                 if (c == null) {
@@ -641,21 +666,36 @@ public final class Pages {
             if (ctx.conn.apiKey.isEmpty()) {
                 p.add(Ui.alert("warning", "No API key", "Set MEETHOUR_API_KEY (or the API key in Settings) to load the conference script."));
             }
+            String topic = viewed == null ? "" : J.str(viewed, "topic", "meeting_name");
+            String meta = meetingId;
+            if (viewed != null && !J.str(viewed, "start_time").isEmpty()) {
+                String[] w = whenParts(viewed);
+                meta = w[0] + (w[1].isEmpty() ? "" : " · " + w[1]) + " · " + meetingId;
+            }
+            layout.add("side", Ui.summary("Meeting", topic.isEmpty() ? meetingId : topic, meta)
+                    .set("href", "join").set("linkLabel", "Join another meeting"));
+            String asLabel = as.equals("guest") ? "Guest (no JWT)" : as.equals("participant") ? "Participant (contact JWT)" : "Moderator (JWT for your account)";
+            layout.add("side", Ui.kv().add("items", Ui.item("Joined as", asLabel)));
             if (as.equals("guest") || !jwt.isEmpty()) {
-                p.add(Ui.c("conference").set("domain", CONFERENCE_DOMAIN).set("room", meetingId).set("jwt", jwt)
+                layout.add("stage", Ui.c("conference").set("domain", CONFERENCE_DOMAIN).set("room", meetingId).set("jwt", jwt)
                         .set("pcode", pcode).set("apiKey", ctx.conn.apiKey)
                         .set("script", CONFERENCE_SCRIPT + "?apiKey=" + enc(ctx.conn.apiKey)));
+            } else {
+                layout.set("emptyTitle", "The meeting could not be opened").set("emptyText", "No token came back for this choice. See the API calls below, then try again.");
             }
-            p.add(Ui.buttons().add("items", Ui.link("Join another meeting", "join").set("style", "secondary")));
+            p.add(layout);
             return p;
         }
-        Ui.C f = Ui.form("join", "get", "Join");
+        Ui.C f = Ui.form("join", "get", "Join").set("submitCls", "mh-btn-lg mh-btn-block");
         f.add("items", Ui.field("text", "meeting_id", "Meeting ID or join link", meetingId).set("required", true).set("placeholder", "MH1234567890"));
         if (!ctx.param("pcode").isEmpty()) {
             f.add("items", Ui.field("hidden", "pcode", "", ctx.param("pcode")));
         }
-        f.add("items", Ui.select("as", "Join as", "moderator",
-                Ui.options("moderator", "Moderator (JWT for your account)", "participant", "Participant (JWT for a contact)", "guest", "Guest (no JWT)")));
+        String initials = Ui.initials(ctx.conn.email().replaceAll("[@._-]+", " "));
+        f.add("items", Ui.people("Join as")
+                .add("items", Ui.person("as", "moderator", "You (moderator)", "JWT for your account from meetings.generateJwt", initials, "", true))
+                .add("items", Ui.person("as", "participant", "A contact (participant)", "JWT for the contact you choose below", "PA", "success", false))
+                .add("items", Ui.person("as", "guest", "Guest", "No JWT · name asked in the meeting", "G", "warning", false)));
         List<Ui.C> contactOptions = new ArrayList<>();
         contactOptions.add(Ui.option("", "Choose a contact"));
         if (c != null) {
@@ -671,7 +711,10 @@ public final class Pages {
             p.add(Ui.alert("warning", "Not connected", "You can still join as a guest. Connect in Settings to join as moderator or participant.")
                     .set("href", "settings").set("linkLabel", "Open Settings"));
         }
-        p.add(Ui.card("Meeting", "").child(f));
+        layout.add("side", Ui.summary("Meeting", meetingId.isEmpty() ? "Choose a meeting" : meetingId,
+                meetingId.isEmpty() ? "Enter a meeting ID or paste a join link." : "Pick who you join as, then Join."));
+        layout.add("side", f);
+        p.add(layout);
         return p;
     }
 
@@ -1656,6 +1699,41 @@ public final class Pages {
         } catch (RuntimeException e) {
             return apiDateTime;
         }
+    }
+
+    /**
+     * The When column: {"Today" / "Tomorrow" / "Tue, 23 Dec", "6:30 PM · 1 h 30 min"} in the meeting's time zone.
+     * The API's start_time ("Y-m-d H:i:s") is UTC.
+     */
+    static String[] whenParts(JsonObject mt) {
+        return whenParts(J.str(mt, "start_time"), J.str(mt, "timezone"), duration(mt), java.time.Instant.now());
+    }
+
+    static String[] whenParts(String utcStart, String timezone, String length, java.time.Instant now) {
+        java.time.ZoneId zone;
+        try {
+            zone = timezone.isEmpty() ? java.time.ZoneOffset.UTC : java.time.ZoneId.of(timezone);
+        } catch (java.time.DateTimeException e) {
+            zone = java.time.ZoneOffset.UTC;
+        }
+        java.time.ZonedDateTime t;
+        try {
+            t = java.time.LocalDateTime.parse(utcStart.trim().replace(' ', 'T')).atZone(java.time.ZoneOffset.UTC).withZoneSameInstant(zone);
+        } catch (RuntimeException e) {
+            return new String[] {utcStart.isEmpty() ? "—" : utcStart, length};
+        }
+        java.time.LocalDate today = now.atZone(zone).toLocalDate();
+        java.time.LocalDate day = t.toLocalDate();
+        String dayLabel;
+        if (day.equals(today)) {
+            dayLabel = "Today";
+        } else if (day.equals(today.plusDays(1))) {
+            dayLabel = "Tomorrow";
+        } else {
+            dayLabel = t.format(java.time.format.DateTimeFormatter.ofPattern(day.getYear() == today.getYear() ? "EEE, d MMM" : "EEE, d MMM yyyy", java.util.Locale.ENGLISH));
+        }
+        String time = t.format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH));
+        return new String[] {dayLabel, length.isEmpty() ? time : time + " · " + length};
     }
 
     /** "2026-12-24" -> "24-12-2026" (the API accepts d-m-Y). */

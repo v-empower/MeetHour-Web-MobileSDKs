@@ -12,6 +12,32 @@ else if (kind == "fieldset")
     @if (f.Str("hint") != "") { <p class="mh-hint mh-mt">@f.Str("hint")</p> }
   </fieldset>
 }
+else if (kind == "section")
+{
+  <fieldset class="mh-section"><legend class="mh-section-title"><span class="mh-step">@f.Str("step")</span>@f.Str("legend")</legend>
+    @foreach (var i in f.Items("items")) { @await Html.PartialAsync("_Field", i) }
+    @if (f.Str("hint") != "") { <p class="mh-hint">@f.Str("hint")</p> }
+  </fieldset>
+}
+else if (kind == "tools")
+{
+  <div class="mh-tools">
+    @foreach (var t in f.Items("items"))
+    {
+      <label class="mh-tool"><span class="@(t.Str("tone") == "" ? "mh-tool-mark" : "mh-tool-mark mh-tool-mark-" + t.Str("tone"))">@t.Str("mark")</span><span>@t.Str("label")</span><input type="checkbox" name="@t.Str("name")" value="@t.Str("value")" checked="@t.Bool("checked")"></label>
+    }
+  </div>
+}
+else if (kind == "people")
+{
+  <h2>@f.Str("label")</h2>
+  <div class="mh-people" role="radiogroup" aria-label="@f.Str("label")">
+    @foreach (var o in f.Items("items"))
+    {
+      <label class="mh-person"><input type="radio" name="@o.Str("name")" value="@o.Str("value")" checked="@o.Bool("checked")"><span class="@(o.Str("tone") == "" ? "mh-avatar" : "mh-avatar mh-avatar-" + o.Str("tone"))" aria-hidden="true">@o.Str("initials")</span><span class="mh-person-text"><span class="mh-person-name">@o.Str("title")</span><span class="mh-person-role">@o.Str("role")</span></span></label>
+    }
+  </div>
+}
 else if (kind == "checks")
 {
   @if (f.Str("label") != "") { <p class="mh-muted mh-mt">@f.Str("label")</p> }

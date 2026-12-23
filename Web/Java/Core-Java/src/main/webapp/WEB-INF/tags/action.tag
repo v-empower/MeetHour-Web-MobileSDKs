@@ -13,5 +13,5 @@
   </c:when>
   <c:when test="${not empty a.copy}"><button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="<c:out value='${a.copy}'/>">Copy</button></c:when>
   <c:when test="${not empty a.modal}"><button type="button" class="${cls}" data-mh-modal="<c:out value='${a.modal}'/>" onclick="document.getElementById(this.dataset.mhModal).showModal()"><c:out value="${a.label}"/></button></c:when>
-  <c:otherwise><a class="${cls}" href="<c:out value='${a.href}'/>"<c:if test="${a.download}"> download target="_blank" rel="noopener"</c:if>><c:out value="${a.label}"/></a></c:otherwise>
+  <c:otherwise><a class="${cls}" href="<c:out value='${a.href}'/>"<c:if test="${a.download}"> download target="_blank" rel="noopener"</c:if>><c:if test="${not empty a.icon}"><i class="mh-ico mh-ico-${a.icon}" aria-hidden="true"></i></c:if><c:out value="${a.label}"/></a></c:otherwise>
 </c:choose>

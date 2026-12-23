@@ -180,6 +180,80 @@ public final class Ui {
         return new C().set("kind", "checks").set("items", new ArrayList<>());
     }
 
+    /** A numbered form section (Schedule): 1 Basics, 2 When, 3 People, 4 Meeting tools. */
+    public static C section(int step, String legend) {
+        return new C().set("kind", "section").set("step", step).set("legend", legend).set("items", new ArrayList<>());
+    }
+
+    /** A grid of meeting tool cards; its items come from {@link #tool}. */
+    public static C tools() {
+        return new C().set("kind", "tools").set("items", new ArrayList<>());
+    }
+
+    /** A checkbox shown as a tool card with a small coloured mark (tone: "", warning, success, violet). */
+    public static C tool(String name, String value, String label, boolean checked, String mark, String tone) {
+        return check(name, value, label, checked).set("mark", mark).set("tone", tone);
+    }
+
+    /** Radio cards (Join as); items come from {@link #person}. */
+    public static C people(String label) {
+        return new C().set("kind", "people").set("label", label).set("items", new ArrayList<>());
+    }
+
+    public static C person(String name, String value, String title, String role, String initials, String tone, boolean checked) {
+        return new C().set("kind", "person").set("name", name).set("value", value).set("title", title).set("role", role)
+                .set("initials", initials).set("tone", tone).set("checked", checked);
+    }
+
+    /** The Meetings list (layout.html): rows from {@link #meetingRow}, an empty state and pagination. */
+    public static C meetings() {
+        return c("meetings").set("rows", new ArrayList<>());
+    }
+
+    public static C meetingRow(String day, String time, String title, String href, String meetingId, boolean recurring, boolean organizer) {
+        return new C().set("day", day).set("time", time).set("initials", initials(title)).set("title", title).set("href", href)
+                .set("meetingId", meetingId).set("recurring", recurring).set("organizer", organizer).set("actions", new ArrayList<>());
+    }
+
+    /** The blue "Next meeting" card on Home. */
+    public static C nextMeeting(String label, String title, String meta) {
+        return c("nextMeeting").set("label", label).set("title", title).set("meta", meta).set("actions", new ArrayList<>());
+    }
+
+    public static C quickActions() {
+        return c("quickActions").set("items", new ArrayList<>());
+    }
+
+    public static C quick(String label, String sub, String href, String icon, String tone) {
+        return new C().set("label", label).set("sub", sub).set("href", href).set("icon", icon).set("tone", tone);
+    }
+
+    /** Join: a side card (summary, form) and the dark stage that holds the conference. */
+    public static C joinLayout() {
+        return c("joinLayout").set("side", new ArrayList<>()).set("stage", new ArrayList<>());
+    }
+
+    public static C summary(String eyebrow, String title, String meta) {
+        return c("summary").set("eyebrow", eyebrow).set("title", title).set("meta", meta);
+    }
+
+    /** "Weekly product sync" -> "WP"; anything without letters or digits -> "M". */
+    public static String initials(String text) {
+        StringBuilder out = new StringBuilder();
+        for (String w : (text == null ? "" : text).trim().split("\\s+")) {
+            for (int i = 0; i < w.length(); i++) {
+                if (Character.isLetterOrDigit(w.charAt(i))) {
+                    out.append(Character.toUpperCase(w.charAt(i)));
+                    break;
+                }
+            }
+            if (out.length() == 2) {
+                break;
+            }
+        }
+        return out.length() == 0 ? "M" : out.toString();
+    }
+
     public static C notConnected() {
         return alert("warning", "Not connected", "Add your Meet Hour developer credentials in Settings (or in .env) to load this page.")
                 .set("href", "settings").set("linkLabel", "Open Settings");

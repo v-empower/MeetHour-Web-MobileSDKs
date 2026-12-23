@@ -8,6 +8,14 @@ import java.util.Map;
 public final class Page extends Ui.C {
     private static final long serialVersionUID = 1L;
 
+    /** Breadcrumb label per nav key (the nav key is also the page's icon name). */
+    private static final Map<String, String> NAV_LABELS = Map.ofEntries(
+            Map.entry("home", "Home"), Map.entry("settings", "Settings"), Map.entry("meetings", "Meetings"),
+            Map.entry("schedule", "Schedule"), Map.entry("join", "Join"), Map.entry("contacts", "Contacts"),
+            Map.entry("hosts", "Hosts"), Map.entry("recordings", "Recordings"), Map.entry("transcriptions", "Transcriptions"),
+            Map.entry("analytics", "Analytics"), Map.entry("webinars", "Webinars"), Map.entry("subscription", "Subscription"),
+            Map.entry("notifications", "Notifications"), Map.entry("webhooks", "Webhooks"), Map.entry("explorer", "API Explorer"));
+
     public Page(String nav, String title, String subtitle) {
         set("nav", nav).set("title", title).set("subtitle", subtitle);
         set("components", new ArrayList<Object>()).set("headerActions", new ArrayList<Object>());
@@ -47,6 +55,9 @@ public final class Page extends Ui.C {
     public Page finish(Ctx ctx) {
         Connection conn = ctx.conn;
         set("stack", Stack.NAME);
+        String nav = str("nav");
+        set("crumb", NAV_LABELS.getOrDefault(nav, str("title")));
+        set("crumbParent", nav.equals("schedule") || nav.equals("join"));
         set("connected", conn.isConnected());
         set("connectedAs", conn.email());
         List<Object> top = new ArrayList<>();
@@ -80,7 +91,7 @@ public final class Page extends Ui.C {
                 m.put("error", err);
             }
         }
-        for (String key : new String[] {"items", "children", "tabs"}) {
+        for (String key : new String[] {"items", "children", "tabs", "side", "stage"}) {
             Object list = m.get(key);
             if (list instanceof List) {
                 for (Object child : (List<Object>) list) {

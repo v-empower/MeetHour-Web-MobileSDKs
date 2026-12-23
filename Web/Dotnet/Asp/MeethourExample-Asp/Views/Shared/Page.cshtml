@@ -16,60 +16,64 @@
 <div class="mh-app">
   <aside class="mh-sidebar" aria-label="Main navigation">
     <div class="mh-brand">
-      <img src="https://meethour.io/images/logo.SVG" alt="Meet Hour">
-      <small>Meet Hour · @Model.Str("stack")</small>
+      <span class="mh-logo" role="img" aria-label="Meet Hour"></span>
+      <small>SDK example · @Model.Str("stack")</small>
     </div>
     <nav class="mh-nav">
       <div class="mh-nav-section">Start</div>
-      <a href="@Url.Content("~/")" aria-current="@Cur("home")">Home</a>
-      <a href="@Url.Content("~/settings")" aria-current="@Cur("settings")">Settings</a>
+      <a href="@Url.Content("~/")" aria-current="@Cur("home")"><i class="mh-ico mh-ico-home" aria-hidden="true"></i>Home</a>
+      <a href="@Url.Content("~/settings")" aria-current="@Cur("settings")"><i class="mh-ico mh-ico-settings" aria-hidden="true"></i>Settings</a>
       <div class="mh-nav-section">Meetings</div>
-      <a href="@Url.Content("~/meetings")" aria-current="@Cur("meetings")">Meetings</a>
-      <a href="@Url.Content("~/schedule")" aria-current="@Cur("schedule")">Schedule</a>
-      <a href="@Url.Content("~/join")" aria-current="@Cur("join")">Join</a>
+      <a href="@Url.Content("~/meetings")" aria-current="@Cur("meetings")"><i class="mh-ico mh-ico-meetings" aria-hidden="true"></i>Meetings</a>
+      <a href="@Url.Content("~/schedule")" aria-current="@Cur("schedule")"><i class="mh-ico mh-ico-schedule" aria-hidden="true"></i>Schedule</a>
+      <a href="@Url.Content("~/join")" aria-current="@Cur("join")"><i class="mh-ico mh-ico-join" aria-hidden="true"></i>Join</a>
       <div class="mh-nav-section">People</div>
-      <a href="@Url.Content("~/contacts")" aria-current="@Cur("contacts")">Contacts</a>
-      <a href="@Url.Content("~/hosts")" aria-current="@Cur("hosts")">Hosts</a>
+      <a href="@Url.Content("~/contacts")" aria-current="@Cur("contacts")"><i class="mh-ico mh-ico-contacts" aria-hidden="true"></i>Contacts</a>
+      <a href="@Url.Content("~/hosts")" aria-current="@Cur("hosts")"><i class="mh-ico mh-ico-hosts" aria-hidden="true"></i>Hosts</a>
       <div class="mh-nav-section">Content</div>
-      <a href="@Url.Content("~/recordings")" aria-current="@Cur("recordings")">Recordings</a>
-      <a href="@Url.Content("~/transcriptions")" aria-current="@Cur("transcriptions")">Transcriptions</a>
+      <a href="@Url.Content("~/recordings")" aria-current="@Cur("recordings")"><i class="mh-ico mh-ico-recordings" aria-hidden="true"></i>Recordings</a>
+      <a href="@Url.Content("~/transcriptions")" aria-current="@Cur("transcriptions")"><i class="mh-ico mh-ico-transcriptions" aria-hidden="true"></i>Transcriptions</a>
       <div class="mh-nav-section">Insights</div>
-      <a href="@Url.Content("~/analytics")" aria-current="@Cur("analytics")">Analytics</a>
+      <a href="@Url.Content("~/analytics")" aria-current="@Cur("analytics")"><i class="mh-ico mh-ico-analytics" aria-hidden="true"></i>Analytics</a>
       <div class="mh-nav-section">Webinars</div>
-      <a href="@Url.Content("~/webinars")" aria-current="@Cur("webinars")">Webinars</a>
+      <a href="@Url.Content("~/webinars")" aria-current="@Cur("webinars")"><i class="mh-ico mh-ico-webinars" aria-hidden="true"></i>Webinars</a>
       <div class="mh-nav-section">Account</div>
-      <a href="@Url.Content("~/subscription")" aria-current="@Cur("subscription")">Subscription</a>
-      <a href="@Url.Content("~/notifications")" aria-current="@Cur("notifications")">Notifications</a>
+      <a href="@Url.Content("~/subscription")" aria-current="@Cur("subscription")"><i class="mh-ico mh-ico-subscription" aria-hidden="true"></i>Subscription</a>
+      <a href="@Url.Content("~/notifications")" aria-current="@Cur("notifications")"><i class="mh-ico mh-ico-notifications" aria-hidden="true"></i>Notifications</a>
       <div class="mh-nav-section">Developer</div>
-      <a href="@Url.Content("~/webhooks")" aria-current="@Cur("webhooks")">Webhooks</a>
-      <a href="@Url.Content("~/explorer")" aria-current="@Cur("explorer")">API Explorer</a>
+      <a href="@Url.Content("~/webhooks")" aria-current="@Cur("webhooks")"><i class="mh-ico mh-ico-webhooks" aria-hidden="true"></i>Webhooks</a>
+      <a href="@Url.Content("~/explorer")" aria-current="@Cur("explorer")"><i class="mh-ico mh-ico-explorer" aria-hidden="true"></i>API Explorer</a>
     </nav>
   </aside>
 
   <div class="mh-main">
     <header class="mh-topbar">
       <div class="mh-row">
-        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu">&#9776;</button>
-        <span class="mh-title">@Model.Str("title")</span>
+        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu"><i class="mh-ico mh-ico-menu" aria-hidden="true"></i></button>
+        <ol class="mh-breadcrumb" aria-label="Breadcrumb">
+          <li><a href="@Url.Content("~/")">Meet Hour</a></li>
+          @if (Model.Bool("crumbParent")) { <li><a href="@Url.Content("~/meetings")">Meetings</a></li> }
+          <li aria-current="page">@Model.Str("crumb")</li>
+        </ol>
       </div>
       <div class="mh-topbar-actions">
         @if (Model.Bool("connected"))
         {
-          <span class="mh-badge mh-badge-success">Connected as @Model.Str("connectedAs")</span>
+          <span class="mh-badge mh-badge-success">Connected · @Model.Str("connectedAs")</span>
         }
         else
         {
           <a class="mh-badge mh-badge-muted" href="@Url.Content("~/settings")">Not connected</a>
         }
-        <button type="button" class="mh-btn mh-btn-ghost" data-mh-theme-toggle aria-label="Theme">&#9728;</button>
+        <button type="button" class="mh-icon-btn" data-mh-theme-toggle aria-label="Theme"></button>
       </div>
     </header>
 
     <main class="mh-content">
       <div class="mh-page-header">
-        <div>
-          <h1>@Model.Str("title")</h1>
-          <p>@Model.Str("subtitle")</p>
+        <div class="mh-page-title">
+          <span class="mh-icon-chip"><i class="mh-ico mh-ico-@nav" aria-hidden="true"></i></span>
+          <div><h1>@Model.Str("title")</h1><p>@Model.Str("subtitle")</p></div>
         </div>
         @if (Model.Items("headerActions").Any())
         {
