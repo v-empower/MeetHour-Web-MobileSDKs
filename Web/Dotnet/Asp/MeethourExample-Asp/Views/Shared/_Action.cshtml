@@ -26,5 +26,5 @@ else if (a.Str("modal") != "")
 }
 else
 {
-  <a class="@cls" href="@a.Str("href")" download="@(a.Bool("download") ? "" : null)" target="@(a.Bool("download") ? "_blank" : null)" rel="@(a.Bool("download") ? "noopener" : null)">@a.Str("label")</a>
+  <a class="@cls" href="@a.Str("href")" download="@(a.Bool("download") ? "" : null)" target="@(a.Bool("download") ? "_blank" : null)" rel="@(a.Bool("download") ? "noopener" : null)">@if (a.Str("icon") != "") {<i class="mh-ico mh-ico-@a.Str("icon")" aria-hidden="true"></i>}@a.Str("label")</a>
 }

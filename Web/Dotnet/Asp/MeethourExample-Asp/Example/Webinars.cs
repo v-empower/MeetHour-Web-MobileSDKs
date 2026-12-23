@@ -58,34 +58,36 @@ public static class Webinars
         }
         t.Set("emptyState", Ui.Empty("No webinars yet", "Schedule one below."));
         p.Add(Ui.Card("Webinars", "").Child(t));
-        return p.Add(Ui.Card("Schedule a webinar", "").Child(ScheduleForm()));
+        p.Add(Ui.Text("Schedule a webinar").Set("heading", true));
+        return p.Add(ScheduleForm());
     }
 
     private static Ui.C ScheduleForm()
     {
         var start = DateTime.Today.AddDays(1).AddHours(DateTime.Now.Hour);
-        var f = Ui.Form("webinars", "post", "Schedule webinar");
+        var f = Ui.Form("webinars", "post", "Schedule webinar").Set("cls", "mh-schedule-main");
         f.Add("items", Ui.Field("hidden", "op", "", "schedule"));
-        f.Add("items", Ui.FormRow()
+        f.Add("items", Ui.Section(1, "Basics")
             .Add("items", Ui.Field("text", "title", "Title", "").Set("required", true))
-            .Add("items", Ui.Field("text", "timezone", "Time zone", "UTC").Set("required", true)));
-        f.Add("items", Ui.FormRow()
-            .Add("items", Ui.Field("datetime-local", "startAt", "Starts", start.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)).Set("required", true))
-            .Add("items", Ui.Field("datetime-local", "endAt", "Ends", start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)).Set("required", true)));
-        f.Add("items", Ui.Field("textarea", "people", "People (one per line: name, e-mail, role)", "")
-            .Set("placeholder", "Anna Lee, anna@example.com, panelist\nRaj Kumar, raj@example.com, presenter")
-            .Set("hint", "Roles: moderator, panelist, presenter, participant, visitor."));
-        f.Add("items", Ui.Field("url", "videoUrl", "Video URL (optional)", "").Set("hint", "A pre-recorded video to play instead of a live stage."));
-        var reg = Ui.Fieldset("Registration");
-        reg.Add("items", Ui.FormRow()
-            .Add("items", Ui.Select("registration_mode", "Registration", "none",
-                Ui.Options("none", "No registration", "page", "Meet Hour registration page", "external", "External registration")))
-            .Add("items", Ui.Field("number", "registration_capacity", "Capacity", "").Set("min", 1).Set("hint", "Leave empty for no limit."))
-            .Add("items", Ui.Field("url", "registration_external_url", "External registration URL", "")));
-        f.Add("items", reg);
-        f.Add("items", Ui.Checks()
-            .Add("items", Ui.Check("visitors", "1", "Audience (visitors: watch without joining the stage)", true))
-            .Add("items", Ui.Check("notify", "1", "Notify people (e-mail their role links)", false)));
+            .Add("items", Ui.Field("url", "videoUrl", "Video URL (optional)", "").Set("hint", "A pre-recorded video to play instead of a live stage.")));
+        f.Add("items", Ui.Section(2, "When")
+            .Add("items", Ui.FormRow()
+                .Add("items", Ui.Field("datetime-local", "startAt", "Starts", start.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)).Set("required", true))
+                .Add("items", Ui.Field("datetime-local", "endAt", "Ends", start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)).Set("required", true))
+                .Add("items", Ui.Field("text", "timezone", "Time zone", "UTC").Set("required", true))));
+        f.Add("items", Ui.Section(3, "People")
+            .Add("items", Ui.Field("textarea", "people", "People (one per line: name, e-mail, role)", "")
+                .Set("placeholder", "Anna Lee, anna@example.com, panelist\nRaj Kumar, raj@example.com, presenter")
+                .Set("hint", "Roles: moderator, panelist, presenter, participant, visitor."))
+            .Add("items", Ui.Checks()
+                .Add("items", Ui.Check("visitors", "1", "Audience (visitors: watch without joining the stage)", true))
+                .Add("items", Ui.Check("notify", "1", "Notify people (e-mail their role links)", false))));
+        f.Add("items", Ui.Section(4, "Registration")
+            .Add("items", Ui.FormRow()
+                .Add("items", Ui.Select("registration_mode", "Registration", "none",
+                    Ui.Options("none", "No registration", "page", "Meet Hour registration page", "external", "External registration")))
+                .Add("items", Ui.Field("number", "registration_capacity", "Capacity", "").Set("min", 1).Set("hint", "Leave empty for no limit."))
+                .Add("items", Ui.Field("url", "registration_external_url", "External registration URL", ""))));
         return f;
     }
 

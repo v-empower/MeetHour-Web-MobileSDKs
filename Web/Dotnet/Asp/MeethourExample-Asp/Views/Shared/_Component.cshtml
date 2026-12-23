@@ -129,8 +129,8 @@
     break;
 
   case "conference":
-    <div class="mh-conference-frame"><div class="mh-conference" id="mh-conference"
-      data-domain="@x.Str("domain")" data-room="@x.Str("room")" data-jwt="@x.Str("jwt")" data-pcode="@x.Str("pcode")" data-api-key="@x.Str("apiKey")"></div></div>
+    <div class="mh-conference" id="mh-conference"
+      data-domain="@x.Str("domain")" data-room="@x.Str("room")" data-jwt="@x.Str("jwt")" data-pcode="@x.Str("pcode")" data-api-key="@x.Str("apiKey")"></div>
     <script src="@x.Str("script")"></script>
     <script>
       (function () {
@@ -146,13 +146,103 @@
     </script>
     break;
 
+  case "meetings":
+    var mrows = x.Items("rows").ToList();
+    if (mrows.Count == 0)
+    {
+      var mempty = x.Get("emptyState");
+      <div class="mh-empty"><h3>@mempty?.Str("title")</h3><p>@mempty?.Str("text")</p></div>
+    }
+    else
+    {
+      if (x.Str("note") != "") { <div class="mh-list-toolbar"><span class="mh-muted" style="font-size:.8125rem">@x.Str("note")</span></div> }
+      <div class="mh-meetings">
+        <div class="mh-meeting-head"><span>When</span><span>Meeting</span><span>Your role</span><span>Actions</span></div>
+        @foreach (var r in mrows)
+        {
+          <div class="mh-meeting-row">
+            <div class="mh-when"><span class="mh-when-day">@r.Str("day")</span><span class="mh-when-time">@r.Str("time")</span></div>
+            <div class="mh-meeting-main">
+              <span class="mh-meeting-initials" aria-hidden="true">@r.Str("initials")</span>
+              <div class="mh-meeting-text">
+                <a class="mh-meeting-title" href="@r.Str("href")">@r.Str("title")</a>
+                <span class="mh-meeting-meta"><span class="mh-mono">@r.Str("meetingId")</span><button type="button" class="mh-link-btn" data-mh-copy="@r.Str("meetingId")" aria-label="Copy meeting ID">Copy</button>@if (r.Bool("recurring")) {<span class="mh-badge">Recurring</span>}</span>
+              </div>
+            </div>
+            <div class="mh-meeting-role">@if (r.Bool("organizer")) {<span class="mh-badge mh-badge-success">Organizer</span>} else {<span class="mh-badge mh-badge-violet">Invited</span>}</div>
+            <div class="mh-meeting-actions">@foreach (var a in r.Items("actions")) { @await Html.PartialAsync("_Action", a) }</div>
+          </div>
+        }
+      </div>
+      var mpg = x.Get("pagination");
+      if (mpg != null)
+      {
+        <div class="mh-pagination"><span>@mpg.Str("text")</span><span class="mh-btn-group">
+          @if (mpg.Str("prev") == "") { <button type="button" class="mh-btn mh-btn-sm mh-btn-secondary" disabled>Previous</button> } else { <a class="mh-btn mh-btn-sm mh-btn-secondary" href="@mpg.Str("prev")">Previous</a> }
+          @if (mpg.Str("next") == "") { <button type="button" class="mh-btn mh-btn-sm mh-btn-secondary" disabled>Next</button> } else { <a class="mh-btn mh-btn-sm mh-btn-secondary" href="@mpg.Str("next")">Next</a> }
+        </span></div>
+      }
+    }
+    break;
+
+  case "nextMeeting":
+    <section class="mh-next-meeting" aria-label="Next meeting">
+      <div>
+        <div class="mh-next-meeting-label">@x.Str("label")</div>
+        <div class="mh-next-meeting-title">@x.Str("title")</div>
+        <div class="mh-next-meeting-meta">@x.Str("meta")</div>
+      </div>
+      <div class="mh-btn-group">@foreach (var a in x.Items("actions")) { @await Html.PartialAsync("_Action", a) }</div>
+    </section>
+    break;
+
+  case "quickActions":
+    <div class="mh-quick-actions">
+      @foreach (var q in x.Items("items"))
+      {
+        <a class="mh-quick" href="@q.Str("href")"><span class="mh-icon-chip mh-icon-chip-sm mh-icon-chip-@q.Str("tone")"><i class="mh-ico mh-ico-@q.Str("icon")" aria-hidden="true"></i></span><span>@q.Str("label")<small>@q.Str("sub")</small></span></a>
+      }
+    </div>
+    break;
+
+  case "summary":
+    <div class="mh-meeting-summary">
+      <span class="mh-eyebrow">@x.Str("eyebrow")</span>
+      <strong>@x.Str("title")</strong>
+      <span class="mh-muted">@x.Str("meta")</span>
+      @if (x.Str("href") != "") { <a href="@x.Str("href")">@x.Str("linkLabel")</a> }
+    </div>
+    break;
+
+  case "joinLayout":
+    var stage = x.Items("stage").ToList();
+    <div class="mh-join-layout">
+      <div class="mh-card mh-join-side">@foreach (var child in x.Items("side")) { @await Html.PartialAsync("_Component", child) }</div>
+      <section class="mh-stage" aria-label="Conference">
+        @if (stage.Count > 0)
+        {
+          foreach (var child in stage) { @await Html.PartialAsync("_Component", child) }
+        }
+        else
+        {
+          <div class="mh-stage-empty">
+            <span class="mh-stage-icon"><i class="mh-ico mh-ico-join" aria-hidden="true"></i></span>
+            <strong>@(x.Str("emptyTitle") == "" ? "Your meeting opens here" : x.Str("emptyTitle"))</strong>
+            <p>@(x.Str("emptyText") == "" ? "Pick who you join as, then Join. The conference loads in this panel." : x.Str("emptyText"))</p>
+            <span class="mh-stage-note">Embedded with the Meet Hour web SDK</span>
+          </div>
+        }
+      </section>
+    </div>
+    break;
+
   case "form":
-    <form class="@(x.Bool("inline") ? "mh-form mh-row" : "mh-form")" method="@x.Str("method")" action="@x.Str("action")" enctype="@(x.Bool("multipart") ? "multipart/form-data" : null)" id="@(x.Str("id") == "" ? null : x.Str("id"))" data-mh-confirm="@(x.Str("confirm") == "" ? null : x.Str("confirm"))" style="@(x.Bool("inline") ? "align-items:flex-end" : null)">
+    <form class="@((x.Bool("inline") ? "mh-form mh-row" : "mh-form") + (x.Str("cls") == "" ? "" : " " + x.Str("cls")))" method="@x.Str("method")" action="@x.Str("action")" enctype="@(x.Bool("multipart") ? "multipart/form-data" : null)" id="@(x.Str("id") == "" ? null : x.Str("id"))" data-mh-confirm="@(x.Str("confirm") == "" ? null : x.Str("confirm"))" style="@(x.Bool("inline") ? "align-items:flex-end" : null)">
       @foreach (var i in x.Items("items")) { @await Html.PartialAsync("_Field", i) }
       @if (x.Str("hint") != "") { <p class="mh-hint">@x.Str("hint")</p> }
       <div class="mh-form-actions">
         @if (x.Str("cancel") != "") { <a class="mh-btn mh-btn-secondary" href="@x.Str("cancel")">Cancel</a> }
-        <button type="submit" class="@(x.Bool("danger") ? "mh-btn mh-btn-danger" : "mh-btn")">@x.Str("submit")</button>
+        <button type="submit" class="@((x.Bool("danger") ? "mh-btn mh-btn-danger" : "mh-btn") + (x.Str("submitCls") == "" ? "" : " " + x.Str("submitCls")))">@x.Str("submit")</button>
       </div>
     </form>
     break;
