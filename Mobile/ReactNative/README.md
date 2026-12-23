@@ -360,53 +360,23 @@ needs changing again.
 
 ## Android install
 
-1.) In `android/app/build.gradle`, add/replace the following lines:
+1.) Add the Meet Hour Maven repository. On current React Native (Gradle 8, `settings.gradle` with `dependencyResolutionManagement`), add it there; on older projects add it to `allprojects.repositories` in `android/build.gradle`. `jcenter()` is shut down: use `google()` and `mavenCentral()`.
 
 ```groovy
-project.ext.react = [
-    entryFile: "index.js",
-    bundleAssetName: "app.bundle",
-    ...
-]
-```
-
-2.) In `android/app/src/main/java/com/xxx/MainApplication.java` add/replace the following methods:
-
-```java
-  import androidx.annotation.Nullable; // <--- Add this line if not already existing
-  ...
-    @Override
-    protected String getJSMainModuleName() {
-      return "index";
-    }
-
-    @Override
-    protected @Nullable String getBundleAssetName() {
-      return "app.bundle";
-    }
-```
-
-3.) In `android/build.gradle`, add the following code
-
-```groovy
-allprojects {
+// android/settings.gradle (or allprojects { repositories { ... } } in android/build.gradle)
+dependencyResolutionManagement {
     repositories {
-        jcenter()
-        maven {
-            // All of React Native (JS, Obj-C sources, Android binaries) is installed from npm
-            url "$rootDir/../node_modules/react-native/android"
-        }
-        maven {
-            url "https://maven.google.com"
-        }
-        maven { // <---- Add this block
-            url "https://repo.meethour.io/maven/releases/"
-        }
+        google()
+        mavenCentral()
+        maven { url "https://www.jitpack.io" }
+        maven { url "https://repo.meethour.io/maven/releases/" } // <---- Add this line
     }
 }
 ```
 
-4.) In the `<application>` section of `android/app/src/main/AndroidManifest.xml`, add (ONLY required for mode 1. If you're using mode 2, skip this step)
+No `bundleAssetName` / `getBundleAssetName` changes are needed: keep React Native's defaults.
+
+2.) In the `<application>` section of `android/app/src/main/AndroidManifest.xml`, add (ONLY required for mode 1. If you're using mode 2, skip this step)
 
 ```xml
 <activity
@@ -419,7 +389,7 @@ allprojects {
 </activity>
 ```
 
-5.) And set your minSdkVersion to be at least 24.
+3.) And set your minSdkVersion to be at least 24.
 
 ```groovy
 buildscript {
@@ -434,7 +404,7 @@ buildscript {
 }
 ```
 
-6.) Remove allow back up from Androidmanifest.xml
+4.) Remove allow back up from Androidmanifest.xml
 
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"

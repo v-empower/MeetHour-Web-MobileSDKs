@@ -211,9 +211,9 @@ Helper method which should be called from the activity's `onDestroy` method.
 Helper method which should be called from the activity's `onResume` or `onStop`
 method.
 
-#### onHostStop(...)
+#### onHostPause(...)
 
-Helper method which should be called from the activity's `onSstop` method.
+Helper method which should be called from the activity's `onPause` method.
 
 #### onNewIntent(...)
 

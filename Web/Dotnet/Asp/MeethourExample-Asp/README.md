@@ -38,7 +38,7 @@ Meet Hour is HD Quality video conference solution with End to End Encrypted and 
 
 ### Steps to run the Example
 
-1. Go to meethour.io and signup for Developer or Higher plan. Currently we offer 28 days free trial.
+1. Go to meethour.io and signup for Developer or Higher plan. The free trial is 2 days without a card, or 5 days if you add a card.
 2. Go to the dashboard and then click on developers menu.
 3. Later go to constants.php and enter all the credentials of database and Meet Hour credentials as well.
 4. On Home page Click on Get Access Token

@@ -89,7 +89,7 @@ API docs: <https://docs.v-empower.com/docs/MeetHour-API/>. Screenshots are linke
     - [Android](#android)
       - [Gradle](#gradle)
       - [AndroidManifest.xml](#androidmanifestxml)
-      - [Minimum SDK Version 23](#minimum-sdk-version-23)
+      - [Minimum SDK Version 24](#minimum-sdk-version-24)
       - [Proguard](#proguard)
   - [Join A Meeting](#join-a-meeting)
     - [MeetHourMeetingOptions](#meetHourMeetingoptions)
@@ -392,7 +392,7 @@ Example:
 #### Podfile
 Ensure in your Podfile you have an entry like below declaring platform of 11.0 or above and disable BITCODE.
 ```
-platform :ios, '12.1'
+platform :ios, '15.1'
 
 ...
 
@@ -401,7 +401,6 @@ post_install do |installer|
   flutter_additional_ios_build_settings(target)
       target.build_configurations.each do |config|
         config.build_settings['ENABLE_BITCODE'] = 'NO'
-        config.build_settings["EXCLUDED_ARCHS[sdk=iphonesimulator*]"] = "arm64"
          end
      end
    end
@@ -511,12 +510,12 @@ and `tools:replace="android:label"` to the application tag.
 </manifest>
 ```
 
-#### Minimum SDK Version 23
+#### Minimum SDK Version 24
 Update your minimum sdk version to 23 in android/app/build.gradle
 ```groovy
 defaultConfig {
     applicationId "go.meethour.io.flutter.sdk_example"
-    minSdkVersion 23 //Required for MeetHour
+    minSdkVersion 24 //Required for MeetHour
     targetSdkVersion 33
     versionCode flutterVersionCode.toInteger()
     versionName flutterVersionName
