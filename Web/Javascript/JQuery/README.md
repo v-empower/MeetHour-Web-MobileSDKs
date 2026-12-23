@@ -5,7 +5,7 @@
 
 ### Steps to Use Meet Hour Web Jquery Example
 
-1. Go to meethour.io and signup for Developer or Higher plan. Currently we offer 28 days free trial.
+1. Go to meethour.io and signup for Developer or Higher plan. The free trial is 2 days without a card, or 5 days if you add a card.
 2. Go to the dashboard and then click on developers menu.
 3. Copy your Client ID, Client Secret and Api Key. After copying, paste each copied text to the respective constant in the source code js/constants.js
 4. On Home page Click on Get Access Token
