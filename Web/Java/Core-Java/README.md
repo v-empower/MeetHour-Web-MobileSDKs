@@ -7,6 +7,8 @@ Plain Servlets and JSP (JSTL), built with Maven as a WAR.
 
 ## Requirements
 
+A Meet Hour account on the Developer plan or higher ([sign up](https://meethour.io)). The free trial is 2 days without a card, or 5 days if you add a card.
+
 | | Oldest | Newest tested |
 |---|---|---|
 | Java | 11 | 27 (also 25 LTS) |
