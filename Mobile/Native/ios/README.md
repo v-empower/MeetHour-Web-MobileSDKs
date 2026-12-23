@@ -14,10 +14,11 @@ extension.
 
 ## Setup
 
-The apps use the Swift SDK as a local Swift package until it is published: put its folder, named `meethour-swift-sdk`,
-next to this repository (a sibling of `MeetHour-Web-MobileSDKs`). Then:
+The apps use the [Swift SDK](https://github.com/v-empower/MeetHour-Swift-SDK) as a local Swift package, cloned next to
+this repository (a sibling of `MeetHour-Web-MobileSDKs`):
 
 ```bash
+git clone https://github.com/v-empower/MeetHour-Swift-SDK.git meethour-swift-sdk
 cd MeetHour-Web-MobileSDKs/Mobile/Native/ios/swift/MeetHourSDKTest   # or objc/MeetHourSDKTest
 pod install
 open MeetHourSDKTest.xcworkspace
@@ -25,8 +26,7 @@ open MeetHourSDKTest.xcworkspace
 
 The Xcode projects reference the package at `../../../../../../meethour-swift-sdk` (the folder next to the repository).
 If you keep it elsewhere, remove the `MeetHourAPI` package in Xcode and add it again from your folder
-(File > Add Package Dependencies > Add Local…). Once the package is on GitHub, replace the local reference with the
-repository URL.
+(File > Add Package Dependencies > Add Local…), or add it by its GitHub URL instead.
 
 Set your team in Signing & Capabilities for both targets to run on a device.
 
