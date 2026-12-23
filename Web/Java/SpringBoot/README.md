@@ -7,6 +7,8 @@ endpoints.
 
 ## Requirements
 
+A Meet Hour account on the Developer plan or higher ([sign up](https://meethour.io)). The free trial is 2 days without a card, or 5 days if you add a card.
+
 | | Oldest | Newest tested |
 |---|---|---|
 | Java | 17 (Spring Boot 4 minimum) | 27 (also 25 LTS) |
