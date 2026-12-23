@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · Meet Hour · <%= stack %></title>
+  <link rel="stylesheet" href="/assets/meethour-ui.css">
+  <script src="/assets/meethour-ui.js" defer></script>
+  <script src="/assets/example.js" defer></script>
+</head>
+<body>
+<div class="mh-app">
+  <aside class="mh-sidebar" aria-label="Main navigation">
+    <div class="mh-brand">
+      <img src="https://meethour.io/images/logo.SVG" alt="Meet Hour">
+      <small>Meet Hour · <%= stack %></small>
+    </div>
+    <nav class="mh-nav">
+      <% nav.forEach(function (section) { %>
+      <div class="mh-nav-section"><%= section[0] %></div>
+      <% section[1].forEach(function (item) { %>
+      <a href="<%= item[1] %>"<% if (item[0] === current) { %> aria-current="page"<% } %>><%= item[0] %></a>
+      <% }) %>
+      <% }) %>
+    </nav>
+  </aside>
+
+  <div class="mh-main">
+    <header class="mh-topbar">
+      <div class="mh-row">
+        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu">&#9776;</button>
+        <span class="mh-title"><%= title %></span>
+      </div>
+      <div class="mh-topbar-actions">
+        <% if (connection.connected) { %>
+        <span class="mh-badge mh-badge-success">Connected as <%= connection.email %></span>
+        <% } else { %>
+        <a class="mh-badge mh-badge-muted" href="/settings">Not connected</a>
+        <% } %>
+        <button type="button" class="mh-btn mh-btn-ghost" data-mh-theme-toggle aria-label="Theme">&#9728;</button>
+      </div>
+    </header>
+
+    <main class="mh-content">
+      <div class="mh-page-header">
+        <div>
+          <h1><%= title %></h1>
+          <p><%= subtitle %></p>
+        </div>
+        <% if (typeof headerLink !== 'undefined' && headerLink) { %><a class="mh-btn" href="<%= headerLink.href %>"><%= headerLink.label %></a><% } %>
+      </div>
+
+      <% if (notice) { %><div class="mh-alert mh-alert-success" role="status"><%= notice %></div><% } %>
+      <% if (info) { %><div class="mh-alert mh-alert-info" role="status"><%= info %></div><% } %>
+      <% if (problem) { %><div class="mh-alert mh-alert-danger" role="alert"><strong>That did not work</strong><%= problem %></div><% } %>
+      <% if (typeof connected !== 'undefined' && !connected) { %>
+      <div class="mh-alert mh-alert-warning" role="status">
+        <strong>Not connected</strong>
+        <%= connection.error || 'Add your Meet Hour developer credentials to load data on this page.' %>
+        <a href="/settings">Open Settings</a>
+      </div>
+      <% } %>
+      <% if (typeof error !== 'undefined' && error && error.message) { %>
+      <div class="mh-alert mh-alert-danger" role="alert"><strong>Meet Hour answered with an error</strong><%= error.message %></div>
+      <% } %>

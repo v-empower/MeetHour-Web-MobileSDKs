@@ -1,0 +1,30 @@
+<%- include('partials/top') %>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Receiver</h2>
+    <% if (hasSecret) { %><span class="mh-badge mh-badge-success">Signature check on</span><% } else { %><span class="mh-badge mh-badge-warning">No signing secret</span><% } %>
+  </div>
+  <p>Paste this URL in the portal under <strong>Developers &gt; Webhook Setup</strong>. Meet Hour must be able to reach it: on your machine, expose it with a tunnel.</p>
+  <p class="mh-mono"><%= receiverUrl %> <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="<%= receiverUrl %>">Copy</button></p>
+  <% if (!hasSecret) { %><p class="mh-hint">Set <code>MEETHOUR_WEBHOOK_SECRET</code> to the portal's signing secret to verify the <code>X-Signature</code> header. Until then events are stored but not verified.</p><% } %>
+  <div class="mh-form-actions"><a class="mh-btn mh-btn-secondary" href="/webhooks">Refresh</a></div>
+</section>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Last <%= events.length %> events</h2><span class="mh-muted">Kept in memory, newest first (up to 50).</span></div>
+  <% if (!events.length) { %><%- include('partials/empty', { heading: 'No events yet', text: 'Join or leave a meeting, or save a recording, to get one.' }) %>
+  <% } else { %>
+  <div class="mh-table-wrap"><table class="mh-table">
+    <thead><tr><th>Event</th><th>Received</th><th>Signature</th><th>Payload</th></tr></thead>
+    <tbody>
+    <% events.forEach(function (e) { %>
+      <tr>
+        <td><strong><%= e.type %></strong><br><span class="mh-muted mh-mono"><%= e.id %></span></td>
+        <td><%= e.receivedAt %></td>
+        <td><span class="mh-badge <%= e.verified ? 'mh-badge-success' : e.signature === 'invalid' ? 'mh-badge-danger' : 'mh-badge-muted' %>"><%= e.signature %></span></td>
+        <td><details><summary>Show</summary><pre class="mh-code"><%= JSON.stringify(e.payload, null, 2) %></pre></details></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('partials/bottom') %>

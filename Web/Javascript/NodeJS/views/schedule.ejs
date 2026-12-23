@@ -1,0 +1,129 @@
+<%- include('partials/top') %>
+<% function has(list, v) { return (list || []).map(String).indexOf(String(v)) !== -1; } %>
+<% function fieldError(k) { return error && error.errors && error.errors[k] ? [].concat(error.errors[k]).join(' ') : ''; } %>
+<% if (created) { %>
+<section class="mh-card">
+  <div class="mh-alert mh-alert-success"><strong><%= created.edited ? 'Meeting saved' : 'Meeting scheduled' %></strong>Share the link or choose how to join.</div>
+  <dl class="mh-kv">
+    <dt>Meeting name</dt><dd><%= created.name %></dd>
+    <dt>Meeting ID</dt><dd class="mh-mono"><%= created.meetingId %> <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="<%= created.meetingId %>">Copy</button></dd>
+    <dt>Passcode</dt><dd class="mh-mono"><%= created.passcode %></dd>
+    <dt>Join link</dt><dd><% if (created.joinUrl) { %><a href="<%= created.joinUrl %>" target="_blank" rel="noopener"><%= created.joinUrl %></a> <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="<%= created.joinUrl %>">Copy</button><% } else { %>—<% } %></dd>
+  </dl>
+  <div class="mh-form-actions mh-mt">
+    <a class="mh-btn mh-btn-secondary" href="/meetings/view?meeting_id=<%= encodeURIComponent(created.meetingId) %>">View meeting</a>
+    <a class="mh-btn" href="/join?meeting_id=<%= encodeURIComponent(created.meetingId) %>">Choose how to join</a>
+  </div>
+</section>
+<% } %>
+<section class="mh-card">
+  <div class="mh-card-header"><h2><%= editId ? 'Edit meeting ' + editId : 'New meeting' %></h2></div>
+  <form class="mh-form" method="post" action="/schedule" data-mh-schedule>
+    <% if (editId) { %><input type="hidden" name="meeting_id" value="<%= editId %>"><% } %>
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="f-name">Meeting name</label><input class="mh-input" id="f-name" name="meeting_name" required placeholder="Weekly sync" value="<%= values.meeting_name %>"<% if (fieldError('meeting_name')) { %> aria-invalid="true"<% } %>><% if (fieldError('meeting_name')) { %><span class="mh-error-text"><%= fieldError('meeting_name') %></span><% } %></div>
+      <div class="mh-field"><label for="f-pass">Passcode</label><input class="mh-input" id="f-pass" name="passcode" required minlength="6" value="<%= values.passcode %>"<% if (fieldError('passcode')) { %> aria-invalid="true"<% } %>><% if (fieldError('passcode')) { %><span class="mh-error-text"><%= fieldError('passcode') %></span><% } %></div>
+    </div>
+    <div class="mh-field"><label for="f-agenda">Agenda</label><textarea class="mh-textarea" id="f-agenda" name="agenda" rows="2"><%= values.agenda %></textarea></div>
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="f-date">Date</label><input class="mh-input" id="f-date" name="date" type="date" required value="<%= values.date %>"></div>
+      <div class="mh-field"><label for="f-time">Time</label><input class="mh-input" id="f-time" name="time" type="time" required value="<%= values.time %>"></div>
+      <div class="mh-field"><label for="f-dur">Duration</label>
+        <select class="mh-select" id="f-dur" name="duration">
+          <% [[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 h'], [90, '1 h 30 min'], [120, '2 h'], [180, '3 h']].forEach(function (d) { %>
+          <option value="<%= d[0] %>"<%= String(values.duration) === String(d[0]) ? ' selected' : '' %>><%= d[1] %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="mh-field"><label for="f-tz">Time zone</label>
+        <select class="mh-select" id="f-tz" name="timezone" data-mh-default-tz="<%= values.timezone %>">
+          <% timezones.forEach(function (tz) { %><option<%= tz === values.timezone ? ' selected' : '' %>><%= tz %></option><% }) %>
+        </select>
+      </div>
+    </div>
+
+    <fieldset class="mh-fieldset">
+      <legend>People</legend>
+      <% if (!contacts.length) { %>
+      <p class="mh-hint"><%= connected ? 'No contacts yet. Add some on the Contacts page.' : 'Contacts load once you are connected.' %></p>
+      <% } else { %>
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="f-attend">Participants</label>
+          <select class="mh-select" id="f-attend" name="attend" multiple size="6">
+            <% contacts.forEach(function (c) { %><option value="<%= c.id %>"<%= has(values.attend, c.id) ? ' selected' : '' %>><%= c.name %><%= c.email ? ' · ' + c.email : '' %></option><% }) %>
+          </select>
+        </div>
+        <div class="mh-field"><label for="f-hosts">Moderators</label>
+          <select class="mh-select" id="f-hosts" name="hostusers" multiple size="6">
+            <% contacts.forEach(function (c) { %><option value="<%= c.id %>"<%= has(values.hostusers, c.id) ? ' selected' : '' %>><%= c.name %><%= c.email ? ' · ' + c.email : '' %></option><% }) %>
+          </select>
+        </div>
+      </div>
+      <p class="mh-hint">Hold Ctrl or Cmd to pick several.</p>
+      <% } %>
+    </fieldset>
+
+    <fieldset class="mh-fieldset">
+      <legend>Repeat</legend>
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="f-rep">Repeats</label>
+          <select class="mh-select" id="f-rep" name="recurring_type">
+            <% [['none', 'Does not repeat'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']].forEach(function (r) { %>
+            <option value="<%= r[0] %>"<%= values.recurring_type === r[0] ? ' selected' : '' %>><%= r[1] %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="mh-field"><label for="f-int">Every</label><input class="mh-input" id="f-int" name="repeat_interval" type="number" min="1" max="15" value="<%= values.repeat_interval %>"></div>
+        <div class="mh-field"><label for="f-endby">Ends</label>
+          <select class="mh-select" id="f-endby" name="end_by">
+            <option value="date"<%= values.end_by !== 'count' ? ' selected' : '' %>>On a date</option>
+            <option value="count"<%= values.end_by === 'count' ? ' selected' : '' %>>After a number of times</option>
+          </select>
+        </div>
+        <div class="mh-field"><label for="f-end">End date</label><input class="mh-input" id="f-end" name="end_date" type="date" value="<%= values.end_date %>"></div>
+        <div class="mh-field"><label for="f-times">Times</label><input class="mh-input" id="f-times" name="end_times" type="number" min="1" max="60" value="<%= values.end_times %>"></div>
+      </div>
+      <div class="mh-checks mh-mt" data-mh-weekdays>
+        <% ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(function (d, i) { %>
+        <label class="mh-check"><input type="checkbox" name="weekdays" value="<%= i + 1 %>"<%= has(values.weekdays, i + 1) ? ' checked' : '' %>> <%= d %></label>
+        <% }) %>
+      </div>
+      <p class="mh-hint mh-mt">Weekdays apply to weekly meetings. Monthly meetings repeat on the same day of the month.</p>
+    </fieldset>
+
+    <fieldset class="mh-fieldset">
+      <legend>Options</legend>
+      <div class="mh-checks">
+        <label class="mh-check"><input type="checkbox" name="options" value="ALLOW_GUEST"<%= has(values.options, 'ALLOW_GUEST') ? ' checked' : '' %>> Guest join</label>
+        <label class="mh-check"><input type="checkbox" name="options" value="ENABLE_LOBBY"<%= has(values.options, 'ENABLE_LOBBY') ? ' checked' : '' %>> Lobby</label>
+        <label class="mh-check"><input type="checkbox" name="options" value="JOIN_ANYTIME"<%= has(values.options, 'JOIN_ANYTIME') ? ' checked' : '' %>> Join anytime</label>
+        <label class="mh-check"><input type="checkbox" name="send_calendar_invite" value="1"<%= values.send_calendar_invite ? ' checked' : '' %>> Send calendar invite</label>
+      </div>
+      <div class="mh-field mh-mt"><label for="f-storage">Recording storage</label>
+        <select class="mh-select" id="f-storage" name="default_recording_storage">
+          <% [['', 'Account default'], ['Local', 'Meet Hour cloud'], ['Dropbox', 'Dropbox'], ['OneDrive', 'OneDrive'], ['Custom', 'Custom storage']].forEach(function (s) { %>
+          <option value="<%= s[0] %>"<%= values.default_recording_storage === s[0] ? ' selected' : '' %>><%= s[1] %></option>
+          <% }) %>
+        </select>
+      </div>
+    </fieldset>
+
+    <fieldset class="mh-fieldset">
+      <legend>Meeting tools</legend>
+      <div class="mh-checks">
+        <label class="mh-check"><input type="checkbox" name="options" value="WHITE_BOARD"<%= has(values.options, 'WHITE_BOARD') ? ' checked' : '' %>> Whiteboard</label>
+        <label class="mh-check"><input type="checkbox" name="options" value="LIVEPAD"<%= has(values.options, 'LIVEPAD') ? ' checked' : '' %>> LivePad</label>
+        <label class="mh-check"><input type="checkbox" name="presentation_mode" value="1"<%= values.presentation_mode ? ' checked' : '' %>> Presentation mode</label>
+        <label class="mh-check"><input type="checkbox" name="share_audio" value="1"<%= values.share_audio ? ' checked' : '' %>> Share audio</label>
+        <label class="mh-check"><input type="checkbox" name="share_video" value="1"<%= values.share_video ? ' checked' : '' %>> Share video</label>
+      </div>
+      <p class="mh-hint mh-mt">Unchecked tools are sent as 0. Moderators always have Presentation mode, Share audio and Share video in the meeting.</p>
+    </fieldset>
+
+    <div class="mh-form-actions">
+      <a class="mh-btn mh-btn-secondary" href="/meetings">Cancel</a>
+      <button type="submit" class="mh-btn"<%= connected ? '' : ' disabled' %>><%= editId ? 'Save meeting' : 'Schedule a meeting' %></button>
+    </div>
+  </form>
+</section>
+<%- include('partials/bottom') %>

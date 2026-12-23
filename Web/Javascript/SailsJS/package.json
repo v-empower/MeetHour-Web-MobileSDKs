@@ -1,0 +1,22 @@
+{
+  "name": "meethour-example-sailsjs",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Meet Hour example for Sails.js: every v1.2 API page and a webhook receiver.",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "meet-hour-react-web-sdk": "file:vendor/meet-hour-react-web-sdk-2.1.0.tgz",
+    "sails": "^1.5.18",
+    "serve-static": "^2.2.1",
+    "skipper": "^0.9.5"
+  },
+  "license": "Apache-2.0"
+}

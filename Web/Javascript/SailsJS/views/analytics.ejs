@@ -1,0 +1,51 @@
+<%- include('partials/top') %>
+<% planNotes.forEach(function (n) { %><div class="mh-alert mh-alert-warning" role="status"><strong>Not in your plan</strong><%= n %> <a href="https://meethour.io/pricing" target="_blank" rel="noopener">See plans</a></div><% }) %>
+<section class="mh-card">
+  <form class="mh-row" method="get" action="/analytics">
+    <label for="a-from">From</label><input class="mh-input" id="a-from" name="from" type="date" value="<%= from %>">
+    <label for="a-to">To</label><input class="mh-input" id="a-to" name="to" type="date" value="<%= to %>">
+    <button class="mh-btn mh-btn-secondary">Apply</button>
+  </form>
+</section>
+<% if (stats) { %>
+<div class="mh-grid mh-grid-3 mh-mb">
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Meetings</span><span class="mh-stat-value"><%= stats.meetings %></span></div>
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Minutes</span><span class="mh-stat-value"><%= stats.minutes %></span></div>
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Participants</span><span class="mh-stat-value"><%= stats.participants %></span></div>
+</div>
+<% } %>
+<% if (detail) { %>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Meeting <%= detail.meetingId %></h2><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/analytics?from=<%= from %>&to=<%= to %>">Close</a></div>
+  <div class="mh-grid mh-grid-2">
+    <div><h3>meetingAnalytics (v1.2)</h3><pre class="mh-code"><%= JSON.stringify(detail.v12, null, 2) %></pre></div>
+    <div><h3>meetingAnalyticsV13 (v1.3)</h3><pre class="mh-code"><%= JSON.stringify(detail.v13, null, 2) %></pre></div>
+  </div>
+</section>
+<% } %>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Per meeting</h2></div>
+  <% if (!connected) { %><%- include('partials/empty', { heading: 'Connect to see analytics' }) %>
+  <% } else if (!rows.length) { %><%- include('partials/empty', { heading: 'No meeting analytics yet' }) %>
+  <% } else { %>
+  <div class="mh-table-wrap"><table class="mh-table">
+    <thead><tr><th>Meeting</th><th>Date</th><th>Participants</th><th>Duration</th><th><span class="mh-sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    <% rows.forEach(function (r) { %>
+      <tr><td><strong><%= r.topic %></strong><br><span class="mh-muted mh-mono"><%= r.meetingId %></span></td><td><%= r.date %></td><td><%= r.participants %></td><td><%= r.minutes %></td>
+        <td class="mh-actions"><% if (r.meetingId) { %><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/analytics?from=<%= from %>&to=<%= to %>&meeting_id=<%= encodeURIComponent(r.meetingId) %>">Details</a><% } %></td></tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Feedback</h2></div>
+  <% if (!feedback.length) { %><p class="mh-muted">No ratings in this period.</p><% } else { %>
+  <div class="mh-table-wrap"><table class="mh-table">
+    <thead><tr><th>Meeting</th><th>Rating</th><th>Comment</th><th>From</th></tr></thead>
+    <tbody><% feedback.forEach(function (f) { %><tr><td><%= f.meeting %></td><td><span class="mh-badge"><%= f.rating %></span></td><td><%= f.comment || '—' %></td><td><%= f.who || '—' %></td></tr><% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('partials/bottom') %>

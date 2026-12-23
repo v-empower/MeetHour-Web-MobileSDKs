@@ -1,0 +1,146 @@
+<%- include('partials/top') %>
+<section class="mh-card">
+  <div class="mh-tabs" role="tablist">
+    <a role="tab" href="/contacts?tab=contacts" aria-selected="<%= tab === 'contacts' ? 'true' : 'false' %>">Contacts</a>
+    <a role="tab" href="/contacts?tab=groups" aria-selected="<%= tab === 'groups' ? 'true' : 'false' %>">Groups</a>
+  </div>
+<% if (tab === 'contacts') { %>
+  <div class="mh-row mh-between mh-mb">
+    <form class="mh-row" method="get" action="/contacts" role="search">
+      <label class="mh-sr-only" for="c-q">Search contacts</label>
+      <input class="mh-input" id="c-q" name="q" type="search" placeholder="Search by name or email" value="<%= search %>">
+      <button class="mh-btn mh-btn-secondary">Search</button>
+    </form>
+    <button type="button" class="mh-btn" data-mh-open="contact-modal"<%= connected ? '' : ' disabled' %>>Add contact</button>
+  </div>
+  <% if (!connected) { %><%- include('partials/empty', { heading: 'Connect to see your contacts' }) %>
+  <% } else if (!contacts.length) { %><%- include('partials/empty', { heading: search ? 'No contact matches “' + search + '”' : 'No contacts yet', text: 'Add people you invite often.' }) %>
+  <% } else { %>
+  <form method="post" action="/contacts" id="bulk-form">
+    <input type="hidden" name="op" value="addToGroup"><input type="hidden" name="return_to" value="/contacts">
+    <div class="mh-table-wrap"><table class="mh-table">
+      <thead><tr><th><span class="mh-sr-only">Select</span></th><th>Name</th><th>Email</th><th>Phone</th><th><span class="mh-sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      <% contacts.forEach(function (c) { %>
+        <tr>
+          <td><input type="checkbox" name="contact_ids" value="<%= c.id %>" aria-label="Select <%= c.name %>"></td>
+          <td><%= c.name %></td><td><%= c.email %></td><td><%= c.phone || '—' %></td>
+          <td class="mh-actions">
+            <a class="mh-btn mh-btn-sm mh-btn-secondary" href="/contacts?edit=<%= c.id %>">Edit</a>
+            <button type="submit" form="del-<%= c.id %>" class="mh-btn mh-btn-sm mh-btn-ghost">Delete</button>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <div class="mh-row mh-mt">
+      <label for="bulk-group">Add selected to group</label>
+      <select class="mh-select" id="bulk-group" name="group_id" required>
+        <% groups.forEach(function (g) { %><option value="<%= g.id %>"><%= g.name %></option><% }) %>
+      </select>
+      <button class="mh-btn mh-btn-secondary"<%= groups.length ? '' : ' disabled' %>>Add to group</button>
+    </div>
+  </form>
+  <% contacts.forEach(function (c) { %>
+  <form id="del-<%= c.id %>" method="post" action="/contacts" data-mh-confirm="Delete <%= c.name %>?" class="mh-hidden">
+    <input type="hidden" name="op" value="delete"><input type="hidden" name="contact_id" value="<%= c.id %>">
+  </form>
+  <% }) %>
+  <div class="mh-pagination"><span>Page <%= pageNo %> of <%= totalPages %></span>
+    <span class="mh-btn-group">
+      <% if (pageNo > 1) { %><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/contacts?page=<%= pageNo - 1 %>">Previous</a><% } %>
+      <% if (pageNo < totalPages) { %><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/contacts?page=<%= pageNo + 1 %>">Next</a><% } %>
+    </span>
+  </div>
+  <% } %>
+
+  <dialog class="mh-modal" id="contact-modal"<%= editing ? ' data-mh-open-now' : '' %>>
+    <form method="post" action="/contacts">
+      <div class="mh-modal-body mh-form">
+        <h2><%= editing ? 'Edit contact' : 'Add contact' %></h2>
+        <input type="hidden" name="op" value="<%= editing ? 'edit' : 'add' %>">
+        <% if (editing) { %><input type="hidden" name="contact_id" value="<%= editing.id %>"><% } %>
+        <div class="mh-form-row">
+          <div class="mh-field"><label for="m-first">First name</label><input class="mh-input" id="m-first" name="firstname" required value="<%= editing ? editing.firstname : '' %>"></div>
+          <div class="mh-field"><label for="m-last">Last name</label><input class="mh-input" id="m-last" name="lastname" value="<%= editing ? editing.lastname : '' %>"></div>
+        </div>
+        <div class="mh-field"><label for="m-email">Email</label><input class="mh-input" id="m-email" name="email" type="email" required value="<%= editing ? editing.email : '' %>"></div>
+        <div class="mh-field"><label for="m-phone">Phone</label><input class="mh-input" id="m-phone" name="phone" value="<%= editing ? editing.phone : '' %>"></div>
+      </div>
+      <div class="mh-modal-footer">
+        <button type="button" class="mh-btn mh-btn-secondary" data-mh-close>Cancel</button>
+        <button type="submit" class="mh-btn">Save</button>
+      </div>
+    </form>
+  </dialog>
+<% } else { %>
+  <div class="mh-grid mh-grid-2">
+    <div>
+      <% if (!connected) { %><%- include('partials/empty', { heading: 'Connect to see your groups' }) %>
+      <% } else if (!groups.length) { %><%- include('partials/empty', { heading: 'No groups yet', text: 'Groups let you invite several people at once.' }) %>
+      <% } else { %>
+      <div class="mh-table-wrap"><table class="mh-table">
+        <thead><tr><th>Group</th><th>Contacts</th><th><span class="mh-sr-only">Actions</span></th></tr></thead>
+        <tbody>
+        <% groups.forEach(function (g) { %>
+          <tr>
+            <td><strong><%= g.name %></strong><% if (g.description) { %><br><span class="mh-muted"><%= g.description %></span><% } %></td>
+            <td><%= g.count || '—' %></td>
+            <td class="mh-actions">
+              <a class="mh-btn mh-btn-sm mh-btn-secondary" href="/contacts?tab=groups&group_id=<%= g.id %>">Open</a>
+              <form method="post" action="/contacts" data-mh-confirm="Delete the group <%= g.name %>? Its contacts stay." style="display:inline">
+                <input type="hidden" name="op" value="deleteGroup"><input type="hidden" name="group_id" value="<%= g.id %>"><input type="hidden" name="return_to" value="/contacts?tab=groups">
+                <button class="mh-btn mh-btn-sm mh-btn-ghost">Delete</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+      <% } %>
+      <form class="mh-form mh-card mh-mt" method="post" action="/contacts">
+        <h3>Add group</h3>
+        <input type="hidden" name="op" value="addGroup"><input type="hidden" name="return_to" value="/contacts?tab=groups">
+        <div class="mh-field"><label for="g-name">Name</label><input class="mh-input" id="g-name" name="name" required></div>
+        <div class="mh-field"><label for="g-desc">Description</label><input class="mh-input" id="g-desc" name="description"></div>
+        <div class="mh-form-actions"><button class="mh-btn"<%= connected ? '' : ' disabled' %>>Add group</button></div>
+      </form>
+    </div>
+    <div>
+      <% if (group) { %>
+      <div class="mh-card">
+        <div class="mh-card-header"><h3><%= group.name %></h3></div>
+        <form class="mh-form" method="post" action="/contacts">
+          <input type="hidden" name="op" value="editGroup"><input type="hidden" name="group_id" value="<%= group.id %>"><input type="hidden" name="return_to" value="/contacts?tab=groups&group_id=<%= group.id %>">
+          <div class="mh-form-row">
+            <div class="mh-field"><label for="eg-name">Name</label><input class="mh-input" id="eg-name" name="name" required value="<%= group.name %>"></div>
+            <div class="mh-field"><label for="eg-desc">Description</label><input class="mh-input" id="eg-desc" name="description" value="<%= group.description || '' %>"></div>
+          </div>
+          <div class="mh-form-actions"><button class="mh-btn mh-btn-secondary mh-btn-sm">Rename</button></div>
+        </form>
+        <form method="post" action="/contacts" class="mh-mt">
+          <input type="hidden" name="op" value="removeFromGroup"><input type="hidden" name="group_id" value="<%= group.id %>"><input type="hidden" name="return_to" value="/contacts?tab=groups&group_id=<%= group.id %>">
+          <% if (!members.length) { %><p class="mh-muted">No contacts in this group.</p><% } else { %>
+          <div class="mh-checks">
+            <% members.forEach(function (m) { %><label class="mh-check"><input type="checkbox" name="contact_ids" value="<%= m.id %>"> <%= m.name %> <span class="mh-muted"><%= m.email %></span></label><% }) %>
+          </div>
+          <div class="mh-form-actions"><button class="mh-btn mh-btn-sm mh-btn-ghost">Remove selected</button></div>
+          <% } %>
+        </form>
+        <form class="mh-form mh-mt" method="post" action="/contacts">
+          <input type="hidden" name="op" value="import"><input type="hidden" name="group_id" value="<%= group.id %>"><input type="hidden" name="return_to" value="/contacts?tab=groups&group_id=<%= group.id %>">
+          <div class="mh-field"><label for="csv">Import CSV into this group</label>
+            <textarea class="mh-textarea mh-mono" id="csv" name="csv" rows="4" placeholder="first_name,last_name,email&#10;Ada,Lovelace,ada@example.com,"></textarea>
+            <span class="mh-hint">Paste rows, or pick a file: <input type="file" accept=".csv,text/csv" data-mh-csv-into="csv" aria-label="CSV file"></span>
+          </div>
+          <div class="mh-form-actions"><button class="mh-btn mh-btn-sm">Import</button></div>
+        </form>
+      </div>
+      <% } else { %>
+      <%- include('partials/empty', { heading: 'Open a group', text: 'See its contacts, rename it, remove contacts or import a CSV.' }) %>
+      <% } %>
+    </div>
+  </div>
+<% } %>
+</section>
+<%- include('partials/bottom') %>

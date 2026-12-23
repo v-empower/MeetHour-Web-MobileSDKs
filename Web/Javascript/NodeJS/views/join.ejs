@@ -1,0 +1,51 @@
+<%- include('partials/top') %>
+<% if (conference) { %>
+<section class="mh-card">
+  <div class="mh-card-header"><h2><%= meeting ? meeting.topic : conference.roomName %></h2>
+    <a class="mh-btn mh-btn-secondary mh-btn-sm" href="/join">Join another meeting</a>
+  </div>
+  <p class="mh-muted">Joined as <strong><%= as === 'moderator' ? 'moderator (JWT)' : as === 'participant' ? 'participant (contact JWT)' : 'guest (no JWT)' %></strong>.</p>
+  <div class="mh-conference-frame">
+    <div id="conference" class="mh-conference"
+         data-mh-conference
+         data-api-key="<%= apiKey %>"
+         data-room="<%= conference.roomName %>"
+         data-pcode="<%= conference.pcode %>"
+         data-jwt="<%= conference.jwt %>"
+         data-name="<%= conference.name %>"></div>
+  </div>
+</section>
+<% } else { %>
+<section class="mh-card">
+  <form class="mh-form" method="post" action="/join">
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="j-id">Meeting ID</label><input class="mh-input mh-mono" id="j-id" name="meeting_id" required value="<%= meetingId %>" placeholder="MH1234567890"></div>
+      <div class="mh-field"><label for="j-name">Your name (guest)</label><input class="mh-input" id="j-name" name="name" placeholder="Guest"></div>
+    </div>
+    <% if (meeting) { %>
+    <p class="mh-muted"><strong><%= meeting.topic %></strong> · <%= meeting.starts %> <%= meeting.timezone %></p>
+    <% } %>
+    <fieldset class="mh-fieldset">
+      <legend>Join as</legend>
+      <div class="mh-checks">
+        <label class="mh-check"><input type="radio" name="as" value="moderator"<%= as === 'moderator' ? ' checked' : '' %>> Moderator (JWT)</label>
+        <label class="mh-check"><input type="radio" name="as" value="participant"<%= as === 'participant' ? ' checked' : '' %>> Participant (contact JWT)</label>
+        <label class="mh-check"><input type="radio" name="as" value="guest"<%= as === 'guest' ? ' checked' : '' %>> Guest (no JWT)</label>
+      </div>
+      <div class="mh-field mh-mt"><label for="j-contact">Participant</label>
+        <select class="mh-select" id="j-contact" name="contact_id">
+          <option value="">Choose an invitee</option>
+          <% attendees.forEach(function (a) { %><option value="<%= a.id %>"><%= a.name %></option><% }) %>
+        </select>
+        <span class="mh-hint"><%= meeting ? 'Invitees of this meeting.' : 'Enter a meeting ID and press Load to list invitees.' %></span>
+      </div>
+    </fieldset>
+    <div class="mh-form-actions">
+      <button type="submit" class="mh-btn mh-btn-secondary" formmethod="get" formaction="/join"<%= connected ? '' : ' disabled' %>>Load meeting</button>
+      <button type="submit" class="mh-btn">Join</button>
+    </div>
+  </form>
+  <% if (!apiKey) { %><p class="mh-hint mh-mt">Set <code>MEETHOUR_API_KEY</code> to load the conference.</p><% } %>
+</section>
+<% } %>
+<%- include('partials/bottom') %>

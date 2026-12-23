@@ -1,0 +1,32 @@
+<%- include('partials/top') %>
+<% if (quota) { %>
+<div class="mh-grid mh-grid-3 mh-mb">
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Used</span><span class="mh-stat-value"><%= quota.used %></span></div>
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Quota</span><span class="mh-stat-value"><%= quota.total %></span></div>
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Remaining</span><span class="mh-stat-value"><%= quota.remaining %></span></div>
+</div>
+<% } %>
+<% if (transcript) { %>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Transcript #<%= transcript.id %></h2><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/transcriptions">Close</a></div>
+  <% transcript.lines.forEach(function (l) { %>
+  <p><% if (l.at) { %><span class="mh-muted mh-mono"><%= l.at %></span> <% } %><% if (l.who) { %><strong><%= l.who %>:</strong> <% } %><%= l.text %></p>
+  <% }) %>
+</section>
+<% } %>
+<section class="mh-card">
+  <% if (!connected) { %><%- include('partials/empty', { heading: 'Connect to see your transcriptions' }) %>
+  <% } else if (!rows.length) { %><%- include('partials/empty', { heading: 'No transcripts yet', text: 'Turn on transcription in a meeting to get one.' }) %>
+  <% } else { %>
+  <div class="mh-table-wrap"><table class="mh-table">
+    <thead><tr><th>Meeting</th><th>Date</th><th>Language</th><th><span class="mh-sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    <% rows.forEach(function (t) { %>
+      <tr><td><%= t.meeting %></td><td><%= t.date %></td><td><%= t.language || '—' %></td>
+        <td class="mh-actions"><a class="mh-btn mh-btn-sm" href="/transcriptions?transcription_id=<%= t.id %>">View</a></td></tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('partials/bottom') %>

@@ -1,0 +1,32 @@
+<%- include('partials/top') %>
+<% if (connected && stats) { %>
+<div class="mh-grid mh-grid-3 mh-mb">
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Upcoming meetings</span><span class="mh-stat-value"><%= stats.upcoming %></span></div>
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Contacts</span><span class="mh-stat-value"><%= stats.contacts %></span></div>
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Recordings</span><span class="mh-stat-value"><%= stats.recordings %></span></div>
+</div>
+<% } %>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Connection</h2>
+    <% if (connected) { %><span class="mh-badge mh-badge-success">Connected</span><% } else { %><span class="mh-badge mh-badge-muted">Not connected</span><% } %>
+  </div>
+  <% if (connected) { %>
+  <dl class="mh-kv">
+    <dt>Account</dt><dd><%= connection.email %></dd>
+    <% if (connection.name) { %><dt>Name</dt><dd><%= connection.name %></dd><% } %>
+  </dl>
+  <% } else { %>
+  <p class="mh-muted">This example signs in with your developer app's client ID and secret and your Meet Hour account. Add them in Settings or in <code>.env</code>.</p>
+  <% } %>
+</section>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Next steps</h2></div>
+  <ol>
+    <li><a href="/settings">Connect your developer account</a> (client ID, client secret, username, password, API key).</li>
+    <li><a href="/schedule">Schedule a meeting</a>, then <a href="/join">join it</a> as moderator, participant or guest.</li>
+    <li>Paste <code>/webhooks/meethour</code> into the portal to <a href="/webhooks">receive webhooks</a>.</li>
+    <li>Try any endpoint in the <a href="/explorer">API Explorer</a>.</li>
+  </ol>
+  <div class="mh-form-actions mh-mt"><a class="mh-btn" href="/schedule">Next: schedule a meeting</a></div>
+</section>
+<%- include('partials/bottom') %>
