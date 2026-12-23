@@ -17,6 +17,7 @@ android {
         // Settings from gradle.properties (or -P on the command line). No Meet Hour credentials go into the app.
         buildConfigField 'String', 'MEETHOUR_BACKEND_URL', "\"${providers.gradleProperty('MEETHOUR_BACKEND_URL').getOrElse('')}\""
         buildConfigField 'String', 'MEETHOUR_SERVER_URL', "\"${providers.gradleProperty('MEETHOUR_SERVER_URL').getOrElse('https://meethour.io')}\""
+        buildConfigField 'String', 'MEETHOUR_API_URL', "\"${providers.gradleProperty('MEETHOUR_API_URL').getOrElse('https://api.meethour.io')}\""
     }
 
     buildFeatures {
@@ -34,6 +35,13 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // java.time (used by the Java SDK and the date helpers) on Android 7.x.
+        coreLibraryDesugaringEnabled = true
+    }
+
+    testOptions {
+        // Robolectric tests inflate the app's layouts and read its resources.
+        unitTests.includeAndroidResources = true
     }
 
     packaging {
@@ -49,6 +57,13 @@ dependencies {
     implementation 'com.google.android.material:material:1.14.0'
     implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0'
     implementation('go.meethour.io.react:meet-hour-sdk:5.0.27') { transitive = true }
+    // Meet Hour Java SDK for the REST API (meetings, contacts, webinars...). Android already has org.json.
+    implementation("go.meethour.io.javasdk:meethour_sdk:${providers.gradleProperty('MEETHOUR_JAVA_SDK_VERSION').getOrElse('1.1.0')}") {
+        exclude group: 'org.json', module: 'json'
+    }
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
+    testImplementation 'androidx.test:core:1.7.0'
 }
