@@ -31,7 +31,7 @@ class _HomePageState extends State<HomePage> {
   bool _wasConnected = false;
 
   static const _steps = [
-    'Sign up at meethour.io for the Developer plan or higher. There is a 28-day free trial.',
+    'Sign up at meethour.io for the Developer plan or higher. The free trial is 2 days without a card, or 5 days if you add a card.',
     'In the Meet Hour dashboard, open the Developers menu and copy your Client ID, Client Secret and API Key.',
     'Put them, with your email and password, in your token backend (for example the Node.js example\'s .env). They never go into this app.',
     'Enter the backend URL on the Settings screen (or build with --dart-define=MEETHOUR_BACKEND_URL=...) and tap “Connect”.',
