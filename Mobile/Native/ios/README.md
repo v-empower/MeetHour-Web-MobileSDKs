@@ -49,9 +49,13 @@ hide invite functions), token backend URL. Shared design colours.
 
 ## Using the SDK via Swift Package Manager (SPM)
 
-Consumers then use File → Add Package Dependencies with https://github.com/v-empower/meethour-ios-sdk-releases, Pick 
-1. MeetHourSDK-Native (For ObjC/Swift/Flutter projects)
-2. MeetHourSDK-ReactNative.(For React Native project.)
+In Xcode use File → Add Package Dependencies with https://github.com/v-empower/meethour-ios-sdk-releases, choose the exact version, and pick one product:
+1. `MeetHourSDK` (for Objective-C, Swift and Flutter apps)
+2. `MeetHourSDK-ReactNative` (for React Native apps)
+3. `MeetHourBroadcastExtension` (optional, link it to a Broadcast Upload Extension target for screen sharing)
+
+The minimum deployment target is iOS 15.1. These examples use CocoaPods with MeetHourSDK 5.0.31 (below); for SPM,
+note that the release tags 5.0.28 to 5.0.31 currently point to missing downloads, so pick 5.0.27 there.
 
 ## Using the SDK via Cocoapods
 
@@ -69,7 +73,7 @@ For Apple M1 Silicon Chip
 arch -x86_64 pod update MeetHourSDK or arch -x86_64 pod install --repo-update
 ```
 
-## Latest Verion - 5.0.31
+## Latest Version - 5.0.31
 
 This repository contains the binaries for the **[Meet Hour]() iOS SDK**. Each
 release is tagged in this repository and is composed of 2 frameworks:
@@ -91,7 +95,7 @@ do so, add the `MeetHourSDK` dependency to your existing `Podfile` or create
 a new one following this example:
 
 ```
-platform :ios, '13.1'
+platform :ios, '15.1'
 
 target 'MeetHourSDKTest' do
     pod 'MeetHourSDK', '~> 5.0.31'
@@ -188,4 +192,4 @@ The API is documented [here](API.md).
 Please report all issues related to this SDK to the [Meet Hour]() repository.
 
 [CocoaPods]: https://cocoapods.org/pods/MeetHourSDK
-[DownloadSDK]: https://github.com/v-empower/MeetHour-MobileSDKs
+[DownloadSDK]: https://github.com/v-empower/meethour-ios-sdk-releases

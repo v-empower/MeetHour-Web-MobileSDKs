@@ -62,6 +62,13 @@ is `localhost`.
 | Contacts | People you can invite to meetings (search, add, edit, delete; groups) | `contacts.listContacts`, `searchContacts`, `addContact`, `editContact`, `deleteContact`, `listGroups`, `addGroup`, `listGroupContacts` |
 | Recordings | Cloud recordings (play, delete, default storage) | `recordings.listRecordings`, `getRecording`, `deleteRecording`, `storage.saveDefaultStorage` |
 | Webinars | List and schedule (registration none / landing page / own page, capacity, "Notify people"). A webinar opens in tabs: **Overview** (details, role links, join with a role token), **Registration** (mode, capacity, closing time, form fields, questions, landing page, media, price, reminders, banner), **Registrants** (view with join link, resend, delete one or many, add, import from CSV / pasted lines / a contact group, export CSV), **Payments** and **People** (roles, main stage or backstage, invitations; an info notice where the server has no participants API yet). Needs the Webinar plan; otherwise an upgrade notice | `webinars.listWebinars`, `scheduleWebinar`, `viewWebinar`, `deleteWebinar`, `webinarToken`, `viewRegistration`, `updateRegistration`, `uploadRegistrationMedia`, `createRegistrant`, `listRegistrants`, `viewRegistrant`, `resendRegistrantEmail`, `deleteRegistrants`, `importRegistrants`, `exportRegistrants`, `listWebinarPayments`, `listParticipants`, `addParticipant`, `updateParticipant`, `removeParticipant` |
+| Hosts | Licensed hosts on your subscription and what they may do (add from contacts, permissions, remove) | `hosts.listHosts`, `addHost`, `deleteHost`, `getHostPermissions`, `saveHostPermissions`, `contacts.listContacts`, `subscriptions.mySubscription` |
+| Transcriptions | Quota, list, transcript viewer | `recordings.getTranscriptionQuota`, `listTranscriptions`, `viewTranscription` |
+| Analytics | Usage for a date range, per-meeting analytics (v1.2 and v1.3), feedback | `analytics.usageAnalytics`, `listAnalytics`, `meetingAnalytics`, `meetingAnalyticsV13`, `meetingFeedback` |
+| Subscription | Plan, features, licences; pause, resume, cancel, switch, each behind a confirm (billing is real) | `subscriptions.mySubscription`, `listUserSubscriptions`, `refundPreview`, `updateLicenceQuantity`, `pauseSubscription`, `resumeSubscription`, `cancelSubscription`, `cancelScheduledChange`, `switchSubscription`, `account.getCurrentSubscriptionFeatures` |
+| Notifications | Inbox with unread badges, mark read, settings | `notifications.notificationCentre`, `markNotificationsRead`, `saveNotificationSettings` |
+| Webhooks | The receiver URL (`{backend origin}/webhooks/meethour`) and the events the token backend received | `GET {backend}/webhooks/events` |
+| API Explorer | Any of the SDK's endpoints by name, JSON body prefilled with the required fields, raw response | `client.call(name, body)` with `meetHourEndpoints` |
 
 Every screen ends with **API calls on this screen**: the SDK methods it uses and the last raw request and response.
 
@@ -80,7 +87,7 @@ Every screen ends with **API calls on this screen**: the SDK methods it uses and
     - [Android](#android)
       - [Gradle](#gradle)
       - [AndroidManifest.xml](#androidmanifestxml)
-      - [Minimum SDK Version 23](#minimum-sdk-version-23)
+      - [Minimum SDK Version 24](#minimum-sdk-version-24)
       - [Proguard](#proguard)
   - [Join A Meeting](#join-a-meeting)
     - [MeetHourMeetingOptions](#meetHourMeetingoptions)
@@ -378,7 +385,7 @@ Example:
 #### Podfile
 Ensure in your Podfile you have an entry like below declaring platform of 11.0 or above and disable BITCODE.
 ```
-platform :ios, '12.1'
+platform :ios, '15.1'
 
 ...
 
@@ -387,7 +394,6 @@ post_install do |installer|
   flutter_additional_ios_build_settings(target)
       target.build_configurations.each do |config|
         config.build_settings['ENABLE_BITCODE'] = 'NO'
-        config.build_settings["EXCLUDED_ARCHS[sdk=iphonesimulator*]"] = "arm64"
          end
      end
    end
@@ -446,12 +452,12 @@ and `tools:replace="android:label"` to the application tag.
 </manifest>
 ```
 
-#### Minimum SDK Version 23
+#### Minimum SDK Version 24
 Update your minimum sdk version to 23 in android/app/build.gradle
 ```groovy
 defaultConfig {
     applicationId "go.meethour.io.flutter.sdk_example"
-    minSdkVersion 23 //Required for MeetHour
+    minSdkVersion 24 //Required for MeetHour
     targetSdkVersion 33
     versionCode flutterVersionCode.toInteger()
     versionName flutterVersionName

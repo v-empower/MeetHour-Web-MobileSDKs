@@ -9,7 +9,9 @@ import 'package:http/http.dart' as http;
 /// - `POST {backendUrl}/token` -> `{"access_token": "...", "expires_in": 604800}`
 /// - `POST {backendUrl}/jwt` with `{"meeting_id": "...", "contact_id": 12}` -> `{"jwt": "...", "pcode": "..."}`
 ///
-/// The Node.js example's `/api` implements both. Any backend with the same two routes works.
+/// The Node.js example's `/api` implements both. Any backend with the same two routes works. Optional, for the
+/// Webhooks screen: `GET {backendUrl}/webhooks/events` -> `{"events": [...]}`, the webhooks the backend received
+/// at `{origin}/webhooks/meethour` (a phone can't receive webhooks itself).
 class TokenBackend {
   TokenBackend(this.baseUrl, {http.Client? httpClient}) : _http = httpClient ?? http.Client();
 
@@ -35,16 +37,34 @@ class TokenBackend {
   Future<Map<String, dynamic>> fetchMeetingJwt(String meetingId, {int? contactId}) =>
       _post('jwt', <String, dynamic>{'meeting_id': meetingId, if (contactId != null) 'contact_id': contactId});
 
-  Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> payload) async {
+  /// The last webhook events the backend received (newest first).
+  Future<List<Map<String, dynamic>>> fetchWebhookEvents() async {
+    final body = await _send('webhooks/events', null);
+    final events = body['events'];
+    if (events is! List) return const <Map<String, dynamic>>[];
+    return events.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  /// Where Meet Hour should send webhooks: the backend's origin plus `/webhooks/meethour` (the Node.js example).
+  String get webhookReceiverUrl {
+    final uri = Uri.tryParse(baseUrl.trim());
+    if (uri == null || !uri.hasScheme) return '';
+    return '${uri.origin}/webhooks/meethour';
+  }
+
+  Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> payload) => _send(path, payload);
+
+  /// POST with [payload], or GET when it is null.
+  Future<Map<String, dynamic>> _send(String path, Map<String, dynamic>? payload) async {
     if (baseUrl.trim().isEmpty) {
       throw TokenBackendException('Set the token backend URL on the Settings screen first.');
     }
     http.Response response;
     try {
-      response = await _http
-          .post(_url(path),
-              headers: const {'Content-Type': 'application/json', 'Accept': 'application/json'},
-              body: jsonEncode(payload))
+      const headers = {'Content-Type': 'application/json', 'Accept': 'application/json'};
+      response = await (payload == null
+              ? _http.get(_url(path), headers: headers)
+              : _http.post(_url(path), headers: headers, body: jsonEncode(payload)))
           .timeout(const Duration(seconds: 20));
     } on TimeoutException {
       throw TokenBackendException('The token backend did not answer within 20 s.');

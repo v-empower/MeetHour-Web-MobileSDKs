@@ -64,6 +64,9 @@ class MeetHourSession extends ChangeNotifier {
 
   bool get isConnected => _client != null;
 
+  /// The token backend at [backendUrl] (also for the Webhooks screen's events).
+  TokenBackend get tokenBackend => TokenBackend(backendUrl, httpClient: httpClient);
+
   MeetHourClient get client {
     final client = _client;
     if (client == null) {

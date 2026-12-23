@@ -47,7 +47,7 @@ hide invite functions), token backend URL. Shared design colours.
 
 # SDK reference
 
-## Latest Verion - 5.0.27
+## Latest Version - 5.0.27
 
 The Meet Hour Android SDK provides the same user experience as the Meet Hour app,
 in a customizable way which you can embed in your apps.
@@ -62,7 +62,7 @@ complexity of building and installing your own SDK artifacts/binaries.
 
 In your project, add the Maven repository
 `https://repo.meethour.io/maven/releases` and the
-dependency `go.meethour.io.react:meet-hour-sdk:5.0.14` into your `build.gradle` files.
+dependency `go.meethour.io.react:meet-hour-sdk:5.0.27` into your `build.gradle` files. The SDK needs `minSdkVersion` 24.
 
 The repository typically goes into the `build.gradle` file in the root of your project:
 
@@ -70,10 +70,9 @@ The repository typically goes into the `build.gradle` file in the root of your p
 allprojects {
     repositories {
         google()
-        jcenter()
-        mavenCentral() {
-            url "https://repo.meethour.io/maven/releases"
-        }
+        mavenCentral()
+        maven { url "https://www.jitpack.io" }
+        maven { url "https://repo.meethour.io/maven/releases" }
     }
 }
 ```
@@ -83,6 +82,6 @@ Dependency definitions belong in the individual module `build.gradle` files:
 ```gradle
 dependencies {
     // (other dependencies)
-    implementation ('go.meethour.io.react:meet-hour-sdk:5.0.14') { transitive = true }
+    implementation ('go.meethour.io.react:meet-hour-sdk:5.0.27') { transitive = true }
 }
 ```
