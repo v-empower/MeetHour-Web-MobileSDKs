@@ -43,26 +43,33 @@ $room = function (array $w): string {
 <?php endif; ?>
 
 <?php if ($connected && !$planMissing): ?>
-<section class="mh-card">
-  <div class="mh-card-header"><h2>Schedule a webinar</h2></div>
-  <form class="mh-form" method="post" action="<?= $this->e($this->url('webinars')) ?>">
+<section class="mh-schedule-layout" aria-labelledby="w-schedule">
+  <form class="mh-form mh-schedule-main" method="post" action="<?= $this->e($this->url('webinars')) ?>">
     <?= $this->csrf() ?>
-    <div class="mh-field"><label for="w-title">Title</label><input class="mh-input" id="w-title" name="title" required placeholder="Product launch"></div>
-    <div class="mh-form-row">
-      <div class="mh-field"><label for="w-start">Starts</label><input class="mh-input" id="w-start" name="start" type="datetime-local" required value="<?= $this->e($start) ?>"></div>
-      <div class="mh-field"><label for="w-end">Ends</label><input class="mh-input" id="w-end" name="end" type="datetime-local" required value="<?= $this->e($end) ?>"></div>
-      <div class="mh-field"><label for="w-tz">Time zone</label>
-        <select class="mh-select" id="w-tz" name="timezone">
-          <?php if ($timezones === []): ?><option><?= $this->e($tz) ?></option><?php endif; ?>
-          <?php foreach ($timezones as $zone): $value = $this->pick($zone, ['value'], ''); if ($value === '') { continue; } ?>
-            <option value="<?= $this->e($value) ?>"<?= $value === $tz ? ' selected' : '' ?>><?= $this->e($this->pick($zone, ['name', 'value'])) ?></option>
-          <?php endforeach; ?>
-        </select>
+    <h2 id="w-schedule">Schedule a webinar</h2>
+    <fieldset class="mh-section">
+      <legend class="mh-section-title"><span class="mh-step">1</span>Basics</legend>
+      <div class="mh-field"><label for="w-title">Title</label><input class="mh-input" id="w-title" name="title" required placeholder="Product launch"></div>
+      <div class="mh-field"><label for="w-video">Prerecorded video (optional)</label><input class="mh-input" id="w-video" name="video_url" type="url" placeholder="https://… or a YouTube ID"><span class="mh-hint">Plays full screen for visitors at the start time.</span></div>
+      <label class="mh-check"><input type="checkbox" name="visitors" value="1" checked> Audience (visitors watch and raise a hand to speak)</label>
+    </fieldset>
+    <fieldset class="mh-section">
+      <legend class="mh-section-title"><span class="mh-step">2</span>When</legend>
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="w-start">Starts</label><input class="mh-input" id="w-start" name="start" type="datetime-local" required value="<?= $this->e($start) ?>"></div>
+        <div class="mh-field"><label for="w-end">Ends</label><input class="mh-input" id="w-end" name="end" type="datetime-local" required value="<?= $this->e($end) ?>"></div>
+        <div class="mh-field"><label for="w-tz">Time zone</label>
+          <select class="mh-select" id="w-tz" name="timezone">
+            <?php if ($timezones === []): ?><option><?= $this->e($tz) ?></option><?php endif; ?>
+            <?php foreach ($timezones as $zone): $value = $this->pick($zone, ['value'], ''); if ($value === '') { continue; } ?>
+              <option value="<?= $this->e($value) ?>"<?= $value === $tz ? ' selected' : '' ?>><?= $this->e($this->pick($zone, ['name', 'value'])) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
       </div>
-    </div>
-    <label class="mh-check"><input type="checkbox" name="visitors" value="1" checked> Audience (visitors watch and raise a hand to speak)</label>
-    <fieldset class="mh-fieldset mh-mt">
-      <legend>Registration</legend>
+    </fieldset>
+    <fieldset class="mh-section">
+      <legend class="mh-section-title"><span class="mh-step">3</span>Registration</legend>
       <div class="mh-form-row">
         <div class="mh-field"><label for="w-reg">Registration</label>
           <select class="mh-select" id="w-reg" name="registration_mode">
@@ -76,8 +83,8 @@ $room = function (array $w): string {
       </div>
       <p class="mh-hint">Fields, questions, price and reminders are on the webinar's Registration tab.</p>
     </fieldset>
-    <fieldset class="mh-fieldset mh-mt">
-      <legend>People</legend>
+    <fieldset class="mh-section">
+      <legend class="mh-section-title"><span class="mh-step">4</span>People</legend>
       <?php for ($i = 0; $i < 3; $i++): ?>
         <div class="mh-form-row">
           <div class="mh-field"><label for="p-name-<?= $i ?>">Name</label><input class="mh-input" id="p-name-<?= $i ?>" name="people[<?= $i ?>][name]"></div>
@@ -90,9 +97,8 @@ $room = function (array $w): string {
         </div>
       <?php endfor; ?>
       <p class="mh-hint">You are always added as the first moderator. Leave rows empty to skip them.</p>
+      <label class="mh-check"><input type="checkbox" name="notify" value="1"> Notify people (e-mail each person their role link)</label>
     </fieldset>
-    <div class="mh-field"><label for="w-video">Prerecorded video (optional)</label><input class="mh-input" id="w-video" name="video_url" type="url" placeholder="https://… or a YouTube ID"><span class="mh-hint">Plays full screen for visitors at the start time.</span></div>
-    <label class="mh-check mh-mt"><input type="checkbox" name="notify" value="1"> Notify people (e-mail each person their role link)</label>
     <div class="mh-form-actions"><button type="submit" class="mh-btn">Schedule webinar</button></div>
   </form>
 </section>

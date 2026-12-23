@@ -23,29 +23,41 @@ function meethour_example_connected(): bool
     return function_exists('mhvconf_meethour_client') && get_option('meethour_access_token', '') !== '';
 }
 
-/** Sidebar entries: [section, label, URL, current?]. */
+/** Sidebar entries: [section, label, URL, current?, icon] (icon names from assets/meethour-ui.css, mh-ico-*). */
 function meethour_example_nav(): array
 {
-    $page = function (string $slug, string $label) {
+    $page = function (string $slug, string $label, string $icon) {
         $p = get_page_by_path($slug);
         $url = $slug === 'home' ? home_url('/') : ($p ? get_permalink($p) : home_url('/' . $slug . '/'));
         $current = $slug === 'home' ? is_front_page() : is_page($slug);
 
-        return ['Site', $label, $url, $current];
+        return ['Site', $label, $url, $current, $icon];
     };
-    $admin = function (string $label, string $path) {
-        return ['Plugin screens (wp-admin)', $label, admin_url($path), false];
+    $admin = function (string $label, string $path, string $icon) {
+        return ['Plugin screens (wp-admin)', $label, admin_url($path), false, $icon];
     };
 
     return [
-        $page('home', 'Home'),
-        $page('meeting', 'Meeting shortcode'),
-        $page('webinar', 'Webinar shortcode'),
-        $page('recording', 'Recording shortcode'),
-        $admin('Settings & token', 'admin.php?page=meethour-settings'),
-        $admin('Quick Meeting', 'admin.php?page=meethour-instant'),
-        $admin('Schedule Meeting', 'post-new.php?post_type=mhvconf_meetings'),
-        $admin('Meetings', 'edit.php?post_type=mhvconf_meetings'),
-        $admin('Recordings', 'edit.php?post_type=mhvconf_recordings'),
+        $page('home', 'Home', 'home'),
+        $page('meeting', 'Meeting shortcode', 'join'),
+        $page('webinar', 'Webinar shortcode', 'webinars'),
+        $page('recording', 'Recording shortcode', 'recordings'),
+        $admin('Settings & token', 'admin.php?page=meethour-settings', 'settings'),
+        $admin('Quick Meeting', 'admin.php?page=meethour-instant', 'plus'),
+        $admin('Schedule Meeting', 'post-new.php?post_type=mhvconf_meetings', 'schedule'),
+        $admin('Meetings', 'edit.php?post_type=mhvconf_meetings', 'meetings'),
+        $admin('Recordings', 'edit.php?post_type=mhvconf_recordings', 'recordings'),
     ];
+}
+
+/** Icon of the page being shown, for the header card (same names as the sidebar). */
+function meethour_example_icon(): string
+{
+    foreach (meethour_example_nav() as $item) {
+        if ($item[3]) {
+            return $item[4];
+        }
+    }
+
+    return 'home';
 }

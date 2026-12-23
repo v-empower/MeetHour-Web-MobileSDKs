@@ -10,9 +10,9 @@ $connected = meethour_example_connected();
 $pluginActive = function_exists('mhvconf_meethour_client');
 ?>
 <div class="mh-page-header">
-  <div>
-    <h1>Welcome</h1>
-    <p>Connect your Meet Hour developer account, then schedule your first meeting.</p>
+  <div class="mh-page-title">
+    <span class="mh-icon-chip"><i class="mh-ico mh-ico-home" aria-hidden="true"></i></span>
+    <div><h1>Welcome</h1><p>Connect your Meet Hour developer account, then schedule your first meeting.</p></div>
   </div>
   <a class="mh-btn" href="<?php echo esc_url(admin_url($connected ? 'post-new.php?post_type=mhvconf_meetings' : 'admin.php?page=meethour-settings')); ?>"><?php echo $connected ? 'Next: schedule a meeting' : 'Connect your account'; ?></a>
 </div>
