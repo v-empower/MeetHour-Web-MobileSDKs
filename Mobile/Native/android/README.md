@@ -5,7 +5,7 @@
 
 # Steps to Integrate:
 
-1. Signup for Meet Hour (https://meethour.io) and signup for Developer or Higher plan. Currently we offer 28 days free trial.
+1. Signup for Meet Hour (https://meethour.io) and signup for Developer or Higher plan. The free trial is 2 days without a card, or 5 days if you add a card.
 2. Once you signup for developer plan, and go to our Dashboard - (https://portal.meethour.io) and tap on "Developers" menu.
 3. Now copy and Client ID & Client Secret and keep it handy with you.
 4. Go to our API documentation and hit Login API to get oAuth Access Token - (https://bit.ly/3E2hKU7)
@@ -18,7 +18,7 @@ id: dev-guide-android-sdk
 title: Meet Hour Android SDK
 ---
 
-## Latest Verion - 5.0.27
+## Latest Version - 5.0.27
 
 The Meet Hour Android SDK provides the same user experience as the Meet Hour app,
 in a customizable way which you can embed in your apps.
@@ -33,7 +33,7 @@ complexity of building and installing your own SDK artifacts/binaries.
 
 In your project, add the Maven repository
 `https://repo.meethour.io/maven/releases` and the
-dependency `go.meethour.io.react:meet-hour-sdk:5.0.14` into your `build.gradle` files.
+dependency `go.meethour.io.react:meet-hour-sdk:5.0.27` into your `build.gradle` files. The SDK needs `minSdkVersion` 24.
 
 The repository typically goes into the `build.gradle` file in the root of your project:
 
@@ -41,10 +41,9 @@ The repository typically goes into the `build.gradle` file in the root of your p
 allprojects {
     repositories {
         google()
-        jcenter()
-        mavenCentral() {
-            url "https://repo.meethour.io/maven/releases"
-        }
+        mavenCentral()
+        maven { url "https://www.jitpack.io" }
+        maven { url "https://repo.meethour.io/maven/releases" }
     }
 }
 ```
@@ -54,6 +53,6 @@ Dependency definitions belong in the individual module `build.gradle` files:
 ```gradle
 dependencies {
     // (other dependencies)
-    implementation ('go.meethour.io.react:meet-hour-sdk:5.0.14') { transitive = true }
+    implementation ('go.meethour.io.react:meet-hour-sdk:5.0.27') { transitive = true }
 }
 ```
