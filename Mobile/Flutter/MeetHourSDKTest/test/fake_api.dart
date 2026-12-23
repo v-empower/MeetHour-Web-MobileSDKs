@@ -21,6 +21,15 @@ class FakeApi {
     {'id': 12, 'first_name': 'Omar', 'last_name': 'Khan', 'email': 'omar@example.com', 'registered_at': '2026-12-21 11:30:00'},
   ];
 
+  final List<Map<String, dynamic>> hosts = [
+    {'host_id': 8, 'first_name': 'Alex', 'last_name': 'Morgan', 'email': 'alex@example.com'},
+  ];
+
+  final List<Map<String, dynamic>> notifications = [
+    {'id': 1, 'title': 'Recording ready', 'message': 'Client call recording is ready.', 'is_read': 0, 'created_at': '2026-12-23 09:00:00'},
+    {'id': 2, 'title': 'Invoice paid', 'message': 'Thanks for your payment.', 'is_read': 1, 'created_at': '2026-12-22 09:00:00'},
+  ];
+
   final List<Map<String, dynamic>> participants = [
     {'id': 'p1', 'name': 'Sam Lee', 'email': 'sam@example.com', 'role': 'panelist', 'initialDestination': 'backstage', 'joinUrl': 'https://meethour.io/MHR222?mt=p1'},
   ];
@@ -244,6 +253,73 @@ class FakeApi {
           'jwt': 'role-jwt',
           'joinURL': 'https://meethour.io/MHR222?pcode=p1&mt=role-jwt',
         });
+      case '/api/webhooks/events':
+        return _json({
+          'events': [
+            {'type': 'meeting.started', 'id': 'evt_1', 'receivedAt': '2026-12-23T10:00:00Z', 'verified': true, 'signature': 'valid', 'payload': {'meeting_id': 'MHR111'}},
+            {'type': 'recording.ready', 'id': 'evt_2', 'receivedAt': '2026-12-23T09:00:00Z', 'verified': false, 'signature': 'invalid', 'payload': {}},
+          ],
+        });
+      case '/api/v1.2/customer/hosts':
+        return _json({'success': true, 'hosts': hosts});
+      case '/api/v1.2/customer/addhost':
+        hosts.add({'host_id': 9, 'first_name': 'Taylor', 'last_name': 'Brooks', 'email': 'taylor@example.com'});
+        return _json({'success': true, 'message': 'Host added'});
+      case '/api/v1.2/customer/deletehost':
+        hosts.removeWhere((h) => h['host_id'] == body['host_id']);
+        return _json({'success': true});
+      case '/api/v1.2/customer/gethostpermissions':
+        return _json({'success': true, 'permissions': {'create_contact': 1, 'get_own_recordings': 1}});
+      case '/api/v1.2/customer/savehostpermissions':
+        return _json({'success': true});
+      case '/api/v1.2/subscription/mysubscription':
+        return _json({'success': true, 'subscription': {'subscription_id': 77, 'plan_name': 'Developer', 'status': 'active', 'quantity': 3, 'next_billing_date': '2027-01-23', 'price': '\$40'}});
+      case '/api/v1.2/customer/currentSubscriptionFeatures':
+        return _json({'success': true, 'features': {'webinar_mode': 0, 'recording': 1, 'max_participants': 100}});
+      case '/api/v1.2/customer/list_user_subcriptions':
+        return _json({'success': true, 'subscriptions': [
+          {'subscription_id': 77, 'plan_name': 'Developer', 'status': 'active'},
+          {'subscription_id': 78, 'plan_name': 'Webinar', 'status': 'trial'},
+        ]});
+      case '/api/v1.2/subscription/updateLicenceQty':
+      case '/api/v1.2/subscription/pauseSubscription':
+      case '/api/v1.2/subscription/resumeSubscription':
+      case '/api/v1.2/subscription/cancelSubscription':
+      case '/api/v1.2/subscription/cancelScheduledChange':
+      case '/api/v1.2/customer/switch-subscription':
+        return _json({'success': true, 'message': 'Done'});
+      case '/api/v1.2/customer/transcriptionquota':
+        return _json({'success': true, 'quota': {'used_min': 12, 'max_transcription_min': 600, 'remaining_min': 588}});
+      case '/api/v1.2/customer/transcriptionslist':
+        return _json({'success': true, 'transcriptions': [
+          {'transcription_id': 5, 'topic': 'Client call', 'created_at': '2026-12-20 10:00:00', 'language': 'en'},
+        ]});
+      case '/api/v1.2/customer/viewtranscription':
+        return _json({'success': true, 'transcription': {'transcript': [
+          {'speaker': 'Alex', 'time': '00:01', 'text': 'Hello everyone.'},
+          {'speaker': 'Sam', 'time': '00:05', 'text': 'Hi Alex.'},
+        ]}});
+      case '/api/v1.2/customer/usage_analytics':
+        return _json({'success': true, 'usage': {'total_meetings': 14, 'total_minutes': 620, 'total_participants': 51}});
+      case '/api/v1.2/customer/analytics':
+        return _json({'success': true, 'meeting_analytics': [
+          {'meeting_id': 'MHR111', 'topic': 'Client call', 'meeting_date': '2026-12-20 10:00:00', 'participants': 4, 'duration': '45 min'},
+        ]});
+      case '/api/v1.2/customer/meeting_feedback':
+        return _json({'success': true, 'feedback': [
+          {'meeting_id': 'MHR111', 'topic': 'Client call', 'rating': 5, 'comment': 'Great audio', 'name': 'Alex'},
+        ]});
+      case '/api/v1.2/customer/meeting_analytics':
+        return _json({'success': true, 'analytics': {'meeting_id': body['meeting_id'], 'peak_participants': 4}});
+      case '/api/v1.2/customer/notification_centre':
+        return _json({'success': true, 'notifications': notifications});
+      case '/api/v1.2/customer/notification_centre/read':
+        for (final n in notifications) {
+          if (body['all'] == 1 || (body['ids'] as List).contains(n['id'])) n['is_read'] = 1;
+        }
+        return _json({'success': true});
+      case '/api/v1.2/customer/notifications':
+        return _json({'success': true, 'message': 'Saved'});
       case '/api/v1.2/getjwt':
         return _json({'success': true, 'jwt': 'meeting-jwt'});
     }

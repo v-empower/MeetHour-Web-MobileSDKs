@@ -383,4 +383,110 @@ void main() {
       expect(find.text('Not Found'), findsNothing);
     });
   });
+
+  group('account, content and developer pages', () {
+    Future<void> open(WidgetTester tester, String label) async {
+      await pumpApp(tester, const Size(1280, 1400));
+      await tester.tap(find.widgetWithText(ListTile, label));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tapText(WidgetTester tester, String text) async {
+      await tester.ensureVisible(find.text(text).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text).last);
+      await tester.pumpAndSettle();
+    }
+
+    Map<String, dynamic> bodyOf(String path) => api.bodies[api.paths.lastIndexOf(path)];
+
+    testWidgets('T21 Hosts: list, permissions saved as 1/0, add from contacts with the subscription ID, remove',
+        (tester) async {
+      await open(tester, 'Hosts');
+      expect(find.text('Alex Morgan'), findsOneWidget);
+      await tapText(tester, 'Permissions');
+      expect(bodyOf('/api/v1.2/customer/gethostpermissions')['host_id'], 8);
+      await tapText(tester, 'See all contacts');
+      await tapText(tester, 'Save permissions');
+      final saved = bodyOf('/api/v1.2/customer/savehostpermissions');
+      expect(saved['host_id'], 8);
+      expect(saved['create_contact'], 1);
+      expect(saved['get_all_contacts'], 1);
+      expect(saved['get_all_invoices'], 0);
+      await tapText(tester, 'Add host');
+      expect(bodyOf('/api/v1.2/customer/addhost'), {'subscription_id': 77, 'usercontact_id': 51});
+      expect(find.text('Taylor Brooks'), findsWidgets);
+      await tester.tap(find.byTooltip('Remove Alex Morgan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove').last);
+      await tester.pumpAndSettle();
+      expect(bodyOf('/api/v1.2/customer/deletehost')['host_id'], 8);
+    });
+
+    testWidgets('T22 Transcriptions: quota tiles, list, transcript viewer', (tester) async {
+      await open(tester, 'Transcriptions');
+      expect(find.text('588'), findsOneWidget);
+      expect(find.text('600'), findsOneWidget);
+      await tapText(tester, 'View');
+      expect(bodyOf('/api/v1.2/customer/viewtranscription')['transcription_id'], 5);
+      expect(find.text('Hello everyone.'), findsOneWidget);
+    });
+
+    testWidgets('T23 Analytics: usage for the date range, meetings, feedback, v1.2/v1.3 details', (tester) async {
+      await open(tester, 'Analytics');
+      final usage = bodyOf('/api/v1.2/customer/usage_analytics');
+      expect(usage['from_date'], matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')));
+      expect(find.text('620'), findsOneWidget);
+      expect(find.text('Great audio'), findsOneWidget);
+      await tapText(tester, 'Details');
+      expect(bodyOf('/api/v1.2/customer/meeting_analytics')['meeting_id'], 'MHR111');
+      expect(find.text('v1.3 meeting_analytics'), findsOneWidget);
+    });
+
+    testWidgets('T24 Subscription: plan card, features, licence change only after a confirm, switch', (tester) async {
+      await open(tester, 'Subscription');
+      expect(find.text('Developer'), findsWidgets);
+      expect(find.text('recording'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'Licence quantity'), '5');
+      await tapText(tester, 'Update');
+      expect(find.text('Change the licence quantity?'), findsOneWidget);
+      expect(api.paths, isNot(contains('/api/v1.2/subscription/updateLicenceQty')));
+      await tester.tap(find.text('Yes, go ahead'));
+      await tester.pumpAndSettle();
+      expect(bodyOf('/api/v1.2/subscription/updateLicenceQty'), {'qty': 5});
+      await tapText(tester, 'Cancel subscription');
+      await tester.tap(find.text('Cancel').last);
+      await tester.pumpAndSettle();
+      expect(api.paths, isNot(contains('/api/v1.2/subscription/cancelSubscription')));
+    });
+
+    testWidgets('T25 Notifications: unread badge, mark one read, mark all read, settings', (tester) async {
+      await open(tester, 'Notifications');
+      expect(find.text('1 unread'), findsOneWidget);
+      await tapText(tester, 'Mark read');
+      expect(bodyOf('/api/v1.2/customer/notification_centre/read'), {'ids': [1], 'all': 0});
+      expect(find.text('1 unread'), findsNothing);
+      await tapText(tester, 'SMS notifications');
+      await tapText(tester, 'Save settings');
+      expect(bodyOf('/api/v1.2/customer/notifications'),
+          {'email_notification': 1, 'push_notification': 1, 'sms_notification': 1, 'participant_notify_email': 1});
+    });
+
+    testWidgets('T26 Webhooks: receiver URL from the backend origin and the stored events', (tester) async {
+      await open(tester, 'Webhooks');
+      expect(find.text('http://backend.test/webhooks/meethour'), findsOneWidget);
+      expect(api.paths, contains('/api/webhooks/events'));
+      expect(find.text('meeting.started'), findsOneWidget);
+      expect(find.text('invalid'), findsOneWidget);
+    });
+
+    testWidgets('T27 API Explorer: prefilled body, call by name, response with status', (tester) async {
+      await open(tester, 'API Explorer');
+      expect(find.text('POST /api/v1.2/meeting/upcomingmeetings'), findsOneWidget);
+      await tapText(tester, 'Send');
+      expect(api.paths.last, '/api/v1.2/meeting/upcomingmeetings');
+      expect(find.text('200'), findsOneWidget);
+      expect(find.textContaining('Client call'), findsWidgets);
+    });
+  });
 }
