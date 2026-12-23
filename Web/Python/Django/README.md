@@ -11,7 +11,7 @@ every other Meet Hour web example (`Web/_shared`), with no CSS framework.
 
 - Python **3.11** (oldest supported, the SDK's minimum) to **3.15** (newest, tested).
 - Django 6.1 on Python 3.12+; Django 5.2 LTS on Python 3.11 (pip picks it automatically). No database.
-- A Meet Hour Developer plan account ([sign up](https://meethour.io)).
+- A Meet Hour Developer plan account ([sign up](https://meethour.io)). The free trial is 2 days without a card, or 5 days if you add a card.
 
 ## Setup
 
