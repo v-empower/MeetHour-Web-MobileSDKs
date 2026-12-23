@@ -75,8 +75,8 @@ small backend that holds them (in its `.env`) and signs in to Meet Hour on their
 
 | Route | Body | Answer | Used by |
 |---|---|---|---|
-| `POST {BACKEND}/token` | `{}` | `{"access_token": "...", "expires_in": 604800}` | Flutter (mobile and web), React Native: they call the API with `MeetHourClient(accessToken)` |
-| `POST {BACKEND}/jwt` | `{"meeting_id": "MHR...", "contact_id": 12}` (`contact_id` optional) | `{"jwt": "...", "pcode": "..."}` | Native Android and iOS examples, which have no REST client |
+| `POST {BACKEND}/token` | `{}` | `{"access_token": "...", "expires_in": 604800}` | Flutter (mobile and web), React Native, native Android (Java SDK) and native iOS (Swift SDK `MeetHourAPI`): they call the API with the access token |
+| `POST {BACKEND}/jwt` | `{"meeting_id": "MHR...", "contact_id": 12}` (`contact_id` optional) | `{"jwt": "...", "pcode": "..."}` | Joining a meeting with a role: native Android and iOS (the conference SDK takes the JWT); the others can also use `meetings.generateJwt` |
 | `GET {BACKEND}/webhooks/events` (optional) | — | `{"events": [{"type", "id", "receivedAt", "verified", "signature": "valid" \| "invalid" \| "missing", "payload"}]}`, newest first, up to 50 | Webhooks screen of the mobile and SPA examples. The backend receives the webhooks at `{origin}/webhooks/meethour` and checks the signature |
 
 Errors: an HTTP status of 400 or more with `{"message": "..."}`; the apps show the message.
