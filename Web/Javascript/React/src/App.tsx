@@ -8,7 +8,7 @@ import { Join, MeetingDetails, Meetings, Schedule } from './pages/Meetings';
 import { Contacts, Hosts } from './pages/People';
 import { Home, Settings } from './pages/Start';
 import { Webinars } from './pages/Webinars';
-import { useRoute, useSession } from './ui';
+import { PageIcon, useRoute, useSession } from './ui';
 
 type PageProps = { params: Record<string, string> };
 
@@ -31,36 +31,46 @@ const ROUTES: Record<string, { nav: string; title: string; component: ComponentT
   explorer: { nav: 'API Explorer', title: 'API Explorer', component: Explorer }
 };
 
-const NAV: [string, [string, string][]][] = [
-  ['Start', [['Home', 'home'], ['Settings', 'settings']]],
-  ['Meetings', [['Meetings', 'meetings'], ['Schedule', 'schedule'], ['Join', 'join']]],
-  ['People', [['Contacts', 'contacts'], ['Hosts', 'hosts']]],
-  ['Content', [['Recordings', 'recordings'], ['Transcriptions', 'transcriptions']]],
-  ['Insights', [['Analytics', 'analytics']]],
-  ['Webinars', [['Webinars', 'webinars']]],
-  ['Account', [['Subscription', 'subscription'], ['Notifications', 'notifications']]],
-  ['Developer', [['Webhooks', 'webhooks'], ['API Explorer', 'explorer']]]
+// [label, route, kit icon]
+const NAV: [string, [string, string, string][]][] = [
+  ['Start', [['Home', 'home', 'home'], ['Settings', 'settings', 'settings']]],
+  ['Meetings', [['Meetings', 'meetings', 'meetings'], ['Schedule', 'schedule', 'schedule'], ['Join', 'join', 'join']]],
+  ['People', [['Contacts', 'contacts', 'contacts'], ['Hosts', 'hosts', 'hosts']]],
+  ['Content', [['Recordings', 'recordings', 'recordings'], ['Transcriptions', 'transcriptions', 'transcriptions']]],
+  ['Insights', [['Analytics', 'analytics', 'analytics']]],
+  ['Webinars', [['Webinars', 'webinars', 'webinars']]],
+  ['Account', [['Subscription', 'subscription', 'subscription'], ['Notifications', 'notifications', 'notifications']]],
+  ['Developer', [['Webhooks', 'webhooks', 'webhooks'], ['API Explorer', 'explorer', 'explorer']]]
 ];
+const ICONS: Record<string, string> = Object.fromEntries(NAV.flatMap(([, items]) => items.map(([label, , icon]) => [label, icon])));
+// Schedule, Join and meeting details sit under Meetings in the breadcrumb.
+const UNDER_MEETINGS = ['schedule', 'join', 'meeting'];
 
 export default function App() {
   const route = useRoute();
   const s = useSession();
   const page = ROUTES[route.name] || ROUTES.home;
   const Component = page.component;
+  // meethour-ui.js draws the theme icon when it loads, before React has rendered the button.
+  useEffect(() => { window.MH?.setTheme(document.documentElement.getAttribute('data-theme') || 'light'); }, []);
   useEffect(() => {
     resetCalls();
     document.querySelector('.mh-app')?.classList.remove('mh-nav-open');
     window.scrollTo(0, 0);
   }, [route.hash]);
+  const name = ROUTES[route.name] ? route.name : 'home';
+  const trail = name === 'home' ? ['Home'] : UNDER_MEETINGS.includes(name) ? ['Meetings', page.title] : [page.nav];
   return (
     <div className="mh-app">
       <aside className="mh-sidebar" aria-label="Main navigation">
-        <div className="mh-brand"><img src="https://meethour.io/images/logo.SVG" alt="Meet Hour" /><small>Meet Hour · React</small></div>
+        <div className="mh-brand"><span className="mh-logo" role="img" aria-label="Meet Hour" /><small>SDK example · React</small></div>
         <nav className="mh-nav">
           {NAV.map(([section, items]) => (
             <div key={section} style={{ display: 'contents' }}>
               <div className="mh-nav-section">{section}</div>
-              {items.map(([label, key]) => <a key={key} href={`#/${key}`} aria-current={page.nav === label ? 'page' : undefined}>{label}</a>)}
+              {items.map(([label, key, icon]) => (
+                <a key={key} href={`#/${key}`} aria-current={page.nav === label ? 'page' : undefined}><i className={`mh-ico mh-ico-${icon}`} aria-hidden="true" />{label}</a>
+              ))}
             </div>
           ))}
         </nav>
@@ -68,16 +78,23 @@ export default function App() {
       <div className="mh-main">
         <header className="mh-topbar">
           <div className="mh-row">
-            <button type="button" className="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu">&#9776;</button>
-            <span className="mh-title">{page.title}</span>
+            <button type="button" className="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu"><i className="mh-ico mh-ico-menu" aria-hidden="true" /></button>
+            <ol className="mh-breadcrumb" aria-label="Breadcrumb">
+              <li><a href="#/home">Meet Hour</a></li>
+              {trail.map((t, i) => i === trail.length - 1
+                ? <li key={t} aria-current="page">{t}</li>
+                : <li key={t}><a href="#/meetings">{t}</a></li>)}
+            </ol>
           </div>
           <div className="mh-topbar-actions">
-            {s.token ? <span className="mh-badge mh-badge-success">Connected as {s.user.email || 'your account'}</span> : <a className="mh-badge mh-badge-muted" href="#/settings">Not connected</a>}
-            <button type="button" className="mh-btn mh-btn-ghost" data-mh-theme-toggle aria-label="Theme">&#9728;</button>
+            {s.token ? <span className="mh-badge mh-badge-success">Connected · {s.user.email || 'your account'}</span> : <a className="mh-badge mh-badge-muted" href="#/settings">Not connected</a>}
+            <button type="button" className="mh-icon-btn" data-mh-theme-toggle aria-label="Theme" />
           </div>
         </header>
         <main className="mh-content">
-          <Component key={route.hash} params={route.params} />
+          <PageIcon.Provider value={ICONS[page.nav] || 'home'}>
+            <Component key={route.hash} params={route.params} />
+          </PageIcon.Provider>
         </main>
       </div>
     </div>

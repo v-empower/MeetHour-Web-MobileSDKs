@@ -17,45 +17,45 @@
 <div class="mh-app">
   <aside class="mh-sidebar" aria-label="Main navigation">
     <div class="mh-brand">
-      <img src="https://meethour.io/images/logo.SVG" alt="Meet Hour">
-      <small>Meet Hour · jQuery</small>
+      <span class="mh-logo" role="img" aria-label="Meet Hour"></span>
+      <small>SDK example · jQuery</small>
     </div>
     <nav class="mh-nav">
       <div class="mh-nav-section">Start</div>
-      <a href="#/home">Home</a>
-      <a href="#/settings">Settings</a>
+      <a href="#/home"><i class="mh-ico mh-ico-home" aria-hidden="true"></i>Home</a>
+      <a href="#/settings"><i class="mh-ico mh-ico-settings" aria-hidden="true"></i>Settings</a>
       <div class="mh-nav-section">Meetings</div>
-      <a href="#/meetings">Meetings</a>
-      <a href="#/schedule">Schedule</a>
-      <a href="#/join">Join</a>
+      <a href="#/meetings"><i class="mh-ico mh-ico-meetings" aria-hidden="true"></i>Meetings</a>
+      <a href="#/schedule"><i class="mh-ico mh-ico-schedule" aria-hidden="true"></i>Schedule</a>
+      <a href="#/join"><i class="mh-ico mh-ico-join" aria-hidden="true"></i>Join</a>
       <div class="mh-nav-section">People</div>
-      <a href="#/contacts">Contacts</a>
-      <a href="#/hosts">Hosts</a>
+      <a href="#/contacts"><i class="mh-ico mh-ico-contacts" aria-hidden="true"></i>Contacts</a>
+      <a href="#/hosts"><i class="mh-ico mh-ico-hosts" aria-hidden="true"></i>Hosts</a>
       <div class="mh-nav-section">Content</div>
-      <a href="#/recordings">Recordings</a>
-      <a href="#/transcriptions">Transcriptions</a>
+      <a href="#/recordings"><i class="mh-ico mh-ico-recordings" aria-hidden="true"></i>Recordings</a>
+      <a href="#/transcriptions"><i class="mh-ico mh-ico-transcriptions" aria-hidden="true"></i>Transcriptions</a>
       <div class="mh-nav-section">Insights</div>
-      <a href="#/analytics">Analytics</a>
+      <a href="#/analytics"><i class="mh-ico mh-ico-analytics" aria-hidden="true"></i>Analytics</a>
       <div class="mh-nav-section">Webinars</div>
-      <a href="#/webinars">Webinars</a>
+      <a href="#/webinars"><i class="mh-ico mh-ico-webinars" aria-hidden="true"></i>Webinars</a>
       <div class="mh-nav-section">Account</div>
-      <a href="#/subscription">Subscription</a>
-      <a href="#/notifications">Notifications</a>
+      <a href="#/subscription"><i class="mh-ico mh-ico-subscription" aria-hidden="true"></i>Subscription</a>
+      <a href="#/notifications"><i class="mh-ico mh-ico-notifications" aria-hidden="true"></i>Notifications</a>
       <div class="mh-nav-section">Developer</div>
-      <a href="#/webhooks">Webhooks</a>
-      <a href="#/explorer">API Explorer</a>
+      <a href="#/webhooks"><i class="mh-ico mh-ico-webhooks" aria-hidden="true"></i>Webhooks</a>
+      <a href="#/explorer"><i class="mh-ico mh-ico-explorer" aria-hidden="true"></i>API Explorer</a>
     </nav>
   </aside>
 
   <div class="mh-main">
     <header class="mh-topbar">
       <div class="mh-row">
-        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu">&#9776;</button>
-        <span class="mh-title" id="topbar-title">Welcome</span>
+        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu"><i class="mh-ico mh-ico-menu" aria-hidden="true"></i></button>
+        <ol class="mh-breadcrumb" id="breadcrumb" aria-label="Breadcrumb"><li><a href="#/home">Meet Hour</a></li><li aria-current="page">Home</li></ol>
       </div>
       <div class="mh-topbar-actions">
         <a class="mh-badge mh-badge-muted" id="connection" href="#/settings">Not connected</a>
-        <button type="button" class="mh-btn mh-btn-ghost" data-mh-theme-toggle aria-label="Theme">&#9728;</button>
+        <button type="button" class="mh-icon-btn" data-mh-theme-toggle aria-label="Theme"></button>
       </div>
     </header>
     <main class="mh-content" id="content" aria-live="polite">

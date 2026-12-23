@@ -1,12 +1,12 @@
 // Shared building blocks: page frame, data loading, actions, and the kit's components as React.
-import { type FormEvent, type ReactNode, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { type FormEvent, type ReactNode, createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 
 import { getCalls, session, subscribe } from './backend';
 import { formValues } from './util';
 
 declare global {
   interface Window {
-    MH: { toast(m: string, kind?: string): void; confirm(m: string): Promise<boolean>; busy(b: Element | null, on: boolean): void };
+    MH: { toast(m: string, kind?: string): void; confirm(m: string): Promise<boolean>; busy(b: Element | null, on: boolean): void; setTheme(theme: string): void };
   }
 }
 
@@ -94,18 +94,29 @@ export function Form(props: { confirm?: string; className?: string; style?: Reac
   return <form id={props.id} className={props.className} style={props.style} onSubmit={submit}>{props.children}</form>;
 }
 
+// The current page's kit icon (mh-ico-<name>), set by App from the sidebar entry.
+export const PageIcon = createContext('home');
+
 export function Page(props: {
-  title: string; subtitle: string; methods: string[]; headerLink?: [string, string]; needsConnection?: boolean;
+  title: string; subtitle: string; methods: string[]; headerLink?: [string, string, string?]; needsConnection?: boolean;
   errors?: (ApiError | null | undefined)[]; notice?: string; infos?: string[]; children: ReactNode;
 }) {
   const s = useSession();
+  const icon = useContext(PageIcon);
   const error = (props.errors || []).find(Boolean);
   useEffect(() => { document.title = `${props.title} · Meet Hour · React`; }, [props.title]);
   return (
     <>
       <div className="mh-page-header">
-        <div><h1>{props.title}</h1><p>{props.subtitle}</p></div>
-        {props.headerLink && <a className="mh-btn" href={props.headerLink[0]}>{props.headerLink[1]}</a>}
+        <div className="mh-page-title">
+          <span className="mh-icon-chip"><i className={`mh-ico mh-ico-${icon}`} aria-hidden="true" /></span>
+          <div><h1>{props.title}</h1><p>{props.subtitle}</p></div>
+        </div>
+        {props.headerLink && (
+          <div className="mh-btn-group">
+            <a className="mh-btn" href={props.headerLink[0]}>{props.headerLink[2] && <i className={`mh-ico mh-ico-${props.headerLink[2]}`} aria-hidden="true" />}{props.headerLink[1]}</a>
+          </div>
+        )}
       </div>
       {props.notice && <div className="mh-alert mh-alert-success" role="status">{props.notice}</div>}
       {(props.infos || []).filter(Boolean).map(m => <div key={m} className="mh-alert mh-alert-info" role="status">{m}</div>)}
@@ -167,7 +178,7 @@ export const Stats = ({ items }: { items: [string, ReactNode][] }) => (
 );
 
 export const Tabs = ({ items, current }: { items: [string, string, string][]; current: string }) => (
-  <div className="mh-tabs" role="tablist">
+  <div className="mh-tabs" role="tablist" aria-label="Lists">
     {items.map(([key, label, href]) => <a key={key} role="tab" href={href} aria-selected={key === current ? 'true' : 'false'}>{label}</a>)}
   </div>
 );

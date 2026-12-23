@@ -130,7 +130,7 @@
 
   function updateBadge() {
     var b = document.getElementById('connection');
-    if (state.token) { b.className = 'mh-badge mh-badge-success'; b.textContent = 'Connected as ' + (state.user.email || 'your account'); b.removeAttribute('href'); }
+    if (state.token) { b.className = 'mh-badge mh-badge-success'; b.textContent = 'Connected · ' + (state.user.email || 'your account'); b.removeAttribute('href'); }
     else { b.className = 'mh-badge mh-badge-muted'; b.textContent = 'Not connected'; b.setAttribute('href', '#/settings'); }
   }
   function parseHash() {
@@ -152,12 +152,11 @@
   function render(flash) {
     var page = P[current.name], d = current.data;
     document.title = page.title + ' · Meet Hour · JavaScript';
-    document.getElementById('topbar-title').textContent = page.title;
+    document.getElementById('breadcrumb').innerHTML = window.MeetHourPages.breadcrumb(page, current.name);
     document.querySelectorAll('.mh-nav a').forEach(function (a) {
       if (a.getAttribute('data-page') === page.nav || a.textContent === page.nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    var h = '<div class="mh-page-header"><div><h1>' + esc(page.title) + '</h1><p>' + esc(page.subtitle) + '</p></div>' +
-      (page.headerLink ? '<a class="mh-btn" href="' + page.headerLink[0] + '">' + esc(page.headerLink[1]) + '</a>' : '') + '</div>';
+    var h = window.MeetHourPages.pageHeader(page);
     if (flash && flash.notice) h += '<div class="mh-alert mh-alert-success" role="status">' + esc(flash.notice) + '</div>';
     if (flash && flash.info) h += '<div class="mh-alert mh-alert-info" role="status">' + esc(flash.info) + '</div>';
     if (!api.connected && !page.noConnectWarning) {

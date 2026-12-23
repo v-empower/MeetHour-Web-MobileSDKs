@@ -119,7 +119,7 @@ jQuery(function ($) {
 
   function updateBadge() {
     var $b = $('#connection');
-    if (state.token) $b.attr('class', 'mh-badge mh-badge-success').text('Connected as ' + (state.user.email || 'your account')).removeAttr('href');
+    if (state.token) $b.attr('class', 'mh-badge mh-badge-success').text('Connected · ' + (state.user.email || 'your account')).removeAttr('href');
     else $b.attr({ 'class': 'mh-badge mh-badge-muted', href: '#/settings' }).text('Not connected');
   }
   function parseHash() {
@@ -146,10 +146,9 @@ jQuery(function ($) {
   function render(flash) {
     var page = P[current.name], d = current.data;
     document.title = page.title + ' · Meet Hour · jQuery';
-    $('#topbar-title').text(page.title);
+    $('#breadcrumb').html(window.MeetHourPages.breadcrumb(page, current.name));
     $('.mh-nav a').each(function () { if ($(this).text() === page.nav) $(this).attr('aria-current', 'page'); else $(this).removeAttr('aria-current'); });
-    var h = '<div class="mh-page-header"><div><h1>' + esc(page.title) + '</h1><p>' + esc(page.subtitle) + '</p></div>' +
-      (page.headerLink ? '<a class="mh-btn" href="' + page.headerLink[0] + '">' + esc(page.headerLink[1]) + '</a>' : '') + '</div>';
+    var h = window.MeetHourPages.pageHeader(page);
     if (flash && flash.notice) h += '<div class="mh-alert mh-alert-success" role="status">' + esc(flash.notice) + '</div>';
     if (flash && flash.info) h += '<div class="mh-alert mh-alert-info" role="status">' + esc(flash.info) + '</div>';
     if (!api.connected && !page.noConnectWarning) {
