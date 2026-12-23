@@ -75,8 +75,9 @@ small backend that holds them (in its `.env`) and signs in to Meet Hour on their
 
 | Route | Body | Answer | Used by |
 |---|---|---|---|
-| `POST {BACKEND}/token` | `{}` | `{"access_token": "...", "expires_in": 604800}` | Flutter (mobile and web), React Native: they call the API with `MeetHourClient(accessToken)` |
-| `POST {BACKEND}/jwt` | `{"meeting_id": "MHR...", "contact_id": 12}` (`contact_id` optional) | `{"jwt": "...", "pcode": "..."}` | Native Android and iOS examples, which have no REST client |
+| `POST {BACKEND}/token` | `{}` | `{"access_token": "...", "expires_in": 604800}` | Flutter (mobile and web), React Native, native iOS (Swift SDK `MeetHourAPI`): they call the API with `MeetHourClient(accessToken)` |
+| `POST {BACKEND}/jwt` | `{"meeting_id": "MHR...", "contact_id": 12}` (`contact_id` optional) | `{"jwt": "...", "pcode": "..."}` | Native Android and iOS examples (Join as moderator) |
+| `GET {BACKEND}/webhooks/events` | — | `{"events": [{"receivedAt", "type", "id", "signature", "verified", "payload"}]}` | Webhooks page of the SPA and mobile examples |
 
 Errors: an HTTP status of 400 or more with `{"message": "..."}`; the apps show the message.
 
