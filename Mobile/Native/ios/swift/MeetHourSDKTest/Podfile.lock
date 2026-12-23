@@ -13,13 +13,13 @@ PODS:
   - libwebp/sharpyuv (1.6.0)
   - libwebp/webp (1.6.0):
     - libwebp/sharpyuv
-  - MeetHourSDK (5.0.31):
-    - MeetHourSDK/Native (= 5.0.31)
-  - MeetHourSDK/Native (5.0.31):
+  - MeetHourSDK (5.0.27):
+    - MeetHourSDK/Native (= 5.0.27)
+  - MeetHourSDK/Native (5.0.27):
     - Giphy (= 2.2.12)
 
 DEPENDENCIES:
-  - MeetHourSDK (~> 5.0.31)
+  - MeetHourSDK (= 5.0.27)
 
 SPEC REPOS:
   trunk:
@@ -30,8 +30,8 @@ SPEC REPOS:
 SPEC CHECKSUMS:
   Giphy: 83628960ed04e1c3428ff1b4fb2b027f65e82f50
   libwebp: af5937a13536ef73f3784d69cc342b98961acf33
-  MeetHourSDK: b57764d1c7c8709dd2b747a6dc741b22020f168e
+  MeetHourSDK: a4e54dd32a5a87090babd9acce10ef359daea9be
 
-PODFILE CHECKSUM: b39ed869943700677922f97f52e347b26b855dda
+PODFILE CHECKSUM: 66658aaf23689a64a0d8bed9df8ffa0fdf3315c7
 
 COCOAPODS: 1.16.2

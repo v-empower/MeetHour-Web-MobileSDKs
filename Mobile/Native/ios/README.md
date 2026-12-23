@@ -2,7 +2,7 @@
 
 Two apps, [swift](swift/MeetHourSDKTest) (SwiftUI) and [objc](objc/MeetHourSDKTest) (UIKit), with the same pages as the
 web examples, in the Meet Hour design. They call the REST API with the Meet Hour Swift SDK (`MeetHourAPI`) and join
-meetings with the iOS conference SDK (`MeetHourSDK` 5.0.31 from CocoaPods). Each has a screen-sharing broadcast
+meetings with the iOS conference SDK (`MeetHourSDK` 5.0.27 from CocoaPods). Each has a screen-sharing broadcast
 extension whose code is the Swift SDK's `MeetHourBroadcastExtension` product (see "Screen sharing on iOS" below).
 
 ## Requirements
@@ -90,8 +90,7 @@ In Xcode use File → Add Package Dependencies with https://github.com/v-empower
 2. `MeetHourSDK-ReactNative` (for React Native apps)
 3. `MeetHourBroadcastExtension` (optional, link it to a Broadcast Upload Extension target for screen sharing)
 
-The minimum deployment target is iOS 15.1. These examples use CocoaPods with MeetHourSDK 5.0.31 (below); for SPM,
-note that the release tags 5.0.28 to 5.0.31 currently point to missing downloads, so pick 5.0.27 there.
+The minimum deployment target is iOS 15.1. These examples use CocoaPods with MeetHourSDK 5.0.27 (below); with SPM, pick 5.0.27 too.
 
 ## Using the SDK via Cocoapods
 
@@ -109,7 +108,7 @@ For Apple M1 Silicon Chip
 arch -x86_64 pod update MeetHourSDK or arch -x86_64 pod install --repo-update
 ```
 
-## Latest Version - 5.0.31
+## Latest Version - 5.0.27
 
 This repository contains the binaries for the **[Meet Hour]() iOS SDK**. Each
 release is tagged in this repository and is composed of 2 frameworks:
@@ -134,7 +133,7 @@ a new one following this example:
 platform :ios, '15.1'
 
 target 'MeetHourSDKTest' do
-    pod 'MeetHourSDK', '~> 5.0.31'
+    pod 'MeetHourSDK', '5.0.27'
 
     post_install do |installer|
         installer.pods_project.targets.each do |target|
@@ -179,7 +178,7 @@ Two changes, after updating to MeetHourSDK 5.0.27 or later:
 1. **Podfile** - add the SDK's extension code to your extension target, then run `pod install`:
    ```ruby
    target 'YourBroadcastExtension' do
-     pod 'MeetHourSDK/BroadcastExtension', '~> 5.0.31'
+     pod 'MeetHourSDK/BroadcastExtension', '5.0.27'
    end
    ```
    Use the same version as your `MeetHourSDK` pod. Or, without the pod: link the
