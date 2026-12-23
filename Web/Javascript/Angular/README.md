@@ -28,7 +28,7 @@ npm start              # http://localhost:4200
 `npm run build` builds to `dist/` with strict template checks. `npm test` checks the webinar request bodies, answer parsing and banner-save requests (`src/app/webinar.ts`) and that the Webinars page calls every webinar SDK method.
 
 > **SDK version.** Until the v1.2 SDK release is on npm, `package.json` installs it from `vendor/angular-meethour-1.1.0.tgz`, a pack of
-> the SDK's `feat/v1.2-full-coverage` branch (https://github.com/v-empower/MeetHour-Angular-SDK/pull/1, commit `3b55e53`). After the release, replace that line with
+> the SDK's `feat/v1.2-full-coverage` branch (https://github.com/v-empower/MeetHour-Angular-SDK/pull/1, commit `7729c43`). After the release, replace that line with
 > `"angular-meethour": "^1.1.0"` and delete `vendor/`.
 
 ## Configuration
