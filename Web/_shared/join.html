@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Join · Meet Hour example</title>
+  <link rel="stylesheet" href="meethour-ui.css">
+  <script src="meethour-ui.js" defer></script>
+</head>
+<body>
+<!--
+  Join page sample: meeting summary, people to join as (.mh-person radio cards) and the dark .mh-stage panel,
+  "Your meeting opens here" until the conference is embedded in it.
+-->
+<div class="mh-app">
+  <aside class="mh-sidebar" aria-label="Main navigation">
+    <div class="mh-brand">
+      <span class="mh-logo" role="img" aria-label="Meet Hour"></span>
+      <small>SDK example · Stack name</small>
+    </div>
+    <nav class="mh-nav">
+      <div class="mh-nav-section">Start</div>
+      <a href="home.html"><i class="mh-ico mh-ico-home" aria-hidden="true"></i>Home</a>
+      <a href="#"><i class="mh-ico mh-ico-settings" aria-hidden="true"></i>Settings</a>
+      <div class="mh-nav-section">Meetings</div>
+      <a href="layout.html"><i class="mh-ico mh-ico-meetings" aria-hidden="true"></i>Meetings</a>
+      <a href="schedule.html"><i class="mh-ico mh-ico-schedule" aria-hidden="true"></i>Schedule</a>
+      <a href="join.html" aria-current="page"><i class="mh-ico mh-ico-join" aria-hidden="true"></i>Join</a>
+      <div class="mh-nav-section">People</div>
+      <a href="#"><i class="mh-ico mh-ico-contacts" aria-hidden="true"></i>Contacts</a>
+      <a href="#"><i class="mh-ico mh-ico-hosts" aria-hidden="true"></i>Hosts</a>
+      <div class="mh-nav-section">Content</div>
+      <a href="#"><i class="mh-ico mh-ico-recordings" aria-hidden="true"></i>Recordings</a>
+      <a href="#"><i class="mh-ico mh-ico-transcriptions" aria-hidden="true"></i>Transcriptions</a>
+      <div class="mh-nav-section">Insights</div>
+      <a href="#"><i class="mh-ico mh-ico-analytics" aria-hidden="true"></i>Analytics</a>
+      <div class="mh-nav-section">Webinars</div>
+      <a href="#"><i class="mh-ico mh-ico-webinars" aria-hidden="true"></i>Webinars</a>
+      <div class="mh-nav-section">Account</div>
+      <a href="#"><i class="mh-ico mh-ico-subscription" aria-hidden="true"></i>Subscription</a>
+      <a href="#"><i class="mh-ico mh-ico-notifications" aria-hidden="true"></i>Notifications</a>
+      <div class="mh-nav-section">Developer</div>
+      <a href="#"><i class="mh-ico mh-ico-webhooks" aria-hidden="true"></i>Webhooks</a>
+      <a href="#"><i class="mh-ico mh-ico-explorer" aria-hidden="true"></i>API Explorer</a>
+    </nav>
+  </aside>
+
+  <div class="mh-main">
+    <header class="mh-topbar">
+      <div class="mh-row">
+        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu"><i class="mh-ico mh-ico-menu" aria-hidden="true"></i></button>
+        <ol class="mh-breadcrumb" aria-label="Breadcrumb">
+          <li><a href="home.html">Meet Hour</a></li>
+          <li><a href="home.html">Meetings</a></li>
+          <li aria-current="page">Join</li>
+        </ol>
+      </div>
+      <div class="mh-topbar-actions">
+        <span class="mh-badge mh-badge-success">Connected · you@example.com</span>
+        <button type="button" class="mh-icon-btn" data-mh-theme-toggle aria-label="Theme"></button>
+      </div>
+    </header>
+
+    <main class="mh-content">
+      <div class="mh-page-header">
+        <div class="mh-page-title">
+          <span class="mh-icon-chip"><i class="mh-ico mh-ico-join" aria-hidden="true"></i></span>
+          <div><h1>Join</h1><p>Choose a meeting and how you want to join.</p></div>
+        </div>
+      </div>
+
+      <div class="mh-join-layout">
+        <form class="mh-card mh-join-side">
+          <div class="mh-meeting-summary">
+            <span class="mh-eyebrow">Meeting</span>
+            <strong>Weekly product sync</strong>
+            <span class="mh-muted">Today · 6:30 PM · 1 h · MHR2612217301</span>
+            <a href="#">Join another meeting</a>
+          </div>
+          <div class="mh-field"><label for="j-id">Meeting ID</label><input class="mh-input" id="j-id" name="meeting_id" value="MHR2612217301"></div>
+          <h2>Join as</h2>
+          <div class="mh-people" role="radiogroup" aria-label="Join as">
+            <label class="mh-person"><input type="radio" name="join_as" value="moderator" checked><span class="mh-avatar " aria-hidden="true">YO</span><span class="mh-person-text"><span class="mh-person-name">You (organizer)</span><span class="mh-person-role">Moderator · JWT from meetings.generateJwt</span></span></label>
+            <label class="mh-person"><input type="radio" name="join_as" value="contact-12"><span class="mh-avatar mh-avatar-success" aria-hidden="true">PS</span><span class="mh-person-text"><span class="mh-person-name">Priya Shah</span><span class="mh-person-role">Participant · contact JWT</span></span></label>
+            <label class="mh-person"><input type="radio" name="join_as" value="guest"><span class="mh-avatar mh-avatar-warning" aria-hidden="true">G</span><span class="mh-person-text"><span class="mh-person-name">Guest</span><span class="mh-person-role">No JWT · name asked in the meeting</span></span></label>
+          </div>
+          <button type="submit" class="mh-btn mh-btn-lg mh-btn-block">Join</button>
+        </form>
+        <section class="mh-stage" aria-label="Conference">
+          <div class="mh-stage-empty">
+            <span class="mh-stage-icon"><i class="mh-ico mh-ico-join" aria-hidden="true"></i></span>
+            <strong>Your meeting opens here</strong>
+            <p>Pick who you join as, then Join. The conference loads in this panel.</p>
+            <span class="mh-stage-note">Embedded with the Meet Hour web SDK</span>
+          </div>
+          <!-- After Join, replace .mh-stage-empty with the conference: <div id="conference" class="mh-conference"></div> -->
+        </section>
+      </div>
+
+      <details class="mh-card">
+        <summary>API calls on this page</summary>
+        <p class="mh-muted mh-mt"><code>meetings.upcomingMeetings({ limit: 10, page: 1 })</code></p>
+        <pre class="mh-code" id="last-response">{
+  "success": true,
+  "meetings": [ … ]
+}</pre>
+      </details>
+    </main>
+  </div>
+</div>
+</body>
+</html>

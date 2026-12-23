@@ -65,7 +65,7 @@ def _post(app, path, fields, files=None):
 
 def _connect(app):
     _, text, _ = _post(app, "/settings", [("action", "connect"), ("client_id", "id"), ("client_secret", "secret"), ("username", "host@example.test"), ("password", "pw")])
-    assert "Connected as" in text
+    assert "Connected · " in text
 
 
 def test_every_sdk_method_the_pages_call_exists():
