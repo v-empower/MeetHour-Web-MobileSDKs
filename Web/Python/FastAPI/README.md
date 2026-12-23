@@ -11,7 +11,7 @@ every other Meet Hour web example (`Web/_shared`), with no CSS framework.
 
 - Python **3.11** (oldest supported, the SDK's minimum) to **3.15** (newest, tested).
 - FastAPI 0.168, Uvicorn, Jinja2 templates, python-multipart.
-- A Meet Hour Developer plan account ([sign up](https://meethour.io)).
+- A Meet Hour Developer plan account ([sign up](https://meethour.io)). The free trial is 2 days without a card, or 5 days if you add a card.
 
 ## Setup
 
