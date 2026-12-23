@@ -7,16 +7,20 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
+  TextInput,
   View,
 } from 'react-native';
+import type {KeyboardTypeOptions} from 'react-native';
 import styles, {colors} from '../styles/styles';
 import {useSession} from '../services/session';
 
-/** Standard screen: heading, content and the "API calls on this screen" panel. */
+/** Standard screen: header card (icon chip, title, subtitle), content and the "API calls on this screen" panel. */
 export function Page({
   title,
   subtitle,
+  icon,
   sdkMethods = [],
   onRefresh,
   right,
@@ -24,6 +28,8 @@ export function Page({
 }: {
   title: string;
   subtitle: string;
+  /** One or two characters for the 48 px icon chip; defaults to the title's first letter. */
+  icon?: string;
   sdkMethods?: string[];
   onRefresh?: () => Promise<void> | void;
   right?: ReactNode;
@@ -47,7 +53,9 @@ export function Page({
         ) : undefined
       }>
       <View style={ui.header}>
-        <View style={ui.headerMark} />
+        <View style={ui.chip} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <Text style={ui.chipText}>{icon ?? title.charAt(0).toUpperCase()}</Text>
+        </View>
         <View style={ui.flex}>
           <Text accessibilityRole="header" style={styles.pageTitle}>
             {title}
@@ -296,6 +304,148 @@ export function ApiCallsPanel({methods}: {methods: string[]}) {
   );
 }
 
+/** A labelled text input. */
+export function Field({
+  label,
+  value,
+  onChangeText,
+  placeholder,
+  keyboardType,
+  multiline = false,
+  mono = false,
+}: {
+  label: string;
+  value: string;
+  onChangeText: (v: string) => void;
+  placeholder?: string;
+  keyboardType?: KeyboardTypeOptions;
+  multiline?: boolean;
+  mono?: boolean;
+}) {
+  return (
+    <View>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput
+        accessibilityLabel={label}
+        placeholder={placeholder}
+        placeholderTextColor={colors.placeholder}
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType={keyboardType}
+        multiline={multiline}
+        style={[styles.input, multiline && ui.multiline, mono && styles.code]}
+        value={value}
+        onChangeText={onChangeText}
+      />
+    </View>
+  );
+}
+
+/** A label with a switch, like a settings row. */
+export function SwitchRow({label, value, onValueChange}: {label: string; value: boolean; onValueChange: (v: boolean) => void}) {
+  return (
+    <View style={ui.switchRow}>
+      <Text style={ui.switchLabel}>{label}</Text>
+      <Switch
+        accessibilityLabel={label}
+        value={value}
+        onValueChange={onValueChange}
+        trackColor={{true: colors.primary, false: colors.border}}
+        thumbColor={colors.white}
+      />
+    </View>
+  );
+}
+
+/** One choice out of a few, as chips (a phone-friendly select). */
+export function Choice<T extends string | number>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label?: string;
+  options: {value: T; label: string}[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <View>
+      {label ? <Text style={styles.label}>{label}</Text> : null}
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={ui.choices}>
+        {options.map(option => {
+          const selected = option.value === value;
+          return (
+            <Pressable
+              key={String(option.value)}
+              accessibilityRole="radio"
+              accessibilityState={{selected}}
+              accessibilityLabel={label ? `${label}: ${option.label}` : option.label}
+              onPress={() => onChange(option.value)}
+              style={[ui.choice, selected && ui.choiceActive]}>
+              <Text style={[ui.choiceText, selected && ui.choiceTextActive]}>{option.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** Stat tiles in a row ("12 Meetings"). */
+export function Stats({items}: {items: [string, unknown][]}) {
+  return (
+    <View style={ui.stats}>
+      {items.map(([label, value]) => (
+        <View key={label} style={ui.stat}>
+          <Text style={ui.statValue}>{text(value, '0')}</Text>
+          <Text style={ui.statLabel}>{label}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Pretty JSON in the dark code style. */
+export function Code({value}: {value: unknown}) {
+  return (
+    <Text selectable style={ui.code}>
+      {typeof value === 'string' ? value : JSON.stringify(value, null, 2)}
+    </Text>
+  );
+}
+
+/** First value that is set, from a list of keys the API has used for the same thing. */
+export function first(obj: any, keys: string[], fallback?: any): any {
+  for (const key of keys) {
+    if (obj && obj[key] !== undefined && obj[key] !== null && obj[key] !== '') {
+      return obj[key];
+    }
+  }
+  return fallback;
+}
+
+/** An object out of a response, at a key, under `data`, or the response itself. */
+export function objFrom(json: any, keys: string[]): any {
+  if (!json || typeof json !== 'object') {
+    return {};
+  }
+  for (const key of keys) {
+    if (json[key] && typeof json[key] === 'object' && !Array.isArray(json[key])) {
+      return json[key];
+    }
+    if (json.data?.[key] && typeof json.data[key] === 'object' && !Array.isArray(json.data[key])) {
+      return json.data[key];
+    }
+  }
+  return json.data && typeof json.data === 'object' && !Array.isArray(json.data) ? json.data : json;
+}
+
+/** 1 / "1" / true / "yes" as true. */
+export function bool(value: unknown): boolean {
+  return value === true || value === 1 || ['1', 'true', 'yes', 'on'].includes(String(value).toLowerCase());
+}
+
 /** Small layout helpers shared by the screens. */
 export const layout = StyleSheet.create({
   row: {flexDirection: 'row', alignItems: 'center'},
@@ -306,6 +456,12 @@ export const layout = StyleSheet.create({
   mv12: {marginVertical: 12},
   cardHead: {padding: 16, paddingBottom: 4},
   roleLabel: {width: 100, fontWeight: '600'},
+  wrap: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center'},
+  gap8: {marginRight: 8},
+  item: {paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border},
+  itemTitle: {flex: 1, fontSize: 15, fontWeight: '600', color: colors.text},
+  strong: {fontWeight: '700'},
+  alignEnd: {alignItems: 'flex-end'},
 });
 
 const ui = StyleSheet.create({
@@ -321,7 +477,17 @@ const ui = StyleSheet.create({
     paddingBottom: 0,
     marginBottom: 16,
   },
-  headerMark: {width: 6, alignSelf: 'stretch', borderRadius: 3, backgroundColor: colors.primary, marginRight: 12, marginBottom: 16},
+  chip: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+    marginBottom: 16,
+  },
+  chipText: {color: colors.white, fontSize: 20, fontWeight: '700'},
   section: {flexDirection: 'row', alignItems: 'center', marginTop: 14, marginBottom: 8},
   sectionNumber: {width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center', marginRight: 10},
   sectionNumberText: {fontSize: 13, fontWeight: '700'},
@@ -370,6 +536,36 @@ const ui = StyleSheet.create({
   rowSubtitle: {fontSize: 13, color: colors.muted, marginTop: 2},
   link: {paddingVertical: 6, paddingHorizontal: 4},
   linkText: {color: colors.primary, fontWeight: '600'},
+  multiline: {minHeight: 96, textAlignVertical: 'top'},
+  switchRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8},
+  switchLabel: {flex: 1, fontSize: 15, color: colors.text, marginRight: 12},
+  choices: {flexDirection: 'row', flexWrap: 'wrap'},
+  choice: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.white,
+    marginRight: 8,
+    marginBottom: 8,
+  },
+  choiceActive: {backgroundColor: colors.primarySoft, borderColor: colors.primary},
+  choiceText: {color: colors.muted, fontWeight: '600', fontSize: 14},
+  choiceTextActive: {color: colors.primary},
+  stats: {flexDirection: 'row', marginBottom: 16, marginHorizontal: -4},
+  stat: {
+    flex: 1,
+    backgroundColor: colors.card,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: 12,
+    marginHorizontal: 4,
+  },
+  statValue: {fontSize: 22, fontWeight: '700', color: colors.text},
+  statLabel: {fontSize: 13, color: colors.muted, marginTop: 2},
   panelTitle: {fontSize: 15, fontWeight: '600', color: colors.text},
   panelLabel: {color: colors.muted, fontSize: 13, marginTop: 8},
   code: {

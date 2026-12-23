@@ -3,7 +3,7 @@ import {ActivityIndicator, Pressable, StyleSheet, Text} from 'react-native';
 import {colors} from '../styles/styles';
 
 /**
- * variant: 'primary' (filled), 'secondary' (light) or 'ghost' (text only).
+ * variant: 'primary' (filled), 'secondary' (light), 'danger' (light red) or 'ghost' (text only).
  */
 export default function ButtonComponent({
   title,
@@ -32,7 +32,7 @@ export default function ButtonComponent({
       {isLoading ? (
         <ActivityIndicator color={filled ? colors.white : colors.primary} />
       ) : (
-        <Text style={[styles.text, !filled && styles.textAlt]}>{title}</Text>
+        <Text style={[styles.text, !filled && styles.textAlt, variant === 'danger' && styles.textDanger]}>{title}</Text>
       )}
     </Pressable>
   );
@@ -53,6 +53,9 @@ const styles = StyleSheet.create({
   secondary: {
     backgroundColor: colors.primarySoft,
   },
+  danger: {
+    backgroundColor: colors.dangerSoft,
+  },
   ghost: {
     backgroundColor: 'transparent',
     marginTop: 4,
@@ -70,5 +73,8 @@ const styles = StyleSheet.create({
   },
   textAlt: {
     color: colors.primary,
+  },
+  textDanger: {
+    color: colors.danger,
   },
 });
