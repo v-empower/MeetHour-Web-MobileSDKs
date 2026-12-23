@@ -11,6 +11,8 @@ analytics, subscription, webhooks, API Explorer) are in the [plain PHP](../CoreP
 
 ## Requirements
 
+A Meet Hour account on the Developer plan or higher ([sign up](https://meethour.io)). The free trial is 2 days without a card, or 5 days if you add a card.
+
 | | Oldest | Newest |
 |---|---|---|
 | WordPress | 5.9 (the plugin's minimum) | 7.2 |
