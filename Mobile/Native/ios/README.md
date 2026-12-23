@@ -90,8 +90,8 @@ In Xcode use File → Add Package Dependencies with https://github.com/v-empower
 2. `MeetHourSDK-ReactNative` (for React Native apps)
 3. `MeetHourBroadcastExtension` (optional, link it to a Broadcast Upload Extension target for screen sharing)
 
-The minimum deployment target is iOS 15.1. These examples use CocoaPods with MeetHourSDK 5.0.31 (below); for SPM,
-note that the release tags 5.0.28 to 5.0.31 currently point to missing downloads, so pick 5.0.27 there.
+The minimum deployment target is iOS 15.1. These examples use CocoaPods with exactly MeetHourSDK 5.0.31 (below). With
+SPM, pick exactly 5.0.27 until the 5.0.28 to 5.0.31 downloads exist (those release tags point to missing binaries).
 
 ## Using the SDK via Cocoapods
 
@@ -109,7 +109,7 @@ For Apple M1 Silicon Chip
 arch -x86_64 pod update MeetHourSDK or arch -x86_64 pod install --repo-update
 ```
 
-## Latest Version - 5.0.31
+## Latest Version - 5.0.31 (CocoaPods; 5.0.27 with SPM)
 
 This repository contains the binaries for the **[Meet Hour]() iOS SDK**. Each
 release is tagged in this repository and is composed of 2 frameworks:
@@ -134,7 +134,7 @@ a new one following this example:
 platform :ios, '15.1'
 
 target 'MeetHourSDKTest' do
-    pod 'MeetHourSDK', '~> 5.0.31'
+    pod 'MeetHourSDK', '5.0.31'
 
     post_install do |installer|
         installer.pods_project.targets.each do |target|
@@ -179,7 +179,7 @@ Two changes, after updating to MeetHourSDK 5.0.27 or later:
 1. **Podfile** - add the SDK's extension code to your extension target, then run `pod install`:
    ```ruby
    target 'YourBroadcastExtension' do
-     pod 'MeetHourSDK/BroadcastExtension', '~> 5.0.31'
+     pod 'MeetHourSDK/BroadcastExtension', '5.0.31'
    end
    ```
    Use the same version as your `MeetHourSDK` pod. Or, without the pod: link the
