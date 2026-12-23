@@ -24,8 +24,6 @@
 	<true/>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
-	<key>UIMainStoryboardFile</key>
-	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>arm64</string>
@@ -284,6 +282,8 @@
 	</array>
 	<key>MeetHourBackendURL</key>
 	<string>http://localhost:3000/api</string>
+	<key>MeetHourApiURL</key>
+	<string>https://api.meethour.io</string>
 	<key>MeetHourServerURL</key>
 	<string>https://meethour.io</string>
 	<key>NSAppTransportSecurity</key>

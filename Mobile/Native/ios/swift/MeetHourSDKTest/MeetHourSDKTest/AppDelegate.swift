@@ -4,6 +4,7 @@
 //  Copyright © Meet Hour, LLC. All rights reserved.
 //
 
+import SwiftUI
 import UIKit
 import MeetHourSDK
 
@@ -16,7 +17,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // launchOptions is nil on a normal launch; the SDK still has to be set up.
-        return MeetHour.sharedInstance().application(application, didFinishLaunchingWithOptions: launchOptions ?? [:])
+        let ready = MeetHour.sharedInstance().application(application, didFinishLaunchingWithOptions: launchOptions ?? [:])
+        RootView.styleNavigationBar()
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        window.rootViewController = UIHostingController(rootView: RootView())
+        window.makeKeyAndVisible()
+        self.window = window
+        return ready
     }
     
     // MARK: - Linking delegate methods

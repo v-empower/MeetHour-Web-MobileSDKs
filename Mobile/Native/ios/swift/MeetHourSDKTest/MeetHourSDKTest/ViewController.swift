@@ -1,6 +1,7 @@
 //  Created by MeetHour, LLC.
 //  Copyright © Meet Hour, LLC. All rights reserved.
 
+import Combine
 import UIKit
 import MeetHourSDK
 
@@ -69,8 +70,7 @@ struct TokenBackend {
 }
 
 /// Join screen: a meeting ID, a JWT from your token backend (or none, as a guest) and the conference options.
-/// The native SDK has no REST client; scheduling and the other API screens are in the Flutter and React Native
-/// examples.
+/// Other screens hand it a meeting (or a webinar role token) through `AppSession.requestJoin`.
 class ViewController: UIViewController {
 
     // Outlets of the original storyboard scene, kept so the storyboard still loads. The screen is built in code.
@@ -96,6 +96,7 @@ class ViewController: UIViewController {
     private let joinButton = UIButton(type: .system)
     private let spinner = UIActivityIndicatorView(style: .medium)
 
+    private var joinRequests: AnyCancellable?
     fileprivate var pipViewCoordinator: PiPViewCoordinator?
     fileprivate var MHView: MeetHourView?
 
@@ -121,6 +122,29 @@ class ViewController: UIViewController {
         let tap = UITapGestureRecognizer(target: self, action: #selector(dismissKeyboard))
         tap.cancelsTouchesInView = false
         view.addGestureRecognizer(tap)
+
+        joinRequests = AppSession.shared.$pendingJoin
+            .compactMap { $0 }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] request in
+                AppSession.shared.pendingJoin = nil
+                self?.handle(request)
+            }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // Settings may have changed the backend.
+        backendField.text = defaults.string(forKey: "backend_url") ?? defaultBackendURL
+    }
+
+    /// A meeting from another screen: fills the ID; with a token (a webinar role link) it joins at once.
+    private func handle(_ request: JoinRequest) {
+        meetingField.text = request.meetingId
+        statusLabel.isHidden = true
+        if let jwt = request.jwt, !jwt.isEmpty {
+            join(room: request.meetingId, jwt: jwt, pcode: request.pcode)
+        }
     }
 
     @objc func dismissKeyboard() {
@@ -383,9 +407,9 @@ class ViewController: UIViewController {
         }
         MHView.join(options)
 
-        // The coordinator shows the meeting on top of everything and handles Picture-in-Picture.
+        // The coordinator shows the meeting on top of everything (the tab bar too) and handles Picture-in-Picture.
         pipViewCoordinator = PiPViewCoordinator(withView: MHView)
-        pipViewCoordinator?.configureAsStickyView(withParentView: view)
+        pipViewCoordinator?.configureAsStickyView(withParentView: view.window ?? view)
         MHView.alpha = 0
         pipViewCoordinator?.show()
     }

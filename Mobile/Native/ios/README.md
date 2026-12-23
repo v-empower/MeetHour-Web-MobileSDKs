@@ -1,7 +1,9 @@
 # Meet Hour iOS examples (Swift, Objective-C)
 
-Two apps, [swift](swift/MeetHourSDKTest) and [objc](objc/MeetHourSDKTest), with the same join screen for the
-Meet Hour iOS SDK (`MeetHourSDK` 5.0.31 from CocoaPods), each with a screen-sharing broadcast extension.
+Two apps, [swift](swift/MeetHourSDKTest) (SwiftUI) and [objc](objc/MeetHourSDKTest) (UIKit), with the same pages as the
+web examples, in the Meet Hour design. They call the REST API with the Meet Hour Swift SDK (`MeetHourAPI`) and join
+meetings with the iOS conference SDK (`MeetHourSDK` 5.0.31 from CocoaPods). Each has a screen-sharing broadcast
+extension whose code is the Swift SDK's `MeetHourBroadcastExtension` product (see "Screen sharing on iOS" below).
 
 ## Requirements
 
@@ -12,36 +14,70 @@ Meet Hour iOS SDK (`MeetHourSDK` 5.0.31 from CocoaPods), each with a screen-shar
 
 ## Setup
 
+The apps use the [Swift SDK](https://github.com/v-empower/MeetHour-Swift-SDK) as a local Swift package, cloned next to
+this repository (a sibling of `MeetHour-Web-MobileSDKs`):
+
 ```bash
-cd Mobile/Native/ios/swift/MeetHourSDKTest   # or objc/MeetHourSDKTest
+git clone https://github.com/v-empower/MeetHour-Swift-SDK.git meethour-swift-sdk
+cd MeetHour-Web-MobileSDKs/Mobile/Native/ios/swift/MeetHourSDKTest   # or objc/MeetHourSDKTest
 pod install
 open MeetHourSDKTest.xcworkspace
 ```
 
+The Xcode projects reference the package at `../../../../../../meethour-swift-sdk` (the folder next to the repository).
+If you keep it elsewhere, remove the `MeetHourAPI` package in Xcode and add it again from your folder
+(File > Add Package Dependencies > Add Local…), or add it by its GitHub URL instead.
+
 Set your team in Signing & Capabilities for both targets to run on a device.
 
-## Config (`Info.plist`)
+## Config (`Info.plist`, editable in Settings)
 
 | Key | Default | Use |
 |---|---|---|
-| `MeetHourBackendURL` | `http://localhost:3000/api` | Token backend (editable in the app) |
+| `MeetHourBackendURL` | `http://localhost:3000/api` | Token backend |
+| `MeetHourApiURL` | `https://api.meethour.io` | Meet Hour API server (a local API works too) |
 | `MeetHourServerURL` | `https://meethour.io` | Conference server |
 
 App Transport Security allows plain HTTP only on the local network (`NSAllowsLocalNetworking`).
 
 ## Token backend
 
-The native SDKs have no REST client, so these apps only join. They ask your backend for a meeting JWT:
-`POST {backend}/jwt` with `{"meeting_id": "..."}` answers `{"jwt": "...", "pcode": "..."}`. The backend holds your
-Meet Hour client ID, client secret and password; none are in the app. The Node.js example's `/api` implements it
-(contract in [Web/_shared/PAGES.md](../../../Web/_shared/PAGES.md#token-backend-spa-and-mobile-examples)). To try
-without a backend, join as a guest. Scheduling and the other API screens are in the Flutter and React Native examples.
+The apps never hold your client secret or password. They ask your backend (the Node.js example's `/api`, or any
+backend with the same routes, see [Web/_shared/PAGES.md](../../../Web/_shared/PAGES.md#token-backend-spa-and-mobile-examples)):
 
-## Screen
+- `POST {backend}/token` → `{"access_token": "..."}`: the access token for `MeetHourClient(accessToken:)`, kept in memory;
+- `POST {backend}/jwt` with `{"meeting_id": "..."}` → `{"jwt", "pcode"}`: joining as moderator;
+- `GET {backend}/webhooks/events` → `{"events": [...]}`: the Webhooks page.
 
-**Join** — "Choose a meeting and how you want to join.": meeting ID or link, your name, join as Moderator (JWT
-from the backend) or Guest (no JWT), conference options (microphone off, camera off, audio only, pre-join page,
-hide invite functions), token backend URL. Shared design colours.
+To try without a backend, join as a guest.
+
+## Pages
+
+Tabs **Home**, **Meetings**, **Schedule**, **Join**, **More**; each page starts with the header card and ends with
+"API calls on this page" (the SDK methods and the last request and response).
+
+| Page | What it does (SDK calls) |
+|---|---|
+| Home | Next meeting with Join now, quick actions, stats (`meetings.upcomingMeetings`, `account.getDashboard`) |
+| Meetings | Upcoming / Past / Missed / Archived with paging; Organizer / Invited / Recurring badges; Join; Archive and Delete for organizers, Decline for invitees |
+| Meeting details | Details, meeting tools, invitees, occurrences (edit / delete one), Edit, Archive, Delete, Decline (`viewMeeting`, `updateOccurrence`, `deleteOccurrence` …) |
+| Schedule | 1 Basics, 2 When (time zone, recurrence), 3 People (participants, moderators from contacts), 4 Meeting tools; also edits a meeting (`scheduleMeeting`, `editMeeting`, `getTimezones`, `listContacts`) |
+| Join | Meeting ID or link, Moderator (JWT from the backend) / Guest, conference options; other pages hand it a meeting or a webinar role token |
+| Contacts | Contacts (search, add, edit, delete, add selected to a group) and Groups (add, rename, members, remove, CSV import, delete) |
+| Hosts | Hosts, add from contacts, remove, permissions checklist |
+| Recordings | List with storage badge, play, download, delete, default storage |
+| Transcriptions | Quota tiles, list, transcript |
+| Analytics | Date range, usage tiles, per-meeting analytics (v1.2 and v1.3), feedback |
+| Webinars | List, schedule (audience, registration none / page / external, capacity, notify) |
+| Webinar details | Overview (role links, join as a role), Registration (mode, fields, questions, highlights, price, reminders, banner and media upload), Registrants (add, import, export CSV, resend, delete), Payments, People (add, change role or destination, remove; an info notice if the server answers 404) |
+| Subscription | Plan, features, licences, pause / resume / cancel / switch, each behind a confirm |
+| Notifications | Inbox with unread badges, mark read, settings |
+| Webhooks | The receiver URL to paste in the portal and the events your backend received, with the signature check |
+| API Explorer | Any of the 114 endpoints by name, JSON body prefilled with the required fields, raw response |
+| Settings | Token backend and API server URLs, connect, disconnect |
+
+Plan limits (for example webinars without the Webinar plan) show the API's message as a warning with an upgrade
+link; other API errors show the API's message.
 
 ---
 
@@ -146,8 +182,10 @@ Two changes, after updating to MeetHourSDK 5.0.27 or later:
      pod 'MeetHourSDK/BroadcastExtension', '5.0.31'
    end
    ```
-   Use the same version as your `MeetHourSDK` pod. With Swift Package Manager,
-   add the `MeetHourBroadcastExtension` product to the extension target instead.
+   Use the same version as your `MeetHourSDK` pod. Or, without the pod: link the
+   `MeetHourBroadcastExtension` product of the [Meet Hour Swift SDK](https://github.com/v-empower/MeetHour-Swift-SDK)
+   (Swift Package Manager) to the extension target, as the example apps here do; then the
+   extension's Podfile target needs no pods. Use one or the other, not both.
 2. **Your extension's `Info.plist`**:
    - under `NSExtension`, set `NSExtensionPrincipalClass` to `MHBroadcastSampleHandler`
    - add `RTCAppGroupIdentifier` = your app group (the same value as in your app's `Info.plist`)
