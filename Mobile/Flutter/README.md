@@ -432,11 +432,11 @@ Two changes, after updating to MeetHourSDK 5.0.27 or later:
    ```ruby
    target 'YourBroadcastExtension' do
      use_frameworks! :linkage => :static
-     pod 'MeetHourSDK/BroadcastExtension', '5.0.27'
+     pod 'MeetHourSDK/BroadcastExtension', '5.0.31'
    end
    ```
-   Use exactly the `MeetHourSDK` version the `meet_hour` plugin uses (5.0.27 for
-   meet_hour 5.0.43; see `MeetHourSDK` in your `ios/Podfile.lock`). A different
+   Use exactly the `MeetHourSDK` version the `meet_hour` plugin uses (5.0.31 for
+   meet_hour 5.1.0, 5.0.27 for meet_hour 5.0.43; see `MeetHourSDK` in your `ios/Podfile.lock`). A different
    version installs the SDK twice and breaks the build.
 2. **Your extension's `Info.plist`**:
    - under `NSExtension`, set `NSExtensionPrincipalClass` to `MHBroadcastSampleHandler`
