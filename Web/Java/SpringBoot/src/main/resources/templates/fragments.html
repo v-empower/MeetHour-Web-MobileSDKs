@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Renders the page model (io.meethour.example.Ui) with the shared UI kit markup (Web/_shared/layout.html).
+  component(x): one component; action(a): a link, POST button, copy button or modal opener; field(f): a form item.
+-->
+
+<th:block th:fragment="action(a)" th:with="cls=|mh-btn${(a['sm'] == true) ? ' mh-btn-sm' : ''}${#strings.isEmpty(a['style']) ? '' : ' mh-btn-' + a['style']}|">
+  <form th:if="${!#strings.isEmpty(a['post'])}" method="post" th:action="${a['post']}" style="display:inline"
+        th:attr="data-mh-confirm=${#strings.isEmpty(a['confirm']) ? null : a['confirm']}">
+    <input th:each="f : ${a['fields']}" type="hidden" th:name="${f.key}" th:value="${f.value}">
+    <th:block th:if="${a['multi'] != null}" th:each="f : ${a['multi']}"><input th:each="v : ${f.value}" type="hidden" th:name="${f.key}" th:value="${v}"></th:block>
+    <th:block th:if="${a['selects'] != null}" th:each="sel : ${a['selects']}"><select class="mh-select" th:name="${sel['name']}" th:attr="aria-label=${sel['label']}" style="width:auto;display:inline-block"><option th:each="o : ${sel['options']}" th:value="${o['value']}" th:selected="${(o['selected'] == true)}" th:text="${o['label']}">Option</option></select> </th:block>
+    <button type="submit" th:class="${cls}" th:text="${a['label']}">Action</button>
+  </form>
+  <button th:if="${#strings.isEmpty(a['post']) and !#strings.isEmpty(a['copy'])}" type="button" class="mh-btn mh-btn-sm mh-btn-ghost" th:attr="data-mh-copy=${a['copy']}">Copy</button>
+  <button th:if="${#strings.isEmpty(a['post']) and #strings.isEmpty(a['copy']) and !#strings.isEmpty(a['modal'])}" type="button" th:class="${cls}"
+          th:attr="data-mh-modal=${a['modal']}" onclick="document.getElementById(this.dataset.mhModal).showModal()" th:text="${a['label']}">Open</button>
+  <a th:if="${#strings.isEmpty(a['post']) and #strings.isEmpty(a['copy']) and #strings.isEmpty(a['modal'])}" th:class="${cls}" th:href="${a['href']}"
+     th:attr="download=${(a['download'] == true)} ? '' : null, target=${(a['download'] == true)} ? '_blank' : null, rel=${(a['download'] == true)} ? 'noopener' : null" th:text="${a['label']}">Link</a>
+</th:block>
+
+<th:block th:fragment="field(f)">
+  <div th:if="${f['kind'] == 'row'}" class="mh-form-row"><th:block th:each="i : ${f['items']}"><th:block th:replace="~{fragments :: field(${i})}"/></th:block></div>
+  <fieldset th:if="${f['kind'] == 'fieldset'}" class="mh-fieldset"><legend th:text="${f['legend']}">Legend</legend>
+    <th:block th:each="i : ${f['items']}"><th:block th:replace="~{fragments :: field(${i})}"/></th:block>
+    <p th:unless="${#strings.isEmpty(f['hint'])}" class="mh-hint mh-mt" th:text="${f['hint']}">Hint</p>
+  </fieldset>
+  <th:block th:if="${f['kind'] == 'checks'}">
+    <p th:unless="${#strings.isEmpty(f['label'])}" class="mh-muted mh-mt" th:text="${f['label']}">Label</p>
+    <div class="mh-checks"><th:block th:each="i : ${f['items']}"><th:block th:replace="~{fragments :: field(${i})}"/></th:block></div>
+  </th:block>
+  <th:block th:if="${f['kind'] == 'field'}">
+    <input th:if="${f['type'] == 'hidden'}" type="hidden" th:name="${f['name']}" th:value="${f.value}">
+    <label th:if="${f['type'] == 'checkbox'}" class="mh-check"><input type="checkbox" th:name="${f['name']}" th:value="${f.value}" th:checked="${f['checked']}"
+      th:attr="role=${(f['switch'] == true)} ? 'switch' : null"> <th:block th:text="${f['label']}">Label</th:block></label>
+    <div th:if="${f['type'] != 'hidden' and f['type'] != 'checkbox'}" class="mh-field">
+      <label th:for="${f['id']}" th:text="${f['label']}">Label</label>
+      <select th:if="${f['type'] == 'select'}" class="mh-select" th:id="${f['id']}" th:name="${f['name']}" th:required="${f['required']}"
+              th:attr="onchange=${(f['autosubmit'] == true)} ? 'this.form.submit()' : null">
+        <option th:each="o : ${f['options']}" th:value="${o['value']}" th:selected="${(o['selected'] == true)}" th:text="${o['label']}">Option</option>
+        <optgroup th:each="g : ${f['groups']}" th:label="${g['label']}">
+          <option th:each="o : ${g['options']}" th:value="${o['value']}" th:selected="${(o['selected'] == true)}" th:text="${o['label']}">Option</option>
+        </optgroup>
+      </select>
+      <textarea th:if="${f['type'] == 'textarea'}" th:class="${(f['mono'] == true)} ? 'mh-textarea mh-mono' : 'mh-textarea'" th:id="${f['id']}" th:name="${f['name']}"
+                th:rows="${f['rows'] != null ? f['rows'] : 3}" th:required="${f['required']}" th:placeholder="${f['placeholder']}"
+                th:attr="aria-invalid=${#strings.isEmpty(f['error']) ? null : 'true'}" th:text="${f.value}"></textarea>
+      <input th:if="${f['type'] != 'select' and f['type'] != 'textarea'}" class="mh-input" th:type="${f['type']}" th:id="${f['id']}" th:name="${f['name']}"
+             th:value="${f['type'] == 'file' or f['type'] == 'password'} ? null : ${f.value}" th:required="${f['required']}" th:placeholder="${f['placeholder']}"
+             th:min="${f['min']}" th:max="${f['max']}" th:step="${f['step']}" th:attr="minlength=${f['minlength']}, accept=${f['accept']}, autocomplete=${f['autocomplete']}, aria-invalid=${#strings.isEmpty(f['error']) ? null : 'true'}">
+      <span th:unless="${#strings.isEmpty(f['hint'])}" class="mh-hint" th:text="${f['hint']}">Hint</span>
+      <span th:unless="${#strings.isEmpty(f['error'])}" class="mh-error-text" th:text="${f['error']}">Error</span>
+    </div>
+  </th:block>
+</th:block>
+
+<th:block th:fragment="component(x)">
+  <div th:if="${x['type'] == 'alert'}" th:class="'mh-alert mh-alert-' + ${x['kind']}" role="alert"><strong th:text="${x['title']}">Title</strong><th:block th:text="${x['text']}">Text</th:block><th:block th:unless="${#strings.isEmpty(x['href'])}">&nbsp;<a th:href="${x['href']}" th:text="${x['linkLabel']}">Link</a></th:block></div>
+
+  <section th:if="${x['type'] == 'card'}" class="mh-card">
+    <div class="mh-card-header" th:if="${!#strings.isEmpty(x['title']) or x['actions'] != null}">
+      <h2 th:text="${x['title']}">Title</h2>
+      <span class="mh-muted" th:text="${x['subtitle']}">Subtitle</span>
+      <span th:unless="${#strings.isEmpty(x['badge'])}" th:class="'mh-badge mh-badge-' + ${x['badgeKind']}" th:text="${x['badge']}">Badge</span>
+      <th:block th:each="a : ${x['actions']}"><th:block th:replace="~{fragments :: action(${a})}"/></th:block>
+    </div>
+    <th:block th:each="child : ${x['children']}"><th:block th:replace="~{fragments :: component(${child})}"/></th:block>
+  </section>
+
+  <div th:if="${x['type'] == 'stats'}" class="mh-grid mh-grid-3 mh-mb">
+    <div th:each="s : ${x['items']}" class="mh-card mh-stat"><span class="mh-stat-label" th:text="${s['label']}">Label</span><span class="mh-stat-value" th:text="${s['value']}">0</span></div>
+  </div>
+
+  <th:block th:if="${x['type'] == 'table'}">
+    <div th:if="${#lists.isEmpty(x['rows'])}" class="mh-empty"><h3 th:text="${x['emptyState'] != null ? x['emptyState']['title'] : ''}">Empty</h3><p th:text="${x['emptyState'] != null ? x['emptyState']['text'] : ''}"></p></div>
+    <th:block th:unless="${#lists.isEmpty(x['rows'])}">
+      <div class="mh-table-wrap">
+        <table class="mh-table">
+          <thead><tr><th th:if="${x['selectForm'] != null}"><span class="mh-sr-only">Select</span></th><th th:each="col : ${x['columns']}" th:text="${col}">Column</th></tr></thead>
+          <tbody>
+            <tr th:each="r : ${x['rows']}">
+              <td th:if="${x['selectForm'] != null}"><input type="checkbox" th:name="${x['selectName'] != null ? x['selectName'] : 'contact_id'}" th:value="${r['select']}" th:attr="form=${x['selectForm']}" aria-label="Select"></td>
+              <td th:each="cell : ${r['cells']}">
+                <span th:if="${!#strings.isEmpty(cell['badge'])}" th:class="${#strings.isEmpty(cell['badgeKind'])} ? 'mh-badge' : 'mh-badge mh-badge-' + ${cell['badgeKind']}" th:text="${cell['badge']}">Badge</span>
+                <th:block th:if="${#strings.isEmpty(cell['badge']) and !#strings.isEmpty(cell['sub'])}"><strong th:text="${cell['text']}">Text</strong><br><span th:class="${(cell['subMono'] == true)} ? 'mh-muted mh-mono' : 'mh-muted'" th:text="${cell['sub']}">Sub</span></th:block>
+                <span th:if="${#strings.isEmpty(cell['badge']) and #strings.isEmpty(cell['sub']) and (cell['mono'] == true)}" class="mh-mono" th:text="${cell['text']}">Text</span>
+                <th:block th:if="${#strings.isEmpty(cell['badge']) and #strings.isEmpty(cell['sub']) and not (cell['mono'] == true)}" th:text="${cell['text']}">Text</th:block>
+              </td>
+              <td th:if="${#lists.size(x['columns']) > #lists.size(r['cells'])}" class="mh-actions"><th:block th:each="a : ${r['actions']}"><th:block th:replace="~{fragments :: action(${a})}"/> </th:block></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div th:if="${x['pagination'] != null}" class="mh-pagination"><span th:text="${x['pagination']['text']}">Page</span><span class="mh-btn-group">
+        <button th:if="${#strings.isEmpty(x['pagination']['prev'])}" type="button" class="mh-btn mh-btn-sm mh-btn-secondary" disabled>Previous</button>
+        <a th:unless="${#strings.isEmpty(x['pagination']['prev'])}" class="mh-btn mh-btn-sm mh-btn-secondary" th:href="${x['pagination']['prev']}">Previous</a>
+        <button th:if="${#strings.isEmpty(x['pagination']['next'])}" type="button" class="mh-btn mh-btn-sm mh-btn-secondary" disabled>Next</button>
+        <a th:unless="${#strings.isEmpty(x['pagination']['next'])}" class="mh-btn mh-btn-sm mh-btn-secondary" th:href="${x['pagination']['next']}">Next</a>
+      </span></div>
+    </th:block>
+  </th:block>
+
+  <dl th:if="${x['type'] == 'kv'}" class="mh-kv">
+    <th:block th:each="i : ${x['items']}">
+      <dt th:text="${i['key']}">Key</dt>
+      <dd th:class="${(i['mono'] == true)} ? 'mh-mono' : null"><a th:if="${!#strings.isEmpty(i['href'])}" th:href="${i['href']}" target="_blank" rel="noopener" th:text="${i['value']}">Value</a><th:block th:if="${#strings.isEmpty(i['href'])}" th:text="${i['value']}">Value</th:block>
+        <button th:unless="${#strings.isEmpty(i['copy'])}" type="button" class="mh-btn mh-btn-sm mh-btn-ghost" th:attr="data-mh-copy=${i['copy']}">Copy</button></dd>
+    </th:block>
+  </dl>
+
+  <th:block th:if="${x['type'] == 'group'}"><th:block th:each="child : ${x['children']}"><th:block th:replace="~{fragments :: component(${child})}"/></th:block></th:block>
+  <pre th:if="${x['type'] == 'code'}" class="mh-code" th:text="${x['text']}"></pre>
+  <h3 th:if="${x['type'] == 'text' and (x['heading'] == true)}" class="mh-mt" th:text="${x['text']}">Heading</h3>
+  <p th:if="${x['type'] == 'text' and not (x['heading'] == true)}" class="mh-muted mh-mt" th:text="${x['text']}">Text</p>
+  <div th:if="${x['type'] == 'empty'}" class="mh-empty"><h3 th:text="${x['title']}">Empty</h3><p th:text="${x['text']}"></p></div>
+  <div th:if="${x['type'] == 'buttons'}" class="mh-form-actions mh-mt"><th:block th:each="a : ${x['items']}"><th:block th:replace="~{fragments :: action(${a})}"/></th:block></div>
+  <video th:if="${x['type'] == 'video'}" class="mh-mt" controls preload="metadata" th:src="${x['src']}" style="width:100%;border-radius:12px;background:#000"></video>
+
+  <th:block th:if="${x['type'] == 'tabs'}">
+    <div class="mh-tabs" role="tablist">
+      <button th:each="t : ${x['tabs']}" type="button" role="tab" th:attr="data-mh-tab=${t['id']}, aria-selected=${(t['selected'] == true)}" th:text="${t['label']}">Tab</button>
+    </div>
+    <div th:each="t : ${x['tabs']}" th:id="${t['id']}" role="tabpanel" th:class="${(t['selected'] == true)} ? null : 'mh-hidden'">
+      <th:block th:each="child : ${t['children']}"><th:block th:replace="~{fragments :: component(${child})}"/></th:block>
+    </div>
+  </th:block>
+
+  <th:block th:if="${x['type'] == 'modal'}">
+    <dialog class="mh-modal" th:id="${x['id']}" th:attr="aria-labelledby=${x['id']} + '-title'">
+      <div class="mh-modal-body"><h2 th:id="${x['id']} + '-title'" th:text="${x['title']}">Title</h2>
+        <th:block th:each="child : ${x['children']}"><th:block th:replace="~{fragments :: component(${child})}"/></th:block></div>
+      <div class="mh-modal-footer"><button type="button" class="mh-btn mh-btn-secondary" onclick="this.closest('dialog').close()">Close</button></div>
+    </dialog>
+    <script th:if="${(x['open'] == true)}" th:inline="javascript">document.getElementById(/*[[${x['id']}]]*/ 'm').showModal();</script>
+  </th:block>
+
+  <th:block th:if="${x['type'] == 'conference'}">
+    <div class="mh-conference-frame"><div class="mh-conference" id="mh-conference"
+      th:attr="data-domain=${x['domain']}, data-room=${x['room']}, data-jwt=${x['jwt']}, data-pcode=${x['pcode']}, data-api-key=${x['apiKey']}"></div></div>
+    <script th:src="${x['script']}"></script>
+    <script>
+      (function () {
+        var el = document.getElementById('mh-conference'), d = el.dataset;
+        if (typeof MeetHourExternalAPI === 'undefined') { MH.toast('The conference script did not load. Check the API key.', 'danger'); return; }
+        var options = { roomName: d.room, parentNode: el, apiKey: d.apiKey, pcode: d.pcode,
+          interfaceConfigOverwrite: { applyMeetingSettings: true, disablePrejoinHeader: true, disablePrejoinFooter: true,
+            SHOW_MEET_HOUR_WATERMARK: false, ENABLE_DESKTOP_DEEPLINK: false, HIDE_DEEP_LINKING_LOGO: true,
+            MOBILE_APP_PROMO: false, ENABLE_MOBILE_BROWSER: true } };
+        if (d.jwt) { options.jwt = d.jwt; }
+        window.meetHourApi = new MeetHourExternalAPI(d.domain, options);
+      })();
+    </script>
+  </th:block>
+
+  <form th:if="${x['type'] == 'form'}" th:class="${(x['inline'] == true)} ? 'mh-form mh-row' : 'mh-form'" th:method="${x['method']}" th:action="${x['action']}"
+        th:attr="enctype=${(x['multipart'] == true)} ? 'multipart/form-data' : null, id=${x['id']}, data-mh-confirm=${x['confirm']}, style=${(x['inline'] == true)} ? 'align-items:flex-end' : null">
+    <th:block th:each="i : ${x['items']}"><th:block th:replace="~{fragments :: field(${i})}"/></th:block>
+    <p th:unless="${#strings.isEmpty(x['hint'])}" class="mh-hint" th:text="${x['hint']}">Hint</p>
+    <div class="mh-form-actions">
+      <a th:unless="${#strings.isEmpty(x['cancel'])}" class="mh-btn mh-btn-secondary" th:href="${x['cancel']}">Cancel</a>
+      <button type="submit" th:class="${(x['danger'] == true)} ? 'mh-btn mh-btn-danger' : 'mh-btn'" th:text="${x['submit']}">Submit</button>
+    </div>
+  </form>
+</th:block>
+</body>
+</html>

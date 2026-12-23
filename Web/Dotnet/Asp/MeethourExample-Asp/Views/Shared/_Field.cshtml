@@ -1,0 +1,53 @@
+@model Ui.C
+@* One form item: a row of fields, a fieldset, a group of checkboxes, or a single field. *@
+@{ var f = Model; var kind = f.Str("kind"); var type = f.Str("type"); var err = f.Str("error"); }
+@if (kind == "row")
+{
+  <div class="mh-form-row">@foreach (var i in f.Items("items")) { @await Html.PartialAsync("_Field", i) }</div>
+}
+else if (kind == "fieldset")
+{
+  <fieldset class="mh-fieldset"><legend>@f.Str("legend")</legend>
+    @foreach (var i in f.Items("items")) { @await Html.PartialAsync("_Field", i) }
+    @if (f.Str("hint") != "") { <p class="mh-hint mh-mt">@f.Str("hint")</p> }
+  </fieldset>
+}
+else if (kind == "checks")
+{
+  @if (f.Str("label") != "") { <p class="mh-muted mh-mt">@f.Str("label")</p> }
+  <div class="mh-checks">@foreach (var i in f.Items("items")) { @await Html.PartialAsync("_Field", i) }</div>
+}
+else if (type == "hidden")
+{
+  <input type="hidden" name="@f.Str("name")" value="@f.Str("value")">
+}
+else if (type == "checkbox")
+{
+  <label class="mh-check"><input type="checkbox" name="@f.Str("name")" value="@f.Str("value")" checked="@f.Bool("checked")" role="@(f.Bool("switch") ? "switch" : null)"> @f.Str("label")</label>
+}
+else
+{
+  <div class="mh-field">
+    <label for="@f.Str("id")">@f.Str("label")</label>
+    @if (type == "select")
+    {
+      <select class="mh-select" id="@f.Str("id")" name="@f.Str("name")" required="@f.Bool("required")" onchange="@(f.Bool("autosubmit") ? "this.form.submit()" : null)">
+        @foreach (var o in f.Items("options")) { <option value="@o.Str("value")" selected="@o.Bool("selected")">@o.Str("label")</option> }
+        @foreach (var g in f.Items("groups"))
+        {
+          <optgroup label="@g.Str("label")">@foreach (var o in g.Items("options")) { <option value="@o.Str("value")" selected="@o.Bool("selected")">@o.Str("label")</option> }</optgroup>
+        }
+      </select>
+    }
+    else if (type == "textarea")
+    {
+      <textarea class="@(f.Bool("mono") ? "mh-textarea mh-mono" : "mh-textarea")" id="@f.Str("id")" name="@f.Str("name")" rows="@(f["rows"] ?? 3)" required="@f.Bool("required")" placeholder="@(f.Str("placeholder") == "" ? null : f.Str("placeholder"))" aria-invalid="@(err == "" ? null : "true")">@f.Str("value")</textarea>
+    }
+    else
+    {
+      <input class="mh-input" type="@type" id="@f.Str("id")" name="@f.Str("name")" value="@(type is "file" or "password" ? null : f.Str("value"))" required="@f.Bool("required")" placeholder="@(f.Str("placeholder") == "" ? null : f.Str("placeholder"))" min="@f["min"]" max="@f["max"]" step="@f["step"]" minlength="@f["minlength"]" accept="@f["accept"]" autocomplete="@f["autocomplete"]" aria-invalid="@(err == "" ? null : "true")">
+    }
+    @if (f.Str("hint") != "") { <span class="mh-hint">@f.Str("hint")</span> }
+    @if (err != "") { <span class="mh-error-text">@err</span> }
+  </div>
+}

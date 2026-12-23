@@ -1,0 +1,159 @@
+@model Ui.C
+@* Renders the page model (MeethourExample.Example.Ui) with the shared UI kit markup (Web/_shared/layout.html). *@
+@{ var x = Model; }
+@switch (x.Str("type"))
+{
+  case "alert":
+    <div class="mh-alert mh-alert-@x.Str("kind")" role="alert"><strong>@x.Str("title")</strong>@x.Str("text")@if (x.Str("href") != "") {<text>&nbsp;</text><a href="@x.Str("href")">@x.Str("linkLabel")</a>}</div>
+    break;
+
+  case "card":
+    <section class="mh-card">
+      @if (x.Str("title") != "" || x["actions"] != null)
+      {
+        <div class="mh-card-header">
+          <h2>@x.Str("title")</h2>
+          <span class="mh-muted">@x.Str("subtitle")</span>
+          @if (x.Str("badge") != "") { <span class="mh-badge mh-badge-@x.Str("badgeKind")">@x.Str("badge")</span> }
+          @foreach (var a in x.Items("actions")) { @await Html.PartialAsync("_Action", a) }
+        </div>
+      }
+      @foreach (var child in x.Items("children")) { @await Html.PartialAsync("_Component", child) }
+    </section>
+    break;
+
+  case "stats":
+    <div class="mh-grid mh-grid-3 mh-mb">
+      @foreach (var s in x.Items("items")) { <div class="mh-card mh-stat"><span class="mh-stat-label">@s.Str("label")</span><span class="mh-stat-value">@s.Str("value")</span></div> }
+    </div>
+    break;
+
+  case "table":
+    var rows = x.Items("rows").ToList();
+    var columns = (List<string>)x["columns"]!;
+    var selectForm = x.Str("selectForm");
+    if (rows.Count == 0)
+    {
+      var empty = x.Get("emptyState");
+      <div class="mh-empty"><h3>@empty?.Str("title")</h3><p>@empty?.Str("text")</p></div>
+    }
+    else
+    {
+      <div class="mh-table-wrap">
+        <table class="mh-table">
+          <thead><tr>@if (selectForm != "") {<th><span class="mh-sr-only">Select</span></th>}@foreach (var col in columns) {<th>@col</th>}</tr></thead>
+          <tbody>
+            @foreach (var r in rows)
+            {
+              var cells = r.Items("cells").ToList();
+              <tr>
+                @if (selectForm != "") { <td><input type="checkbox" name="@(x.Str("selectName") == "" ? "contact_id" : x.Str("selectName"))" value="@r.Str("select")" form="@selectForm" aria-label="Select"></td> }
+                @foreach (var cell in cells)
+                {
+                  <td>
+                    @if (cell.Str("badge") != "") { <span class="@(cell.Str("badgeKind") == "" ? "mh-badge" : "mh-badge mh-badge-" + cell.Str("badgeKind"))">@cell.Str("badge")</span> }
+                    else if (cell.Str("sub") != "") { <strong>@cell.Str("text")</strong><br><span class="@(cell.Bool("subMono") ? "mh-muted mh-mono" : "mh-muted")">@cell.Str("sub")</span> }
+                    else if (cell.Bool("mono")) { <span class="mh-mono">@cell.Str("text")</span> }
+                    else { @cell.Str("text") }
+                  </td>
+                }
+                @if (columns.Count > cells.Count) { <td class="mh-actions">@foreach (var a in r.Items("actions")) { @await Html.PartialAsync("_Action", a) }</td> }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      var pg = x.Get("pagination");
+      if (pg != null)
+      {
+        <div class="mh-pagination"><span>@pg.Str("text")</span><span class="mh-btn-group">
+          @if (pg.Str("prev") == "") { <button type="button" class="mh-btn mh-btn-sm mh-btn-secondary" disabled>Previous</button> } else { <a class="mh-btn mh-btn-sm mh-btn-secondary" href="@pg.Str("prev")">Previous</a> }
+          @if (pg.Str("next") == "") { <button type="button" class="mh-btn mh-btn-sm mh-btn-secondary" disabled>Next</button> } else { <a class="mh-btn mh-btn-sm mh-btn-secondary" href="@pg.Str("next")">Next</a> }
+        </span></div>
+      }
+    }
+    break;
+
+  case "kv":
+    <dl class="mh-kv">
+      @foreach (var i in x.Items("items"))
+      {
+        <dt>@i.Str("key")</dt>
+        <dd class="@(i.Bool("mono") ? "mh-mono" : null)">@if (i.Str("href") != "") { <a href="@i.Str("href")" target="_blank" rel="noopener">@i.Str("value")</a> } else { @i.Str("value") }
+          @if (i.Str("copy") != "") { <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="@i.Str("copy")">Copy</button> }</dd>
+      }
+    </dl>
+    break;
+
+  case "group":
+    foreach (var child in x.Items("children")) { @await Html.PartialAsync("_Component", child) }
+    break;
+
+  case "code":
+    <pre class="mh-code">@x.Str("text")</pre>
+    break;
+
+  case "text":
+    if (x.Bool("heading")) { <h3 class="mh-mt">@x.Str("text")</h3> } else { <p class="mh-muted mh-mt">@x.Str("text")</p> }
+    break;
+
+  case "empty":
+    <div class="mh-empty"><h3>@x.Str("title")</h3><p>@x.Str("text")</p></div>
+    break;
+
+  case "buttons":
+    <div class="mh-form-actions mh-mt">@foreach (var a in x.Items("items")) { @await Html.PartialAsync("_Action", a) }</div>
+    break;
+
+  case "video":
+    <video class="mh-mt" controls preload="metadata" src="@x.Str("src")" style="width:100%;border-radius:12px;background:#000"></video>
+    break;
+
+  case "tabs":
+    <div class="mh-tabs" role="tablist">
+      @foreach (var t in x.Items("tabs")) { <button type="button" role="tab" data-mh-tab="@t.Str("id")" aria-selected="@(t.Bool("selected") ? "true" : "false")">@t.Str("label")</button> }
+    </div>
+    @foreach (var t in x.Items("tabs"))
+    {
+      <div id="@t.Str("id")" role="tabpanel" class="@(t.Bool("selected") ? null : "mh-hidden")">@foreach (var child in t.Items("children")) { @await Html.PartialAsync("_Component", child) }</div>
+    }
+    break;
+
+  case "modal":
+    <dialog class="mh-modal" id="@x.Str("id")" aria-labelledby="@(x.Str("id"))-title">
+      <div class="mh-modal-body"><h2 id="@(x.Str("id"))-title">@x.Str("title")</h2>
+        @foreach (var child in x.Items("children")) { @await Html.PartialAsync("_Component", child) }</div>
+      <div class="mh-modal-footer"><button type="button" class="mh-btn mh-btn-secondary" onclick="this.closest('dialog').close()">Close</button></div>
+    </dialog>
+    if (x.Bool("open")) { <script>document.getElementById(@Json.Serialize(x.Str("id"))).showModal();</script> }
+    break;
+
+  case "conference":
+    <div class="mh-conference-frame"><div class="mh-conference" id="mh-conference"
+      data-domain="@x.Str("domain")" data-room="@x.Str("room")" data-jwt="@x.Str("jwt")" data-pcode="@x.Str("pcode")" data-api-key="@x.Str("apiKey")"></div></div>
+    <script src="@x.Str("script")"></script>
+    <script>
+      (function () {
+        var el = document.getElementById('mh-conference'), d = el.dataset;
+        if (typeof MeetHourExternalAPI === 'undefined') { MH.toast('The conference script did not load. Check the API key.', 'danger'); return; }
+        var options = { roomName: d.room, parentNode: el, apiKey: d.apiKey, pcode: d.pcode,
+          interfaceConfigOverwrite: { applyMeetingSettings: true, disablePrejoinHeader: true, disablePrejoinFooter: true,
+            SHOW_MEET_HOUR_WATERMARK: false, ENABLE_DESKTOP_DEEPLINK: false, HIDE_DEEP_LINKING_LOGO: true,
+            MOBILE_APP_PROMO: false, ENABLE_MOBILE_BROWSER: true } };
+        if (d.jwt) { options.jwt = d.jwt; }
+        window.meetHourApi = new MeetHourExternalAPI(d.domain, options);
+      })();
+    </script>
+    break;
+
+  case "form":
+    <form class="@(x.Bool("inline") ? "mh-form mh-row" : "mh-form")" method="@x.Str("method")" action="@x.Str("action")" enctype="@(x.Bool("multipart") ? "multipart/form-data" : null)" id="@(x.Str("id") == "" ? null : x.Str("id"))" data-mh-confirm="@(x.Str("confirm") == "" ? null : x.Str("confirm"))" style="@(x.Bool("inline") ? "align-items:flex-end" : null)">
+      @foreach (var i in x.Items("items")) { @await Html.PartialAsync("_Field", i) }
+      @if (x.Str("hint") != "") { <p class="mh-hint">@x.Str("hint")</p> }
+      <div class="mh-form-actions">
+        @if (x.Str("cancel") != "") { <a class="mh-btn mh-btn-secondary" href="@x.Str("cancel")">Cancel</a> }
+        <button type="submit" class="@(x.Bool("danger") ? "mh-btn mh-btn-danger" : "mh-btn")">@x.Str("submit")</button>
+      </div>
+    </form>
+    break;
+}
