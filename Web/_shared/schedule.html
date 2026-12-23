@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schedule · Meet Hour example</title>
+  <link rel="stylesheet" href="meethour-ui.css">
+  <script src="meethour-ui.js" defer></script>
+</head>
+<body>
+<!--
+  Schedule page sample: numbered sections (.mh-section, .mh-step: light, warning, success, violet in turn) and
+  meeting-tool cards (.mh-tool). The optional Summary aside can be left out; the form alone is fine.
+-->
+<div class="mh-app">
+  <aside class="mh-sidebar" aria-label="Main navigation">
+    <div class="mh-brand">
+      <span class="mh-logo" role="img" aria-label="Meet Hour"></span>
+      <small>SDK example · Stack name</small>
+    </div>
+    <nav class="mh-nav">
+      <div class="mh-nav-section">Start</div>
+      <a href="home.html"><i class="mh-ico mh-ico-home" aria-hidden="true"></i>Home</a>
+      <a href="#"><i class="mh-ico mh-ico-settings" aria-hidden="true"></i>Settings</a>
+      <div class="mh-nav-section">Meetings</div>
+      <a href="layout.html"><i class="mh-ico mh-ico-meetings" aria-hidden="true"></i>Meetings</a>
+      <a href="schedule.html" aria-current="page"><i class="mh-ico mh-ico-schedule" aria-hidden="true"></i>Schedule</a>
+      <a href="join.html"><i class="mh-ico mh-ico-join" aria-hidden="true"></i>Join</a>
+      <div class="mh-nav-section">People</div>
+      <a href="#"><i class="mh-ico mh-ico-contacts" aria-hidden="true"></i>Contacts</a>
+      <a href="#"><i class="mh-ico mh-ico-hosts" aria-hidden="true"></i>Hosts</a>
+      <div class="mh-nav-section">Content</div>
+      <a href="#"><i class="mh-ico mh-ico-recordings" aria-hidden="true"></i>Recordings</a>
+      <a href="#"><i class="mh-ico mh-ico-transcriptions" aria-hidden="true"></i>Transcriptions</a>
+      <div class="mh-nav-section">Insights</div>
+      <a href="#"><i class="mh-ico mh-ico-analytics" aria-hidden="true"></i>Analytics</a>
+      <div class="mh-nav-section">Webinars</div>
+      <a href="#"><i class="mh-ico mh-ico-webinars" aria-hidden="true"></i>Webinars</a>
+      <div class="mh-nav-section">Account</div>
+      <a href="#"><i class="mh-ico mh-ico-subscription" aria-hidden="true"></i>Subscription</a>
+      <a href="#"><i class="mh-ico mh-ico-notifications" aria-hidden="true"></i>Notifications</a>
+      <div class="mh-nav-section">Developer</div>
+      <a href="#"><i class="mh-ico mh-ico-webhooks" aria-hidden="true"></i>Webhooks</a>
+      <a href="#"><i class="mh-ico mh-ico-explorer" aria-hidden="true"></i>API Explorer</a>
+    </nav>
+  </aside>
+
+  <div class="mh-main">
+    <header class="mh-topbar">
+      <div class="mh-row">
+        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu"><i class="mh-ico mh-ico-menu" aria-hidden="true"></i></button>
+        <ol class="mh-breadcrumb" aria-label="Breadcrumb">
+          <li><a href="home.html">Meet Hour</a></li>
+          <li><a href="home.html">Meetings</a></li>
+          <li aria-current="page">Schedule</li>
+        </ol>
+      </div>
+      <div class="mh-topbar-actions">
+        <span class="mh-badge mh-badge-success">Connected · you@example.com</span>
+        <button type="button" class="mh-icon-btn" data-mh-theme-toggle aria-label="Theme"></button>
+      </div>
+    </header>
+
+    <main class="mh-content">
+      <div class="mh-page-header">
+        <div class="mh-page-title">
+          <span class="mh-icon-chip"><i class="mh-ico mh-ico-schedule" aria-hidden="true"></i></span>
+          <div><h1>Schedule</h1><p>Create a meeting now, or schedule one for later.</p></div>
+        </div>
+      </div>
+
+      <div class="mh-schedule-layout">
+        <form method="post" class="mh-schedule-main">
+          <fieldset class="mh-section">
+            <legend class="mh-section-title"><span class="mh-step">1</span>Basics</legend>
+            <div class="mh-form-row">
+              <div class="mh-field"><label for="f-name">Meeting name</label><input class="mh-input" id="f-name" name="meeting_name" required placeholder="Weekly sync"></div>
+              <div class="mh-field"><label for="f-pass">Passcode</label><input class="mh-input" id="f-pass" name="passcode" minlength="6" aria-invalid="true" value="123"><span class="mh-error-text">At least 6 characters.</span></div>
+            </div>
+            <div class="mh-field"><label for="f-agenda">Agenda (optional)</label><textarea class="mh-textarea" id="f-agenda" name="agenda" placeholder="What's it about?"></textarea></div>
+          </fieldset>
+          <fieldset class="mh-section">
+            <legend class="mh-section-title"><span class="mh-step">2</span>When</legend>
+            <div class="mh-form-row">
+              <div class="mh-field"><label for="f-date">Date</label><input class="mh-input" id="f-date" type="date"></div>
+              <div class="mh-field"><label for="f-time">Time</label><input class="mh-input" id="f-time" type="time"></div>
+              <div class="mh-field"><label for="f-dur">Duration</label><select class="mh-select" id="f-dur"><option>30 min</option><option selected>1 h</option></select></div>
+              <div class="mh-field"><label for="f-tz">Time zone</label><select class="mh-select" id="f-tz"><option>Asia/Kolkata</option></select></div>
+            </div>
+            <fieldset class="mh-fieldset">
+              <legend>Repeat</legend>
+              <div class="mh-form-row">
+                <div class="mh-field"><label for="f-rep">Repeats</label><select class="mh-select" id="f-rep"><option>Does not repeat</option><option>Daily</option><option selected>Weekly</option><option>Monthly</option></select></div>
+                <div class="mh-field"><label for="f-int">Every</label><input class="mh-input" id="f-int" type="number" min="1" max="15" value="1"></div>
+                <div class="mh-field"><label for="f-end">Ends on</label><input class="mh-input" id="f-end" type="date"></div>
+              </div>
+              <div class="mh-checks mh-mt">
+                <label class="mh-check"><input type="checkbox"> Sun</label><label class="mh-check"><input type="checkbox" checked> Mon</label>
+                <label class="mh-check"><input type="checkbox"> Tue</label><label class="mh-check"><input type="checkbox" checked> Wed</label>
+                <label class="mh-check"><input type="checkbox"> Thu</label><label class="mh-check"><input type="checkbox"> Fri</label><label class="mh-check"><input type="checkbox"> Sat</label>
+              </div>
+            </fieldset>
+          </fieldset>
+          <fieldset class="mh-section">
+            <legend class="mh-section-title"><span class="mh-step">3</span>People</legend>
+            <div class="mh-form-row">
+              <div class="mh-field"><label for="f-mods">Moderators</label><select class="mh-select" id="f-mods" name="moderators[]" multiple size="3"><option selected>Priya Shah</option><option>Tom Becker</option></select></div>
+              <div class="mh-field"><label for="f-parts">Participants</label><select class="mh-select" id="f-parts" name="participants[]" multiple size="3"><option>Priya Shah</option><option selected>Tom Becker</option></select></div>
+            </div>
+            <p class="mh-row"><span class="mh-chip">Priya Shah</span><span class="mh-chip mh-chip-muted">Tom Becker</span></p>
+          </fieldset>
+          <fieldset class="mh-section">
+            <legend class="mh-section-title"><span class="mh-step">4</span>Meeting tools</legend>
+            <div class="mh-tools">
+              <label class="mh-tool"><span class="mh-tool-mark ">W</span><span>Whiteboard</span><input type="checkbox" name="options[]" value="WHITE_BOARD" checked></label>
+              <label class="mh-tool"><span class="mh-tool-mark mh-tool-mark-warning">L</span><span>LivePad</span><input type="checkbox" name="options[]" value="LIVEPAD" checked></label>
+              <label class="mh-tool"><span class="mh-tool-mark mh-tool-mark-success">P</span><span>Presentation mode</span><input type="checkbox" name="presentation_mode" value="1" checked></label>
+              <label class="mh-tool"><span class="mh-tool-mark mh-tool-mark-violet">A</span><span>Share audio</span><input type="checkbox" name="share_audio" value="1" checked></label>
+              <label class="mh-tool"><span class="mh-tool-mark ">V</span><span>Share video</span><input type="checkbox" name="share_video" value="1" checked></label>
+            </div>
+            <div class="mh-checks">
+              <label class="mh-check"><input type="checkbox" name="options[]" value="ALLOW_GUEST" checked> Guests can join</label>
+              <label class="mh-check"><input type="checkbox" name="options[]" value="ENABLE_LOBBY"> Lobby</label>
+              <label class="mh-check"><input type="checkbox" name="options[]" value="JOIN_ANYTIME" checked> Join anytime</label>
+              <label class="mh-check"><input type="checkbox" name="send_calendar_invite" value="1" checked> Send calendar invite</label>
+            </div>
+            <p class="mh-hint">Unchecked tools are sent as 0. Moderators always have Presentation mode, Share audio and Share video in the meeting.</p>
+          </fieldset>
+          <div class="mh-form-actions">
+            <a class="mh-btn mh-btn-secondary" href="layout.html">Cancel</a>
+            <button type="submit" class="mh-btn">Schedule a meeting</button>
+          </div>
+        </form>
+        <aside class="mh-card mh-summary">
+          <h2>Summary</h2>
+          <dl class="mh-kv">
+            <dt>Meeting</dt><dd>Weekly sync</dd>
+            <dt>When</dt><dd>Wed, 24 Dec · 10:00 AM<br>1 h · Asia/Kolkata</dd>
+            <dt>People</dt><dd>1 moderator, 1 participant</dd>
+          </dl>
+        </aside>
+      </div>
+
+      <details class="mh-card">
+        <summary>API calls on this page</summary>
+        <p class="mh-muted mh-mt"><code>meetings.upcomingMeetings({ limit: 10, page: 1 })</code></p>
+        <pre class="mh-code" id="last-response">{
+  "success": true,
+  "meetings": [ … ]
+}</pre>
+      </details>
+    </main>
+  </div>
+</div>
+</body>
+</html>
