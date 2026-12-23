@@ -6,8 +6,8 @@
 //  Copyright © Meet Hour, LLC. All rights reserved.
 //
 //  Join screen: a meeting ID, a JWT from your token backend (or none, as a guest) and the conference options.
-//  The native SDK has no REST client; scheduling and the other API screens are in the Flutter and React Native
-//  examples. No Meet Hour client secret or password is in this app: POST <backend>/jwt returns the meeting JWT.
+//  The other tabs use the Meet Hour REST SDK (MeetHourAPI). No Meet Hour client secret or password is in this app:
+//  POST <backend>/jwt returns the meeting JWT.
 
 #import "ViewController.h"
 #import "ConferenceViewController.h"
@@ -54,6 +54,7 @@ static NSString *MHMeetingIdFromInput(NSString *input) {
 @property (nonatomic, strong) UIActivityIndicatorView *spinner;
 @property (nonatomic, copy) NSString *joinToken;
 @property (nonatomic, copy) NSString *meetingPcode;
+@property (nonatomic, copy) NSString *joinLabel;
 @end
 
 @implementation ViewController
@@ -322,6 +323,7 @@ static NSString *MHMeetingIdFromInput(NSString *input) {
     [defaults setObject:backend forKey:@"backend_url"];
     self.room = room;
 
+    self.joinLabel = nil;
     if (!asModerator) {
         self.joinToken = nil;
         self.meetingPcode = @"";
@@ -383,12 +385,26 @@ static NSString *MHMeetingIdFromInput(NSString *input) {
     }] resume];
 }
 
+- (void)joinMeeting:(NSString *)meetingId jwt:(NSString *)jwt pcode:(NSString *)pcode label:(NSString *)label {
+    self.meetingInput.text = meetingId;
+    self.statusLabel.hidden = YES;
+    if (jwt.length == 0) {
+        return;
+    }
+    self.room = meetingId;
+    self.joinToken = jwt;
+    self.meetingPcode = pcode ?: @"";
+    self.joinLabel = label;
+    [self performSegueWithIdentifier:@"joinConference" sender:self];
+}
+
 - (void)prepareForSegue:(UIStoryboardSegue *)segue sender:(id)sender {
     if ([segue.identifier isEqualToString:@"joinConference"]) {
         ConferenceViewController *vc = segue.destinationViewController;
         vc.room = self.room;
         vc.jwtToken = self.joinToken;
         vc.pcode = self.meetingPcode ?: @"";
+        vc.subject = self.joinLabel;
         vc.serverUrl = [NSBundle.mainBundle objectForInfoDictionaryKey:@"MeetHourServerURL"] ?: @"https://meethour.io";
         vc.displayName = self.nameInput.text.length > 0 ? self.nameInput.text : nil;
         vc.isAudioMuted = self.audioMutedSwitch.isOn;
