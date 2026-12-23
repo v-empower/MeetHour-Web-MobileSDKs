@@ -8,6 +8,8 @@ Explorer. Every call goes through the [Meet Hour PHP SDK](https://github.com/v-e
 
 ## Requirements
 
+A Meet Hour account on the Developer plan or higher ([sign up](https://meethour.io)). The free trial is 2 days without a card, or 5 days if you add a card.
+
 | | Oldest | Newest |
 |---|---|---|
 | PHP | 8.3 (Laravel 13's minimum) | 8.6 |
