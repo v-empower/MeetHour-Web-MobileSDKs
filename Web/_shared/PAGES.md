@@ -71,12 +71,13 @@ once and use the same class names in their components.
 
 Apps that run on a device or in the browser never hold the client secret or the account password. They call a
 small backend that holds them (in its `.env`) and signs in to Meet Hour on their behalf. The Node.js example's
-`/api` is that backend; any backend with the same two routes works.
+`/api` is that backend; any backend with the same two routes works (the third, for the Webhooks screen, is optional).
 
 | Route | Body | Answer | Used by |
 |---|---|---|---|
 | `POST {BACKEND}/token` | `{}` | `{"access_token": "...", "expires_in": 604800}` | Flutter (mobile and web), React Native: they call the API with `MeetHourClient(accessToken)` |
 | `POST {BACKEND}/jwt` | `{"meeting_id": "MHR...", "contact_id": 12}` (`contact_id` optional) | `{"jwt": "...", "pcode": "..."}` | Native Android and iOS examples, which have no REST client |
+| `GET {BACKEND}/webhooks/events` (optional) | none | `{"events": [{"receivedAt": "...", "type": "meeting.started", "id": "...", "timestamp": "...", "signature": "valid", "verified": true, "payload": {...}}]}`, newest first | Mobile Webhooks screens (React Native): a phone can't receive webhooks, so the backend's receiver (Node.js example: `POST {origin}/webhooks/meethour`, the URL to paste in the portal) keeps the last 50 and serves them here. Without this route the screen says so |
 
 Errors: an HTTP status of 400 or more with `{"message": "..."}`; the apps show the message.
 
