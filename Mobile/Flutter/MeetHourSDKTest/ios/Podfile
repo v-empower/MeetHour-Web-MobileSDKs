@@ -39,7 +39,7 @@ end
 # exactly the same as the MeetHourSDK version the meet_hour plugin asks for.
 target 'MeetHour Broadcast Extension' do
   use_frameworks! :linkage => :static
-  pod 'MeetHourSDK/BroadcastExtension', '5.0.27'
+  pod 'MeetHourSDK/BroadcastExtension', '5.0.31'
 end
 
 post_install do |installer|

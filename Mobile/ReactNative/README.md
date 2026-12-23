@@ -331,17 +331,17 @@ also the sound other apps are playing (for example a YouTube video).
 
 #### Already have a broadcast extension?
 
-Two changes, after updating to react-native-meet-hour-sdk 3.0.47 or later (it uses MeetHourSDK 5.0.27):
+Two changes, after updating to react-native-meet-hour-sdk 3.0.47 or later (3.1.0 uses MeetHourSDK 5.0.31):
 
 1. **Podfile** - add the SDK's extension code to your extension target, then run `pod install`:
    ```ruby
    target 'YourBroadcastExtension' do
      use_frameworks! :linkage => :static
-     pod 'MeetHourSDK/BroadcastExtension', '5.0.27'
+     pod 'MeetHourSDK/BroadcastExtension', '5.0.31'
    end
    ```
    Use exactly the `MeetHourSDK` version your `react-native-meet-hour-sdk` uses
-   (5.0.27 for react-native-meet-hour-sdk 3.0.47; see `MeetHourSDK` in your
+   (5.0.31 for react-native-meet-hour-sdk 3.1.0, 5.0.27 for 3.0.47; see `MeetHourSDK` in your
    `ios/Podfile.lock`).
    A different version installs the SDK twice and breaks the build.
 2. **Your extension's `Info.plist`**:
