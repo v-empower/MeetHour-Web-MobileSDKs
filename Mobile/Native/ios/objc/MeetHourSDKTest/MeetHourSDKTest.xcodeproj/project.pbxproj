@@ -39,6 +39,7 @@
 		C89E456D3494097FCEDBC977 /* MHWebinarDetailsViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 8A1559C2F3592DA2CAEBA1B4 /* MHWebinarDetailsViewController.m */; };
 		3E55B82BB9FCED841C2474D0 /* MHAccountViewControllers.m in Sources */ = {isa = PBXBuildFile; fileRef = 0F37F9DC5B50FC06EAA72CF1 /* MHAccountViewControllers.m */; };
 		81606CCE9B685E965027ABC3 /* MHDeveloperViewControllers.m in Sources */ = {isa = PBXBuildFile; fileRef = AAE5D3BA2D6D82842C566E76 /* MHDeveloperViewControllers.m */; };
+		8F1CD2966F45D619A8FE55F3 /* MeetHourBroadcastExtension in Frameworks */ = {isa = PBXBuildFile; productRef = 7C3852CDD7398422AE95FC95 /* MeetHourBroadcastExtension */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -135,6 +136,7 @@
 			files = (
 				69936EC72668BBF4002418B9 /* ReplayKit.framework in Frameworks */,
 				5C4F1A1E4E1ABD83AF557918 /* Pods_MeetHour_Broadcast_Extension.framework in Frameworks */,
+				8F1CD2966F45D619A8FE55F3 /* MeetHourBroadcastExtension in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -277,6 +279,9 @@
 			buildRules = (
 			);
 			dependencies = (
+			);
+			packageProductDependencies = (
+				7C3852CDD7398422AE95FC95 /* MeetHourBroadcastExtension */,
 			);
 			name = "MeetHour Broadcast Extension";
 			productName = "MeetHour Broadcast Extension";
@@ -726,6 +731,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 85ACAB7C90CEF3B259B926FB /* XCLocalSwiftPackageReference "../../../../../../meethour-swift-sdk" */;
 			productName = MeetHourAPI;
+		};
+		7C3852CDD7398422AE95FC95 /* MeetHourBroadcastExtension */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 85ACAB7C90CEF3B259B926FB /* XCLocalSwiftPackageReference "../../../../../../meethour-swift-sdk" */;
+			productName = MeetHourBroadcastExtension;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

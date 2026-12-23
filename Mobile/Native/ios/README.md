@@ -3,7 +3,7 @@
 Two apps, [swift](swift/MeetHourSDKTest) (SwiftUI) and [objc](objc/MeetHourSDKTest) (UIKit), with the same pages as the
 web examples, in the Meet Hour design. They call the REST API with the Meet Hour Swift SDK (`MeetHourAPI`) and join
 meetings with the iOS conference SDK (`MeetHourSDK` 5.0.31 from CocoaPods). Each has a screen-sharing broadcast
-extension.
+extension whose code is the Swift SDK's `MeetHourBroadcastExtension` product (see "Screen sharing on iOS" below).
 
 ## Requirements
 
@@ -178,8 +178,10 @@ Two changes, after updating to MeetHourSDK 5.0.27 or later:
      pod 'MeetHourSDK/BroadcastExtension', '~> 5.0.31'
    end
    ```
-   Use the same version as your `MeetHourSDK` pod. With Swift Package Manager,
-   add the `MeetHourBroadcastExtension` product to the extension target instead.
+   Use the same version as your `MeetHourSDK` pod. Or, without the pod: link the
+   `MeetHourBroadcastExtension` product of the [Meet Hour Swift SDK](https://github.com/v-empower/MeetHour-Swift-SDK)
+   (Swift Package Manager) to the extension target, as the example apps here do; then the
+   extension's Podfile target needs no pods. Use one or the other, not both.
 2. **Your extension's `Info.plist`**:
    - under `NSExtension`, set `NSExtensionPrincipalClass` to `MHBroadcastSampleHandler`
    - add `RTCAppGroupIdentifier` = your app group (the same value as in your app's `Info.plist`)

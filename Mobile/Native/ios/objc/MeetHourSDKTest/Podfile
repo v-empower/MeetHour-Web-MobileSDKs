@@ -20,13 +20,11 @@ target 'MeetHourSDKTest' do
 
 end
 
-# iOS screen sharing. The broadcast extension's code comes from the SDK, so the
-# extension target has no code of its own. Its Info.plist only sets
-# NSExtensionPrincipalClass = MHBroadcastSampleHandler and RTCAppGroupIdentifier.
-# Keep this version the same as the MeetHourSDK pod above.
+# iOS screen sharing. The broadcast extension's code is the MeetHourBroadcastExtension product of the Meet Hour Swift
+# SDK (linked to the extension target as a Swift package in Xcode), so the extension needs no pods. Its Info.plist only
+# sets NSExtensionPrincipalClass = MHBroadcastSampleHandler and RTCAppGroupIdentifier. The target stays listed so
+# CocoaPods keeps its build settings.
 target 'MeetHour Broadcast Extension' do
-  # Frameworks like the app target, but static: the extension's MeetHourSDK subspec is compiled from source, and
-  # a second dynamic MeetHourSDK.framework would clash with the app's in the app bundle.
-  use_frameworks! :linkage => :static
-  pod 'MeetHourSDK/BroadcastExtension', '~> 5.0.31'
+  # CocoaPods needs the same framework setting as the app target.
+  use_frameworks!
 end
