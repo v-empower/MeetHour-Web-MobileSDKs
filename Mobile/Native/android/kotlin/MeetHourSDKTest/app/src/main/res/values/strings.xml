@@ -1,3 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MeetHourSDKTest</string>
+    <string name="app_name">Meet Hour SDK</string>
+    <string name="page_title">Join</string>
+    <string name="page_subtitle">Choose a meeting and how you want to join.</string>
+    <string name="meeting_card">Meeting</string>
+    <string name="meeting_id">Meeting ID or meeting link</string>
+    <string name="display_name">Your name (optional)</string>
+    <string name="join_as">Join as</string>
+    <string name="join_as_moderator">Moderator</string>
+    <string name="join_as_guest">Guest</string>
+    <string name="join_as_hint">Moderator gets a JWT from your token backend. Guest joins without one, like opening the meeting link.</string>
+    <string name="options_card">Conference options</string>
+    <string name="audio_muted">Start with the microphone off</string>
+    <string name="video_muted">Start with the camera off</string>
+    <string name="audio_only">Audio only</string>
+    <string name="prejoin">Show the pre-join page</string>
+    <string name="hide_invite">Hide invite functions</string>
+    <string name="backend_card">Token backend</string>
+    <string name="backend_hint">The app asks POST &lt;backend&gt;/jwt for a meeting JWT. The backend keeps your Meet Hour credentials; none are in this app. Android emulator: your computer is 10.0.2.2.</string>
+    <string name="backend_url">Token backend URL</string>
+    <string name="join">Join meeting</string>
+    <string name="error_meeting_id">Enter a meeting ID or link.</string>
+    <string name="error_backend">Enter the token backend URL, or join as a guest.</string>
+    <string name="getting_jwt">Getting a JWT from your backend…</string>
 </resources>

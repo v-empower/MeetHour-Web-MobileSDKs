@@ -1,0 +1,18 @@
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    # The package name predates this rule and the Flutter web example depends on it.
+    package_names: false
+    avoid_print: true
+
+analyzer:
+  errors:
+    # The example supports Flutter 3.22 up to the current stable (3.50), so it keeps APIs that newer Flutter
+    # deprecates:
+    # - Flutter 3.50 deprecates package:flutter/material.dart in favour of package:material_ui, but
+    #   material_ui needs Flutter 3.47+ (Dart 3.13), so it can't be used while 3.22 is supported. The app uses
+    #   Material widgets, so package:flutter/widgets.dart isn't enough.
+    # - DropdownButtonFormField.value (initialValue only exists from 3.35).
+    # Drop this line, and switch to material_ui, when the oldest supported Flutter is 3.47 or newer.
+    deprecated_member_use: ignore

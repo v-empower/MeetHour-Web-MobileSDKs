@@ -9,11 +9,12 @@ import {
   View,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {SelectList} from 'react-native-dropdown-select-list';
 import * as RNLocalize from 'react-native-localize';
-import {ApiServices} from 'react-native-meet-hour-sdk';
+import {describeError, run} from '../services/session';
 import ButtonComponent from './ButtonComponent';
+import {SectionHeader} from './ui';
+import MeetingToolsField, {DEFAULT_TOOLS, meetingToolParams} from './MeetingTools';
 import styles, {colors, selectListStyles} from '../styles/styles';
 import {
   formatDate,
@@ -94,24 +95,20 @@ const ScheduleMeetingForm = ({onScheduled}) => {
   const [timezonesError, setTimezonesError] = useState('');
   const [isLoadingContacts, setIsLoadingContacts] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [tools, setTools] = useState(DEFAULT_TOOLS);
 
   const loadContacts = useCallback(async () => {
     setIsLoadingContacts(true);
     setContactsError('');
     try {
-      const accessToken = await AsyncStorage.getItem('accessToken');
-      if (!accessToken) {
-        throw new Error('Get an access token on the Home page first.');
-      }
       const loadedContacts = [];
       const seenIds = new Set();
       const pageSize = 10;
       for (let page = 1; page <= 100; page += 1) {
-        const response = await ApiServices.contactsList(accessToken, {
-          exclude_hosts: 0,
-          limit: pageSize,
-          page,
-        });
+        const params = {exclude_hosts: 0, limit: pageSize, page};
+        const response = await run('contacts.listContacts', params, c =>
+          c.contacts.listContacts(params),
+        );
         if (!Array.isArray(response?.contacts)) {
           throw new Error(
             response?.message || 'The contacts response was invalid.',
@@ -144,9 +141,8 @@ const ScheduleMeetingForm = ({onScheduled}) => {
         setContactsError('No contacts found in this Meet Hour account.');
       }
     } catch (error) {
-      console.log('Contacts', error);
       setContacts([]);
-      setContactsError(String(error?.message || error));
+      setContactsError(describeError(error));
     } finally {
       setIsLoadingContacts(false);
     }
@@ -155,11 +151,9 @@ const ScheduleMeetingForm = ({onScheduled}) => {
   const loadTimezones = useCallback(async () => {
     setTimezonesError('');
     try {
-      const accessToken = await AsyncStorage.getItem('accessToken');
-      if (!accessToken) {
-        throw new Error('Get an access token on the Home page first.');
-      }
-      const response = await ApiServices.timezone(accessToken);
+      const response = await run('utility.getTimezones', {}, c =>
+        c.utility.getTimezones({}),
+      );
       if (!Array.isArray(response?.timezones)) {
         throw new Error(response?.message || 'The time zone response was invalid.');
       }
@@ -168,8 +162,7 @@ const ScheduleMeetingForm = ({onScheduled}) => {
         setTimezonesError('No time zones were returned.');
       }
     } catch (error) {
-      console.log('Timezones', error);
-      setTimezonesError(String(error?.message || error));
+      setTimezonesError(describeError(error));
     }
   }, []);
 
@@ -219,19 +212,21 @@ const ScheduleMeetingForm = ({onScheduled}) => {
     setIsLoading(true);
     let response;
     try {
-      response = await ApiServices.scheduleMeeting(
-        await AsyncStorage.getItem('accessToken'),
-        {
-          meeting_name: meetingName.trim(),
-          passcode: passcode.trim(),
-          ...toMeetingDateTime(start),
-          timezone,
-          options: ['ALLOW_GUEST'],
-          is_show_portal: 1,
-          send_calendar_invite: 1,
-          attend: participants,
-          hostusers: moderators,
-        },
+      const params = {
+        meeting_name: meetingName.trim(),
+        passcode: passcode.trim(),
+        ...toMeetingDateTime(start),
+        duration_hr: 1,
+        duration_min: 0,
+        timezone,
+        ...meetingToolParams(tools, ['ALLOW_GUEST']),
+        is_show_portal: 1,
+        send_calendar_invite: 1,
+        attend: participants,
+        hostusers: moderators,
+      };
+      response = await run('meetings.scheduleMeeting', params, c =>
+        c.meetings.scheduleMeeting(params),
       );
       if (!response?.success) {
         throw new Error(
@@ -240,11 +235,7 @@ const ScheduleMeetingForm = ({onScheduled}) => {
       }
       await onScheduled(response.data);
     } catch (error) {
-      console.log('Schedule meeting', error);
-      Alert.alert(
-        'Could not schedule the meeting',
-        response?.message || String(error?.message || error),
-      );
+      Alert.alert('Could not schedule the meeting', describeError(error));
     } finally {
       setIsLoading(false);
     }
@@ -267,6 +258,7 @@ const ScheduleMeetingForm = ({onScheduled}) => {
         can start the meeting and manage it.
       </Text>
 
+      <SectionHeader number={1} title="Basics" />
       <Text style={styles.label}>Meeting name</Text>
       <TextInput
         style={styles.input}
@@ -287,6 +279,7 @@ const ScheduleMeetingForm = ({onScheduled}) => {
         onChangeText={setPasscode}
       />
 
+      <SectionHeader number={2} title="When" kind="warning" />
       <View style={local.row}>
         <View style={local.column}>
           <Text style={styles.label}>Date</Text>
@@ -368,6 +361,7 @@ const ScheduleMeetingForm = ({onScheduled}) => {
         </View>
       ) : null}
 
+      <SectionHeader number={3} title="People" kind="success" />
       <Text style={styles.label}>Participants</Text>
       {contacts.length > 0 ? (
         <ContactPicker
@@ -414,6 +408,9 @@ const ScheduleMeetingForm = ({onScheduled}) => {
         contacts={contacts}
         onRemove={remove(moderators, setModerators)}
       />
+
+      <SectionHeader number={4} title="Options" kind="violet" />
+      <MeetingToolsField tools={tools} onChange={setTools} />
 
       <ButtonComponent
         title="Schedule meeting"

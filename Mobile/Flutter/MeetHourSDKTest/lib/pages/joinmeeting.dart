@@ -3,14 +3,17 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:meet_hour/meet_hour.dart';
-import 'package:meet_hour/types/generate_jwt_type.dart';
-import 'package:meet_hour/types/view_meeting_type.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:MeetHourSDKTest/config/app_config.dart';
+import 'package:MeetHourSDKTest/services/session.dart';
 import 'package:MeetHourSDKTest/theme/app_theme.dart';
+import 'package:MeetHourSDKTest/widgets/common.dart';
 
 class JoinMeeting extends StatelessWidget {
+  const JoinMeeting({super.key});
+
   @override
-  Widget build(BuildContext context) => Meeting();
+  Widget build(BuildContext context) => const Meeting();
 }
 
 class Meeting extends StatefulWidget {
@@ -37,7 +40,8 @@ class JoinOption {
 }
 
 class MeetingState extends State<Meeting> {
-  final serverText = TextEditingController(text: "https://meethour.io");
+  final _session = MeetHourSession.instance;
+  final serverText = TextEditingController(text: AppConfig.conferenceServerUrl);
   final meetingIdText = TextEditingController();
   bool? isAudioOnly = true;
   bool? isAudioMuted = true;
@@ -49,6 +53,9 @@ class MeetingState extends State<Meeting> {
   String pCode = "";
   bool isLoading = false;
 
+  /// Web: true once the conference was started in the panel (until then it shows a placeholder).
+  bool joined = false;
+
   /// Filled after the meeting details are loaded: who you can join as.
   List<JoinOption> joinOptions = [];
   JoinOption? selectedOption;
@@ -56,6 +63,7 @@ class MeetingState extends State<Meeting> {
   @override
   void initState() {
     super.initState();
+    _session.addListener(_onSession);
     loadSavedMeeting();
     MeetHour.addListener(MeetHourMeetingListener(
         onConferenceWillJoin: _onConferenceWillJoin,
@@ -66,6 +74,7 @@ class MeetingState extends State<Meeting> {
 
   @override
   void dispose() {
+    _session.removeListener(_onSession);
     MeetHour.removeAllListeners();
     serverText.dispose();
     meetingIdText.dispose();
@@ -77,18 +86,36 @@ class MeetingState extends State<Meeting> {
   void loadSavedMeeting() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    setState(() {
-      hasToken = (prefs.getString('access_token') ?? '').isNotEmpty;
-    });
+    setState(() => hasToken = _session.isConnected);
+    if (_session.pendingJoin != null) return _onSession();
     final String? savedMeetingId = prefs.getString('meeting_id');
     if (savedMeetingId != null && savedMeetingId.isNotEmpty) {
       await loadMeetingId(savedMeetingId);
     }
   }
 
+  /// A join asked for on another screen: a meeting in the list, or a webinar role token.
+  void _onSession() {
+    final request = _session.pendingJoin;
+    if (request != null) {
+      _session.pendingJoin = null;
+      if (request.token != null && request.token!.isNotEmpty) {
+        meetingId = meetingIdFrom(request.meetingId);
+        meetingIdText.text = meetingId;
+        pCode = request.pcode ?? '';
+        showMessage('Joining ${request.label ?? meetingId}…');
+        _joinMeeting(request.token);
+      } else {
+        joinOptions = [];
+        loadMeetingId(request.meetingId);
+      }
+    }
+    refreshTokenStatus();
+  }
+
   Future<void> refreshTokenStatus() async {
     final prefs = await SharedPreferences.getInstance();
-    final updatedStatus = (prefs.getString('access_token') ?? '').isNotEmpty;
+    final updatedStatus = _session.isConnected;
     if (!mounted || updatedStatus == hasToken) return;
     setState(() => hasToken = updatedStatus);
     if (updatedStatus) {
@@ -148,21 +175,21 @@ class MeetingState extends State<Meeting> {
   /// join as moderators, attendees as participants, and anyone as a guest.
   Future<void> viewMeeting() async {
     final prefs = await SharedPreferences.getInstance();
-    final String? accessToken = prefs.getString('access_token');
-    if (accessToken == null || accessToken.isEmpty) {
+    if (!_session.isConnected) {
       if (mounted) setState(() => hasToken = false);
-      showMessage('Please get the access token on the Home page first.');
+      showMessage('Connect on the Home screen first.');
       return;
     }
     if (mounted) setState(() => hasToken = true);
 
     setState(() => isLoading = true);
     try {
-      final response = await ApiServices.viewMeeting(
-          accessToken, ViewMeetingType(meeting_id: meetingId));
-      final meeting = response?['meeting'];
+      final params = {'meeting_id': meetingId};
+      final response = await _session.run(
+          'meetings.viewMeeting', params, (c) => c.meetings.viewMeeting(params));
+      final meeting = response['meeting'];
       if (meeting == null) {
-        throw response?['message'] ?? 'Meeting not found';
+        throw response['message'] ?? 'Meeting not found';
       }
 
       final options = <JoinOption>[
@@ -196,8 +223,7 @@ class MeetingState extends State<Meeting> {
         selectedOption = options.first;
       });
     } catch (error) {
-      print(error);
-      showMessage('Could not load the meeting: $error');
+      showMessage('Could not load the meeting: ${MeetHourSession.describeError(error)}');
     } finally {
       if (mounted) setState(() => isLoading = false);
     }
@@ -209,17 +235,18 @@ class MeetingState extends State<Meeting> {
     if (option.withToken) {
       setState(() => isLoading = true);
       try {
-        final prefs = await SharedPreferences.getInstance();
-        final response = await ApiServices.generateJwt(
-            prefs.getString('access_token').toString(),
-            GenerateJwtType(meetingid: meetingId, contactid: option.contactId));
-        token = response?['jwt'];
+        final params = <String, dynamic>{
+          'meeting_id': meetingId,
+          if (option.contactId != null) 'contact_id': option.contactId,
+        };
+        final response = await _session.run(
+            'meetings.generateJwt', params, (c) => c.meetings.generateJwt(params));
+        token = response['jwt'] as String?;
         if (token == null) {
-          throw response?['message'] ?? 'No token received';
+          throw response['message'] ?? 'No token received';
         }
       } catch (error) {
-        print(error);
-        showMessage('Could not get the join token: $error');
+        showMessage('Could not get the join token: ${MeetHourSession.describeError(error)}');
         return;
       } finally {
         if (mounted) setState(() => isLoading = false);
@@ -243,13 +270,9 @@ class MeetingState extends State<Meeting> {
   }
 
   Future<void> continueToMeeting() async {
-    final prefs = await SharedPreferences.getInstance();
-    final accessToken = prefs.getString('access_token');
-    if (mounted) {
-      setState(() => hasToken = (accessToken ?? '').isNotEmpty);
-    }
-    if (accessToken == null || accessToken.isEmpty) {
-      showMessage('Please get the access token on the Home page first.');
+    if (mounted) setState(() => hasToken = _session.isConnected);
+    if (!_session.isConnected) {
+      showMessage('Connect on the Home screen first.');
       return;
     }
     if (_formKey.currentState?.validate() != true) return;
@@ -257,7 +280,8 @@ class MeetingState extends State<Meeting> {
     await viewMeeting();
   }
 
-  _joinMeeting(String? token) async {
+  Future<void> _joinMeeting(String? token) async {
+    if (mounted) setState(() => joined = true);
     String? serverUrl = serverText.text.trim().isEmpty ? null : serverText.text;
 
     // Enable or disable any feature flag here
@@ -293,6 +317,9 @@ class MeetingState extends State<Meeting> {
       ..disableInviteFunctions = true
       ..webOptions = {
         "roomName": meetingId,
+        // The web SDK reads the token and passcode from these options.
+        if (token != null) "jwt": token,
+        if (pCode.isNotEmpty) "pcode": pCode,
         "width": "100%",
         "height": "100%",
         "enableWelcomePage": false,
@@ -335,12 +362,16 @@ class MeetingState extends State<Meeting> {
             padding: const EdgeInsets.fromLTRB(0, 16, 16, 16),
             child: Card(
               color: AppColors.card,
-              child: MeetHourConferencing(
-                extraJS: [
-                  '<script>function echo(){console.log("echo!!!")};</script>',
-                  '<script src="https://code.jquery.com/jquery-3.5.1.slim.js" integrity="sha256-DrT5NfxfbHvMHux31Lkhxg42LY6of8TaYyK50jnxRnM=" crossorigin="anonymous"></script>'
-                ],
+              elevation: 0,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: AppColors.border),
               ),
+              child: Stack(children: [
+                Positioned.fill(child: MeetHourConferencing(extraJS: const <String>[])),
+                if (!joined) const Positioned.fill(child: _ConferencePlaceholder()),
+              ]),
             ),
           ),
         ),
@@ -349,10 +380,8 @@ class MeetingState extends State<Meeting> {
   }
 
   Widget loader() {
-    return Container(
-      child: CircularProgressIndicator(
-        semanticsLabel: 'Circular progress indicator',
-      ),
+    return const CircularProgressIndicator(
+      semanticsLabel: 'Circular progress indicator',
     );
   }
 
@@ -363,6 +392,7 @@ class MeetingState extends State<Meeting> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const AppPageHeading(
+            icon: Icons.video_call_outlined,
             title: 'Join',
             subtitle: 'Choose a meeting and how you want to join.',
           ),
@@ -371,10 +401,10 @@ class MeetingState extends State<Meeting> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const AppCardTitle('Access token needed'),
+                  const AppCardTitle('Not connected'),
                   const SizedBox(height: 4),
                   const Text(
-                    'Get an access token on the Home page before looking up a meeting.',
+                    'Connect on the Home screen before looking up a meeting.',
                     style: TextStyle(color: AppColors.muted),
                   ),
                   if (widget.onNavigateHome != null) ...[
@@ -403,20 +433,50 @@ class MeetingState extends State<Meeting> {
                                 style: const TextStyle(color: AppColors.muted),
                               ),
                               const SizedBox(height: 12),
-                              RadioGroup<JoinOption>(
-                                groupValue: selectedOption,
-                                onChanged: (value) =>
-                                    setState(() => selectedOption = value),
-                                child: Column(
-                                  children: joinOptions
-                                      .map(
-                                        (option) => RadioListTile<JoinOption>(
-                                          title: Text(option.label),
-                                          value: option,
+                              // One card per person (a plain list, not RadioGroup, which needs Flutter 3.35+).
+                              Column(
+                                children: [
+                                  for (final option in joinOptions)
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 8),
+                                      child: Semantics(
+                                        selected: option == selectedOption,
+                                        button: true,
+                                        child: Material(
+                                          color: option == selectedOption ? AppColors.primarySoft : AppColors.card,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(12),
+                                            side: BorderSide(
+                                              width: 2,
+                                              color: option == selectedOption ? AppColors.primary : AppColors.divider,
+                                            ),
+                                          ),
+                                          child: InkWell(
+                                            borderRadius: BorderRadius.circular(12),
+                                            onTap: () => setState(() => selectedOption = option),
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(10),
+                                              child: Row(children: [
+                                                CircleAvatar(
+                                                  radius: 18,
+                                                  backgroundColor: option.withToken ? AppColors.light : AppColors.divider,
+                                                  child: Icon(
+                                                    option.withToken ? Icons.person_outline : Icons.public,
+                                                    size: 18,
+                                                    color: option.withToken ? AppColors.deep : AppColors.muted,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 12),
+                                                Expanded(child: Text(option.label)),
+                                                if (option == selectedOption)
+                                                  const Icon(Icons.check_circle, color: AppColors.primary),
+                                              ]),
+                                            ),
+                                          ),
                                         ),
-                                      )
-                                      .toList(),
-                                ),
+                                      ),
+                                    ),
+                                ],
                               ),
                               const SizedBox(height: 10),
                               ElevatedButton(
@@ -466,24 +526,52 @@ class MeetingState extends State<Meeting> {
                           ),
                   ),
           ),
+          const ApiCallsPanel(methods: ['meetings.viewMeeting', 'meetings.generateJwt']),
         ],
       ),
     );
   }
 }
 
-void _onConferenceWillJoin(message) {
+void _onConferenceWillJoin(dynamic message) {
   debugPrint("_onConferenceWillJoin broadcasted with message: $message");
 }
 
-void _onConferenceJoined(message) {
+void _onConferenceJoined(dynamic message) {
   debugPrint("_onConferenceJoined broadcasted with message: $message");
 }
 
-void _onConferenceTerminated(message) {
+void _onConferenceTerminated(dynamic message) {
   debugPrint("_onConferenceTerminated broadcasted with message: $message");
 }
 
-_onError(error) {
+void _onError(dynamic error) {
   debugPrint("_onError broadcasted: $error");
+}
+
+/// What the web conference panel shows before you join, instead of an empty white box.
+class _ConferencePlaceholder extends StatelessWidget {
+  const _ConferencePlaceholder();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        color: const Color(0xFF1F2A3D),
+        padding: const EdgeInsets.all(24),
+        child: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(color: const Color(0xFF2E3C55), borderRadius: BorderRadius.circular(20)),
+              child: const Icon(Icons.videocam_outlined, size: 34, color: Color(0xFFB9C9E4)),
+            ),
+            const SizedBox(height: 14),
+            const Text('Your meeting opens here',
+                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            const Text('Choose who you join as, then Join. The conference loads in this panel.',
+                textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFC8D3E6), fontSize: 14)),
+          ]),
+        ),
+      );
 }

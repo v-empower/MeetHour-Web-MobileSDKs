@@ -1,13 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:MeetHourSDKTest/pages/homepage.dart';
-import 'package:meet_hour/meet_hour.dart';
+import 'package:MeetHourSDKTest/app.dart';
 
-void main() async {
-
-  // final brandedURL = 'https://your.branded.domain';
-
-  // Set it once — use throughout the app
-  // ApiServices.setBaseUrl(brandedURL); // Uncomment if you want to pass dynamic url.
-
-  runApp(MaterialApp(home: Homepage()));
-}
+/// Same app as Mobile/Flutter/MeetHourSDKTest. From 900 px wide it shows the sidebar layout of the web examples.
+void main() => runApp(const MeetHourExampleApp(stackLabel: 'Flutter web', logoPackage: 'MeetHourSDKTest'));

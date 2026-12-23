@@ -15,8 +15,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        guard let launchOptions = launchOptions else { return false }
-        return MeetHour.sharedInstance().application(application, didFinishLaunchingWithOptions: launchOptions)
+        // launchOptions is nil on a normal launch; the SDK still has to be set up.
+        return MeetHour.sharedInstance().application(application, didFinishLaunchingWithOptions: launchOptions ?? [:])
     }
     
     // MARK: - Linking delegate methods

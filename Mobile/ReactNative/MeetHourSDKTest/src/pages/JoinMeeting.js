@@ -10,13 +10,21 @@ import {
   View,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import MeetHour, {ApiServices} from 'react-native-meet-hour-sdk';
+import MeetHour from 'react-native-meet-hour-sdk';
 import ButtonComponent from '../components/ButtonComponent';
 import LoaderComponent from '../components/LoaderComponent';
+import {ApiCallsPanel} from '../components/ui';
+import {config} from '../config';
+import {
+  describeError,
+  run,
+  takePendingJoin,
+  useSession,
+} from '../services/session';
 import styles, {colors} from '../styles/styles';
 import {meetingIdFrom, personName} from '../utils/meeting';
 
-const SERVER_URL = 'https://meethour.io';
+const SERVER_URL = config.SERVER_URL;
 
 /**
  * Who you can join the meeting as: the organizer and the moderators join as
@@ -70,7 +78,8 @@ export default function JoinMeeting({
   onShowMeeting,
   initialMeetingId,
 }) {
-  const [accessToken, setAccessToken] = useState(null);
+  const session = useSession();
+  const connected = session.connected;
   const [isStarting, setIsStarting] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
@@ -78,12 +87,15 @@ export default function JoinMeeting({
   const [meeting, setMeeting] = useState(null); // { id, pcode, options }
   const [selectedKey, setSelectedKey] = useState(null);
 
-  const loadMeeting = useCallback(async (token, id) => {
+  const loadMeeting = useCallback(async id => {
     setIsLoading(true);
     setMeeting(null);
     let response;
     try {
-      response = await ApiServices.viewMeeting(token, {meeting_id: id});
+      const params = {meeting_id: id};
+      response = await run('meetings.viewMeeting', params, c =>
+        c.meetings.viewMeeting(params),
+      );
       if (!response?.meeting) {
         throw new Error(response?.message || 'Meeting not found');
       }
@@ -92,31 +104,60 @@ export default function JoinMeeting({
       setMeeting({id, pcode: response.meeting.pcode, options});
       setSelectedKey(options[0].key);
     } catch (error) {
-      console.log('View meeting', error);
       setMeeting(null);
-      Alert.alert(
-        'Could not load the meeting',
-        response?.message || String(error?.message || error),
-      );
+      Alert.alert('Could not load the meeting', describeError(error));
     } finally {
       setIsLoading(false);
     }
   }, []);
 
+  /** Opens the conference: in its own screen on Android, in a MeetHourView inside the app on iOS. */
+  const launch = useCallback(
+    async conferenceOptions => {
+      if (Platform.OS === 'android') {
+        // Recommended on Android, needed for screen sharing. Resolves when the meeting ends.
+        await MeetHour.launchMeetHourView(conferenceOptions);
+      } else {
+        onShowMeeting(conferenceOptions);
+      }
+    },
+    [onShowMeeting],
+  );
+
+  // A join asked for on another screen: a meeting in the list, or a webinar role token.
+  useEffect(() => {
+    if (!connected || !session.pendingJoin) {
+      return;
+    }
+    const request = takePendingJoin();
+    if (request.token) {
+      launch({
+        room: request.meetingId,
+        serverUrl: SERVER_URL,
+        token: request.token,
+        ...(request.pcode ? {pcode: request.pcode} : {}),
+        prejoinPageEnabled: true,
+        disableInviteFunctions: true,
+      });
+    } else {
+      setMeetingIdText(request.meetingId);
+      loadMeeting(request.meetingId);
+    }
+  }, [connected, session.pendingJoin, launch, loadMeeting]);
+
   // The meeting just created on the Schedule page is remembered as 'meetingId'.
   useEffect(() => {
     (async () => {
-      const token = await AsyncStorage.getItem('accessToken');
       const savedId = await AsyncStorage.getItem('meetingId');
-      setAccessToken(token);
       const meetingId = initialMeetingId || savedId;
-      if (token && meetingId) {
+      if (connected && meetingId && !session.pendingJoin) {
         setMeetingIdText(meetingId);
-        await loadMeeting(token, meetingId);
+        await loadMeeting(meetingId);
       }
       setIsStarting(false);
     })();
-  }, [initialMeetingId, loadMeeting]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connected, initialMeetingId, loadMeeting]);
 
   const join = async () => {
     const option = meeting.options.find(item => item.key === selectedKey);
@@ -130,17 +171,15 @@ export default function JoinMeeting({
         if (option.contactId !== undefined && option.contactId !== null) {
           body.contact_id = option.contactId;
         }
-        response = await ApiServices.generateJwt(accessToken, body);
+        response = await run('meetings.generateJwt', body, c =>
+          c.meetings.generateJwt(body),
+        );
         token = response?.jwt;
         if (!token) {
           throw new Error(response?.message || 'No token received');
         }
       } catch (error) {
-        console.log('Generate JWT', error);
-        Alert.alert(
-          'Could not join',
-          response?.message || String(error?.message || error),
-        );
+        Alert.alert('Could not join', describeError(error));
         return;
       } finally {
         setIsJoining(false);
@@ -156,14 +195,7 @@ export default function JoinMeeting({
       ...(token ? {token} : {}),
     };
 
-    if (Platform.OS === 'android') {
-      // Opens the meeting in its own screen (recommended on Android, needed for
-      // screen sharing). Resolves when the meeting ends.
-      await MeetHour.launchMeetHourView(conferenceOptions);
-    } else {
-      // Shows the meeting in a MeetHourView inside this app (see App.js).
-      onShowMeeting(conferenceOptions);
-    }
+    await launch(conferenceOptions);
   };
 
   const reset = async () => {
@@ -184,14 +216,14 @@ export default function JoinMeeting({
       keyboardShouldPersistTaps="handled">
       <Text style={styles.pageTitle}>Join</Text>
       <Text style={styles.pageIntro}>
-        Pick a meeting, then choose who you join as.
+        Choose a meeting and how you want to join.
       </Text>
 
-      {!accessToken ? (
+      {!connected ? (
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Access token needed</Text>
+          <Text style={styles.cardTitle}>Not connected</Text>
           <Text style={styles.cardSubtitle}>
-            Get an access token on the Home page first.
+            Connect on the Home screen first.
           </Text>
           <ButtonComponent
             title="Go to Home"
@@ -256,17 +288,14 @@ export default function JoinMeeting({
             onChangeText={setMeetingIdText}
             returnKeyType="go"
             onSubmitEditing={() =>
-              meetingIdText.trim() &&
-              loadMeeting(accessToken, meetingIdFrom(meetingIdText))
+              meetingIdText.trim() && loadMeeting(meetingIdFrom(meetingIdText))
             }
           />
 
           <ButtonComponent
             title="Continue"
             disabled={!meetingIdText.trim()}
-            onPress={() =>
-              loadMeeting(accessToken, meetingIdFrom(meetingIdText))
-            }
+            onPress={() => loadMeeting(meetingIdFrom(meetingIdText))}
           />
           <ButtonComponent
             title="Schedule a meeting"
@@ -275,6 +304,7 @@ export default function JoinMeeting({
           />
         </View>
       )}
+      <ApiCallsPanel methods={['meetings.viewMeeting', 'meetings.generateJwt']} />
     </ScrollView>
   );
 }

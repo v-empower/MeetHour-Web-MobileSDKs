@@ -1,33 +1,61 @@
-# Meet Hour iOS SDK releases
+# Meet Hour iOS examples (Swift, Objective-C)
 
-# MeetHour SDK Implementation - Steps
+Two apps, [swift](swift/MeetHourSDKTest) and [objc](objc/MeetHourSDKTest), with the same join screen for the
+Meet Hour iOS SDK (`MeetHourSDK` 5.0.31 from CocoaPods), each with a screen-sharing broadcast extension.
 
-1. SDK Example Link - https://github.com/v-empower/MeetHour-Web-MobileSDKs
-2. API Documentation Link - https://docs.v-empower.com/docs/MeetHour-API/
+## Requirements
 
-# Steps to Integrate:
+| | Oldest supported | Newest tested |
+|---|---|---|
+| iOS | 15.1 | 26.5 simulator |
+| Xcode / CocoaPods | Xcode 16, CocoaPods 1.16 | Xcode 27.3 |
 
-1. Signup for Meet Hour (https://meethour.io) and signup for Developer or Higher plan. The free trial is 2 days without a card, or 5 days if you add a card.
-2. Once you signup for developer plan, and go to our Dashboard - (https://portal.meethour.io) and tap on "Developers" menu.
-3. Now copy and Client ID & Client Secret and keep it handy with you.
-4. Go to our API documentation and hit Login API to get oAuth Access Token - (https://bit.ly/3E2hKU7)
-5. Once you get an access token, you can access any our API. Now you first thing you have to do is create a contact in our system as soon as user signup in your platform using this API (https://bit.ly/3LRehug). This will give you unique contact_id of that user. You require this id when you schedule a meeting below.
-6. Later go to Schedule Meeting API -> Pass all the parameters needed to generate a new meetings - (https://bit.ly/3riFLkx)
-7. Once the meeting is genereate, in order to join a meeting you require to Generate JWT Token using this API (https://bit.ly/3ur5pFR) and pass it to the conference URL via MT Parameter - https://meethour.io?mt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiIsImFjY2Vzc190b2tlbiI6ImV5SjBlWEFpT2lKS1YxUWlMQ0poYkdjaU9pSlNVekkxTmlKOS5leUpoZFdRaU9pSTVNemxrWmpVeE5pMDJNekEzTFRRNVkyUXRPVGMxTXkwek1XRTNNemRrT1RGaE1HWWlMQ0pxZEdraU9pSmtNMlUyT
+## Setup
+
+```bash
+cd Mobile/Native/ios/swift/MeetHourSDKTest   # or objc/MeetHourSDKTest
+pod install
+open MeetHourSDKTest.xcworkspace
+```
+
+Set your team in Signing & Capabilities for both targets to run on a device.
+
+## Config (`Info.plist`)
+
+| Key | Default | Use |
+|---|---|---|
+| `MeetHourBackendURL` | `http://localhost:3000/api` | Token backend (editable in the app) |
+| `MeetHourServerURL` | `https://meethour.io` | Conference server |
+
+App Transport Security allows plain HTTP only on the local network (`NSAllowsLocalNetworking`).
+
+## Token backend
+
+The native SDKs have no REST client, so these apps only join. They ask your backend for a meeting JWT:
+`POST {backend}/jwt` with `{"meeting_id": "..."}` answers `{"jwt": "...", "pcode": "..."}`. The backend holds your
+Meet Hour client ID, client secret and password; none are in the app. The Node.js example's `/api` implements it
+(contract in [Web/_shared/PAGES.md](../../../Web/_shared/PAGES.md#token-backend-spa-and-mobile-examples)). To try
+without a backend, join as a guest. Scheduling and the other API screens are in the Flutter and React Native examples.
+
+## Screen
+
+**Join** — "Choose a meeting and how you want to join.": meeting ID or link, your name, join as Moderator (JWT
+from the backend) or Guest (no JWT), conference options (microphone off, camera off, audio only, pre-join page,
+hide invite functions), token backend URL. Shared design colours.
 
 ---
-id: dev-guide-ios-sdk
-title: Meet Hour iOS SDK
----
+
+# SDK reference
 
 ## Using the SDK via Swift Package Manager (SPM)
 
-In Xcode use File → Add Package Dependencies with https://github.com/v-empower/meethour-ios-sdk-releases, choose the exact version **5.0.27**, and pick one product:
+In Xcode use File → Add Package Dependencies with https://github.com/v-empower/meethour-ios-sdk-releases, choose the exact version, and pick one product:
 1. `MeetHourSDK` (for Objective-C, Swift and Flutter apps)
 2. `MeetHourSDK-ReactNative` (for React Native apps)
 3. `MeetHourBroadcastExtension` (optional, link it to a Broadcast Upload Extension target for screen sharing)
 
-The minimum deployment target is iOS 15.1.
+The minimum deployment target is iOS 15.1. These examples use CocoaPods with exactly MeetHourSDK 5.0.31 (below). With
+SPM, pick exactly 5.0.27 until the 5.0.28 to 5.0.31 downloads exist (those release tags point to missing binaries).
 
 ## Using the SDK via Cocoapods
 
@@ -45,7 +73,7 @@ For Apple M1 Silicon Chip
 arch -x86_64 pod update MeetHourSDK or arch -x86_64 pod install --repo-update
 ```
 
-## Latest Version - 5.0.31
+## Latest Version - 5.0.31 (CocoaPods; 5.0.27 with SPM)
 
 This repository contains the binaries for the **[Meet Hour]() iOS SDK**. Each
 release is tagged in this repository and is composed of 2 frameworks:
@@ -70,7 +98,7 @@ a new one following this example:
 platform :ios, '15.1'
 
 target 'MeetHourSDKTest' do
-    pod 'MeetHourSDK', '~> 5.0.31'
+    pod 'MeetHourSDK', '5.0.31'
 
     post_install do |installer|
         installer.pods_project.targets.each do |target|
@@ -115,7 +143,7 @@ Two changes, after updating to MeetHourSDK 5.0.27 or later:
 1. **Podfile** - add the SDK's extension code to your extension target, then run `pod install`:
    ```ruby
    target 'YourBroadcastExtension' do
-     pod 'MeetHourSDK/BroadcastExtension', '~> 5.0.31'
+     pod 'MeetHourSDK/BroadcastExtension', '5.0.31'
    end
    ```
    Use the same version as your `MeetHourSDK` pod. With Swift Package Manager,

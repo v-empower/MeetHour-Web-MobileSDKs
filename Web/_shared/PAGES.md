@@ -66,3 +66,21 @@ once and use the same class names in their components.
 - Each example's README: what it shows, requirements (oldest and newest supported runtime), setup in 3–5 commands,
   `.env` table, page list, and a link to the API docs. Screenshots are linked, not committed.
 - Accessible: labels on every input, buttons are `<button>`, focus visible, works at 375 px wide.
+
+## Token backend (SPA and mobile examples)
+
+Apps that run on a device or in the browser never hold the client secret or the account password. They call a
+small backend that holds them (in its `.env`) and signs in to Meet Hour on their behalf. The Node.js example's
+`/api` is that backend; any backend with the same two routes works.
+
+| Route | Body | Answer | Used by |
+|---|---|---|---|
+| `POST {BACKEND}/token` | `{}` | `{"access_token": "...", "expires_in": 604800}` | Flutter (mobile and web), React Native, native Android (Java SDK) and native iOS (Swift SDK `MeetHourAPI`): they call the API with the access token |
+| `POST {BACKEND}/jwt` | `{"meeting_id": "MHR...", "contact_id": 12}` (`contact_id` optional) | `{"jwt": "...", "pcode": "..."}` | Joining a meeting with a role: native Android and iOS (the conference SDK takes the JWT); the others can also use `meetings.generateJwt` |
+| `GET {BACKEND}/webhooks/events` (optional) | — | `{"events": [{"type", "id", "receivedAt", "verified", "signature": "valid" \| "invalid" \| "missing", "payload"}]}`, newest first, up to 50 | Webhooks screen of the mobile and SPA examples. The backend receives the webhooks at `{origin}/webhooks/meethour` and checks the signature |
+
+Errors: an HTTP status of 400 or more with `{"message": "..."}`; the apps show the message.
+
+The access token from `/token` can do anything the account can. That's fine on a developer's machine. In
+production, put your own user sign-in in front of these routes, and prefer `/jwt` (one meeting) or a backend that
+calls the API itself over handing out the access token.

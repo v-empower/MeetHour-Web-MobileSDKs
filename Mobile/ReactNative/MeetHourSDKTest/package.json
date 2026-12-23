@@ -1,6 +1,6 @@
 {
   "name": "MeetHourSDKTest",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "android": "react-native run-android",
@@ -8,16 +8,17 @@
     "lint": "eslint .",
     "start": "react-native start",
     "start-rc": "react-native start --reset-cache",
-    "test": "jest"
+    "test": "jest",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "^3.1.1",
     "@react-native-community/datetimepicker": "9.1.0",
     "react": "19.2.3",
-    "react-native": "^0.84.1",
+    "react-native": "0.84.1",
     "react-native-dropdown-select-list": "^2.0.5",
     "react-native-localize": "^3.7.0",
-    "react-native-meet-hour-sdk": "^3.0.47",
+    "react-native-meet-hour-sdk": "github:v-empower/react-native-meet-hour-sdk#feat/v1.2-full-coverage",
     "react-native-safe-area-context": "5.7.0"
   },
   "devDependencies": {
@@ -26,19 +27,20 @@
     "@babel/runtime": "^7.29.2",
     "@react-native-community/cli": "^20.1.3",
     "@react-native/babel-preset": "0.84.1",
-    "@react-native/eslint-config": "0.84.1",
+    "@react-native/eslint-config": "^0.89.1",
     "@react-native/metro-config": "0.84.1",
     "@react-native/typescript-config": "0.84.1",
+    "@testing-library/react-native": "^14.1.1",
+    "@types/jest": "^30.0.0",
     "@types/react": "^19.2.14",
-    "@types/react-test-renderer": "^19.1.0",
     "babel-jest": "^30.3.0",
-    "eslint": "^8.57.0",
+    "eslint": "^9.39.0",
     "jest": "^30.3.0",
     "prettier": "^3.8.1",
-    "react-test-renderer": "19.2.3",
+    "test-renderer": "^1.0.0",
     "typescript": "^5.9.0"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   }
 }
