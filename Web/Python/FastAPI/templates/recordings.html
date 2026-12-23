@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% import "macros.html" as mh with context %}
+{% block content %}
+{% if not_connected %}{{ mh.not_connected_card() }}
+{% else %}
+{% if playing %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>{{ playing.topic }}</h2><a href="/recordings">Close</a></div>
+  {% if playing.url %}
+  <video controls preload="metadata" style="width:100%;max-height:70vh;border-radius:12px;background:#000" src="{{ playing.url }}"></video>
+  <div class="mh-form-actions mh-mt"><a class="mh-btn mh-btn-secondary" href="{{ playing.url }}" download target="_blank" rel="noopener">Download</a></div>
+  {% else %}{{ mh.empty('No playable file', 'The recording may still be processing.') }}{% endif %}
+</section>
+{% endif %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Recordings</h2></div>
+  {% if rows %}
+  <div class="mh-table-wrap">
+    <table class="mh-table">
+      <thead><tr><th>Meeting</th><th>Storage</th><th>Date</th><th>Size</th><th>Duration</th><th><span class="mh-sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><strong>{{ r.topic }}</strong><br><span class="mh-muted mh-mono">{{ r.meeting_id }}</span></td>
+        <td>{{ r.storage }}</td><td>{{ r.date }}</td><td>{{ r.size }}</td><td>{{ r.duration }}</td>
+        <td class="mh-actions">
+          <a class="mh-btn mh-btn-sm" href="/recordings?recording_id={{ r.id }}">Play</a>
+          {% if r.url %}<a class="mh-btn mh-btn-sm mh-btn-secondary" href="{{ r.url }}" download target="_blank" rel="noopener">Download</a>{% endif %}
+          <form method="post" action="/recordings" data-mh-confirm="Delete this recording? This cannot be undone." style="display:inline">{{ csrf_input|safe }}<input type="hidden" name="recording_id" value="{{ r.id }}"><button class="mh-btn mh-btn-sm mh-btn-danger" name="action" value="delete">Delete</button></form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ mh.pagination(paging, '/recordings?') }}
+  {% else %}{{ mh.empty('No recordings yet', 'Record a meeting and it appears here.') }}{% endif %}
+</section>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Default storage</h2><span class="mh-muted">Where new recordings are saved.</span></div>
+  <form class="mh-row" method="post" action="/recordings">
+    {{ csrf_input|safe }}
+    <label for="r-storage">Storage</label>
+    <select class="mh-select" id="r-storage" name="default_recording_storage">{% for s in storages %}<option value="{{ s }}"{% if s == storage %} selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+    <button class="mh-btn" name="action" value="storage">Save</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

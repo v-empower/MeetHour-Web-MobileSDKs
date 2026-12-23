@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% import "macros.html" as mh with context %}
+{% block content %}
+{% if not_connected %}{{ mh.not_connected_card() }}
+{% else %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Notifications <span class="mh-badge{{ ' mh-badge-warning' if unread else ' mh-badge-muted' }}">{{ unread }} unread</span></h2>
+    <span class="mh-btn-group">
+      <a class="mh-btn mh-btn-sm mh-btn-secondary" href="/notifications{{ '' if unread_only else '?unread=1' }}">{{ 'Show all' if unread_only else 'Unread only' }}</a>
+      {% if rows %}<form method="post" action="/notifications" style="display:inline">{{ csrf_input|safe }}{% for n in rows %}<input type="hidden" name="ids" value="{{ n.id }}">{% endfor %}<button class="mh-btn mh-btn-sm" name="action" value="read_all">Mark all read</button></form>{% endif %}
+    </span>
+  </div>
+  {% if rows %}
+  <div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Notification</th><th>Date</th><th><span class="mh-sr-only">Actions</span></th></tr></thead><tbody>
+  {% for n in rows %}
+  <tr><td>{% if n.unread %}<span class="mh-badge mh-badge-warning">New</span> {% endif %}<strong>{{ n.title }}</strong><br><span class="mh-muted">{{ n.body }}</span></td><td>{{ n.date }}</td>
+    <td class="mh-actions">{% if n.unread %}<form method="post" action="/notifications">{{ csrf_input|safe }}<input type="hidden" name="id" value="{{ n.id }}"><button class="mh-btn mh-btn-sm mh-btn-ghost" name="action" value="read">Mark read</button></form>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody></table></div>
+  {% else %}{{ mh.empty('Nothing here', 'Meet Hour has not sent you anything yet.') }}{% endif %}
+</section>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Notification settings</h2></div>
+  <form class="mh-form" method="post" action="/notifications">
+    {{ csrf_input|safe }}
+    <div class="mh-checks">
+      {% for key, label in [('email_notification','Email'),('participant_notify_email','Email participants'),('push_notification','Push'),('sms_notification','SMS')] %}
+      <label class="mh-check"><input type="checkbox" name="{{ key }}" value="1"{% if prefs[key] %} checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+    </div>
+    <div class="mh-form-actions"><button class="mh-btn" name="action" value="settings">Save settings</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% import "macros.html" as mh with context %}
+{% block content %}
+{% if not_connected %}{{ mh.not_connected_card() }}
+{% else %}
+<div class="mh-alert mh-alert-warning" role="status"><strong>Billing changes are real</strong>The actions below change your live Meet Hour subscription. Each one asks first.</div>
+<div class="mh-grid mh-grid-2 mh-mb">
+  <section class="mh-card">
+    <div class="mh-card-header"><h2>{{ plan.name }}</h2>{% if plan.interval %}<span class="mh-badge">{{ plan.interval }}</span>{% endif %}</div>
+    <dl class="mh-kv">
+      <dt>Status</dt><dd>{{ plan.status }}</dd>
+      <dt>Licences</dt><dd>{{ plan.licences }}</dd>
+      <dt>Renews / ends</dt><dd>{{ plan.renews }}</dd>
+    </dl>
+  </section>
+  <section class="mh-card">
+    <div class="mh-card-header"><h2>Features</h2></div>
+    {% if features %}
+    <div class="mh-checks">{% for f in features %}<span class="mh-badge {{ 'mh-badge-success' if f.on else 'mh-badge-muted' }}">{{ f.name }}</span> {% endfor %}</div>
+    {% else %}<p class="mh-muted">No feature list returned.</p>{% endif %}
+  </section>
+</div>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Change your plan</h2></div>
+  <div class="mh-grid mh-grid-2">
+    <form class="mh-form" method="post" action="/subscription" data-mh-confirm="Change the number of licences? Your next invoice changes.">
+      {{ csrf_input|safe }}
+      <div class="mh-field"><label for="s-qty">Licence quantity</label><input class="mh-input" id="s-qty" name="qty" type="number" min="1" required value="{{ plan.licences if plan.licences != '–' else 1 }}"></div>
+      <div class="mh-form-actions"><button class="mh-btn" name="action" value="update_licences">Update licences</button></div>
+    </form>
+    <form class="mh-form" method="post" action="/subscription" data-mh-confirm="Pause the subscription? Meetings that need paid features stop working until you resume.">
+      {{ csrf_input|safe }}
+      <div class="mh-field"><label for="s-months">Pause for (months)</label><input class="mh-input" id="s-months" name="months" type="number" min="1" max="3" value="1" required></div>
+      <div class="mh-form-actions"><button class="mh-btn mh-btn-secondary" name="action" value="pause">Pause</button></div>
+    </form>
+  </div>
+  <div class="mh-form-actions mh-mt">
+    <form method="post" action="/subscription">{{ csrf_input|safe }}<button class="mh-btn mh-btn-secondary" name="action" value="refund_preview">Refund preview</button></form>
+    <form method="post" action="/subscription" data-mh-confirm="Resume the subscription? Billing restarts now.">{{ csrf_input|safe }}<button class="mh-btn mh-btn-secondary" name="action" value="resume">Resume</button></form>
+    <form method="post" action="/subscription" data-mh-confirm="Cancel the scheduled plan change?">{{ csrf_input|safe }}<button class="mh-btn mh-btn-secondary" name="action" value="cancel_change">Cancel scheduled change</button></form>
+    <form method="post" action="/subscription" data-mh-confirm="Cancel the subscription? It ends at the close of the billing period.">{{ csrf_input|safe }}<button class="mh-btn mh-btn-danger" name="action" value="cancel">Cancel subscription</button></form>
+  </div>
+  {% if preview %}<p class="mh-muted mh-mt">Refund preview:</p><pre class="mh-code">{{ preview }}</pre>{% endif %}
+</section>
+{% if accounts %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Your subscriptions</h2><span class="mh-muted">Switch the account this example works on.</span></div>
+  <form class="mh-row" method="post" action="/subscription" data-mh-confirm="Switch to this subscription?">
+    {{ csrf_input|safe }}
+    <label for="s-switch">Subscription</label>
+    <select class="mh-select" id="s-switch" name="subscription_id">{% for a in accounts %}<option value="{{ a.id }}">{{ a.name }} ({{ a.id }})</option>{% endfor %}</select>
+    <button class="mh-btn mh-btn-secondary" name="action" value="switch">Switch</button>
+  </form>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

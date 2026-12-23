@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% import "macros.html" as mh with context %}
+{% block content %}
+<section class="mh-card">
+  <form class="mh-row" method="get" action="/analytics">
+    <label for="a-from">From</label><input class="mh-input" id="a-from" type="date" name="from_date" value="{{ from_date }}">
+    <label for="a-to">To</label><input class="mh-input" id="a-to" type="date" name="to_date" value="{{ to_date }}">
+    <button class="mh-btn mh-btn-secondary">Apply</button>
+  </form>
+</section>
+{% if not_connected %}{{ mh.not_connected_card() }}
+{% else %}
+<div class="mh-grid mh-grid-3 mh-mb">
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Meetings</span><span class="mh-stat-value">{{ stats.meetings }}</span></div>
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Minutes</span><span class="mh-stat-value">{{ stats.minutes }}</span></div>
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Participants</span><span class="mh-stat-value">{{ stats.participants }}</span></div>
+</div>
+{% if detail %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Meeting {{ detail.meeting_id }}</h2><a href="/analytics?from_date={{ from_date }}&amp;to_date={{ to_date }}">Close</a></div>
+  <div class="mh-tabs" role="tablist">
+    <button type="button" role="tab" data-mh-tab="an-v12" aria-selected="true">meetingAnalytics</button>
+    <button type="button" role="tab" data-mh-tab="an-v13" aria-selected="false">meetingAnalyticsV13</button>
+  </div>
+  <div id="an-v12"><pre class="mh-code">{{ detail.v12 or 'No data' }}</pre></div>
+  <div id="an-v13" class="mh-hidden"><pre class="mh-code">{{ detail.v13 or 'No data' }}</pre></div>
+</section>
+{% endif %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Per-meeting analytics</h2></div>
+  {% if rows %}
+  <div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Meeting</th><th>Date</th><th>Participants</th><th>Duration</th><th><span class="mh-sr-only">Actions</span></th></tr></thead><tbody>
+  {% for r in rows %}<tr><td><strong>{{ r.topic }}</strong><br><span class="mh-muted mh-mono">{{ r.meeting_id }}</span></td><td>{{ r.date }}</td><td>{{ r.participants }}</td><td>{{ r.minutes }}</td><td class="mh-actions"><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/analytics?meeting_id={{ r.meeting_id|urlencode }}&amp;from_date={{ from_date }}&amp;to_date={{ to_date }}">Details</a></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}{{ mh.empty('No meeting analytics yet', 'Hold a meeting and its numbers appear here.') }}{% endif %}
+</section>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Feedback</h2><span class="mh-muted">Ratings participants left after meetings.</span></div>
+  {% if ratings %}
+  <div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Meeting</th><th>Rating</th><th>Comment</th><th>Date</th></tr></thead><tbody>
+  {% for r in ratings %}<tr><td>{{ r.meeting }}</td><td><span class="mh-badge">{{ r.rating }}</span></td><td>{{ r.comment }}</td><td>{{ r.date }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}{{ mh.empty('No feedback in this period') }}{% endif %}
+</section>
+{% endif %}
+{% endblock %}

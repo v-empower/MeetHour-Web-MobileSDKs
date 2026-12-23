@@ -1,0 +1,235 @@
+{% extends "base.html" %}{% import "macros.html" as mh with context %}
+{% block content %}
+{% if not_connected %}{{ mh.not_connected_card() }}
+{% elif plan_message %}
+<section class="mh-card">
+  <div class="mh-alert mh-alert-warning" role="status"><strong>Webinars are not available on your plan</strong>{{ plan_message }}</div>
+  <div class="mh-form-actions"><a class="mh-btn" href="https://meethour.io/pricing" target="_blank" rel="noopener">See the Webinar plan</a></div>
+</section>
+{% else %}
+{% if selected %}
+{% set w = selected.id|urlencode %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>{{ selected.title }}</h2><span class="mh-muted mh-mono">{{ selected.id }}</span><a href="/webinars">All webinars</a></div>
+  <div class="mh-tabs" role="tablist">
+    {% for key, label in tabs %}<a role="tab" href="/webinars?webinar={{ w }}&amp;tab={{ key }}" aria-selected="{{ 'true' if key == selected.tab else 'false' }}">{{ label }}</a>{% endfor %}
+  </div>
+
+  {% if selected.tab == 'overview' %}
+  <dl class="mh-kv">{% for label, value in selected.details %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+  <div class="mh-form-actions">
+    <form method="post" action="/webinars?webinar={{ w }}&amp;tab=overview">{{ csrf_input|safe }}<input type="hidden" name="webinar" value="{{ selected.id }}"><button class="mh-btn mh-btn-secondary" name="action" value="links">Get role links</button></form>
+    <form method="post" action="/webinars?webinar={{ w }}" data-mh-confirm="Delete this webinar? Registrants are not notified.">{{ csrf_input|safe }}<input type="hidden" name="webinar" value="{{ selected.id }}"><button class="mh-btn mh-btn-danger" name="action" value="delete">Delete webinar</button></form>
+  </div>
+  {% if selected.links %}
+  <dl class="mh-kv mh-mt">
+    {% for l in selected.links %}<dt>{{ l.role|capitalize }}</dt><dd>{% if l.url %}<a href="{{ l.url }}" target="_blank" rel="noopener">Open</a> <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="{{ l.url }}">Copy link</button>{% else %}–{% endif %}</dd>{% endfor %}
+  </dl>
+  {% endif %}
+
+  {% elif selected.tab == 'registration' %}
+  {% set r = selected.registration %}
+  <form class="mh-form" method="post" action="/webinars?webinar={{ w }}&amp;tab=registration" enctype="multipart/form-data">
+    {{ csrf_input|safe }}<input type="hidden" name="webinar" value="{{ selected.id }}">
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="rg-mode">Registration</label><select class="mh-select" id="rg-mode" name="mode">{% for v, l in modes %}<option value="{{ v }}"{% if r.mode == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="mh-field"><label for="rg-url">External URL</label><input class="mh-input" id="rg-url" name="external_url" type="url" value="{{ r.external_url }}" placeholder="https://…"></div>
+    </div>
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="rg-cap">Capacity</label><input class="mh-input" id="rg-cap" name="capacity" type="number" min="1" value="{{ r.capacity }}" placeholder="Unlimited"></div>
+      <div class="mh-field"><label for="rg-close">Closes at</label><input class="mh-input" id="rg-close" name="closes_at" type="datetime-local" value="{{ r.closes_at }}"></div>
+      <div class="mh-field"><label for="rg-tz">Time zone</label><select class="mh-select" id="rg-tz" name="timezone">{% for z in timezones %}<option value="{{ z.value }}"{% if z.value == 'UTC' %} selected{% endif %}>{{ z.label }}</option>{% endfor %}</select></div>
+    </div>
+    <label class="mh-check"><input type="checkbox" name="open" value="1"{% if r.open %} checked{% endif %}> Registration open</label>
+    <fieldset class="mh-fieldset">
+      <legend>Fields</legend>
+      <div class="mh-form-row">
+        {% for key, label in registration_fields %}<div class="mh-field"><label for="rg-f-{{ key }}">{{ label }}</label><select class="mh-select" id="rg-f-{{ key }}" name="field_{{ key }}">{% for level in field_levels %}<option value="{{ level }}"{% if r.fields[key] == level %} selected{% endif %}>{{ level|capitalize }}</option>{% endfor %}</select></div>{% endfor %}
+      </div>
+    </fieldset>
+    <fieldset class="mh-fieldset">
+      <legend>Custom questions</legend>
+      {% for q in r.questions %}{% set i = loop.index0 %}
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="rg-q{{ i }}">Question {{ i + 1 }}</label><input class="mh-input" id="rg-q{{ i }}" name="q{{ i }}_label" value="{{ q.label }}"></div>
+        <div class="mh-field"><label for="rg-q{{ i }}t">Type</label><select class="mh-select" id="rg-q{{ i }}t" name="q{{ i }}_type">{% for t in question_types %}<option value="{{ t }}"{% if q.type == t %} selected{% endif %}>{{ t|capitalize }}</option>{% endfor %}</select></div>
+        <div class="mh-field"><label for="rg-q{{ i }}o">Options (select, comma separated)</label><input class="mh-input" id="rg-q{{ i }}o" name="q{{ i }}_options" value="{{ q.options }}"></div>
+        <label class="mh-check"><input type="checkbox" name="q{{ i }}_required" value="1"{% if q.required %} checked{% endif %}> Required</label>
+      </div>
+      {% endfor %}
+    </fieldset>
+    <div class="mh-field"><label for="rg-hl">Highlights (one per line)</label><textarea class="mh-textarea" id="rg-hl" name="highlights" rows="3">{{ r.highlights }}</textarea></div>
+    <div class="mh-checks">
+      <label class="mh-check"><input type="checkbox" name="show_speakers" value="1"{% if r.show_speakers %} checked{% endif %}> Show speakers</label>
+      <label class="mh-check"><input type="checkbox" name="show_host" value="1"{% if r.show_host %} checked{% endif %}> Show host</label>
+      <label class="mh-check"><input type="checkbox" name="show_seats_left" value="1"{% if r.show_seats_left %} checked{% endif %}> Show seats left</label>
+    </div>
+    <fieldset class="mh-fieldset">
+      <legend>Price</legend>
+      <div class="mh-form-row">
+        <label class="mh-check"><input type="checkbox" name="free" value="1"{% if r.free %} checked{% endif %}> Free</label>
+        <div class="mh-field"><label for="rg-amt">Amount</label><input class="mh-input" id="rg-amt" name="price_amount" type="number" min="0" step="0.01" value="{{ r.price_amount }}"></div>
+        <div class="mh-field"><label for="rg-cur">Currency</label><input class="mh-input" id="rg-cur" name="price_currency" maxlength="3" value="{{ r.price_currency }}"></div>
+      </div>
+    </fieldset>
+    <fieldset class="mh-fieldset">
+      <legend>Reminders</legend>
+      <div class="mh-checks">{% for minutes, label in reminders %}<label class="mh-check"><input type="checkbox" name="reminders" value="{{ minutes }}"{% if minutes in r.reminders %} checked{% endif %}> {{ label }}</label>{% endfor %}</div>
+    </fieldset>
+    <fieldset class="mh-fieldset">
+      <legend>Banner</legend>
+      {% if r.banner_url %}<p><img src="{{ r.banner_url }}" alt="Current banner" style="max-width:100%;max-height:160px;border-radius:8px"></p>
+      <label class="mh-check"><input type="checkbox" name="remove_banner" value="1"> Remove banner</label>{% endif %}
+      <div class="mh-field"><label for="rg-banner">Upload a banner</label><input class="mh-input" id="rg-banner" name="banner" type="file" accept="image/*"></div>
+    </fieldset>
+    <div class="mh-form-actions"><button class="mh-btn" name="action" value="save_registration">Save registration</button></div>
+  </form>
+
+  {% elif selected.tab == 'registrants' %}
+  {% if selected.registrant %}
+  <div class="mh-card">
+    <div class="mh-card-header"><h3>{{ selected.registrant.name }}</h3><a href="/webinars?webinar={{ w }}&amp;tab=registrants">Close</a></div>
+    <dl class="mh-kv"><dt>Email</dt><dd>{{ selected.registrant.email }}</dd><dt>Status</dt><dd>{{ selected.registrant.status or '–' }}</dd>
+      <dt>Join link</dt><dd>{% if selected.registrant.join_url %}<a href="{{ selected.registrant.join_url }}" target="_blank" rel="noopener">Open</a> <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="{{ selected.registrant.join_url }}">Copy link</button>{% else %}–{% endif %}</dd>
+      {% for q, a in selected.registrant.answers.items() %}<dt>{{ q }}</dt><dd>{{ a }}</dd>{% endfor %}</dl>
+  </div>
+  {% endif %}
+  <div class="mh-form-actions">
+    <form method="post" action="/webinars?webinar={{ w }}&amp;tab=registrants">{{ csrf_input|safe }}<input type="hidden" name="webinar" value="{{ selected.id }}"><button class="mh-btn mh-btn-secondary" name="action" value="export">Export CSV</button></form>
+  </div>
+  {% if selected.registrants %}
+  <form method="post" action="/webinars?webinar={{ w }}&amp;tab=registrants" data-mh-confirm="Delete the selected registrants?">
+    {{ csrf_input|safe }}<input type="hidden" name="webinar" value="{{ selected.id }}">
+    <div class="mh-table-wrap"><table class="mh-table"><thead><tr><th><span class="mh-sr-only">Select</span></th><th>Name</th><th>Email</th><th>Status</th><th>Registered</th><th><span class="mh-sr-only">Actions</span></th></tr></thead><tbody>
+    {% for r in selected.registrants %}
+    <tr>
+      <td><label class="mh-sr-only" for="rs-{{ r.id }}">Select {{ r.name }}</label><input type="checkbox" id="rs-{{ r.id }}" name="registrant_ids" value="{{ r.id }}"></td>
+      <td>{{ r.name }}</td><td>{{ r.email }}</td><td>{{ r.status }}</td><td>{{ r.registered_at }}</td>
+      <td class="mh-actions">
+        <a class="mh-btn mh-btn-sm mh-btn-secondary" href="/webinars?webinar={{ w }}&amp;tab=registrants&amp;registrant={{ r.id }}">View</a>
+        <button class="mh-btn mh-btn-sm mh-btn-ghost" form="rs-resend-{{ r.id }}">Resend e-mail</button>
+        <button class="mh-btn mh-btn-sm mh-btn-danger" form="rs-delete-{{ r.id }}">Delete</button>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody></table></div>
+    <div class="mh-form-actions"><button class="mh-btn mh-btn-danger" name="action" value="bulk_delete">Delete selected</button></div>
+  </form>
+  {% for r in selected.registrants %}
+  <form id="rs-resend-{{ r.id }}" method="post" action="/webinars?webinar={{ w }}&amp;tab=registrants">{{ csrf_input|safe }}<input type="hidden" name="webinar" value="{{ selected.id }}"><input type="hidden" name="registrant_id" value="{{ r.id }}"><input type="hidden" name="action" value="resend"></form>
+  <form id="rs-delete-{{ r.id }}" method="post" action="/webinars?webinar={{ w }}&amp;tab=registrants" data-mh-confirm="Delete {{ r.email }}?">{{ csrf_input|safe }}<input type="hidden" name="webinar" value="{{ selected.id }}"><input type="hidden" name="registrant_id" value="{{ r.id }}"><input type="hidden" name="action" value="delete_registrant"></form>
+  {% endfor %}
+  {% else %}{{ mh.empty('No registrants yet', 'Add one below or import a list.') }}{% endif %}
+  <div class="mh-grid mh-grid-2 mh-mt">
+    <form class="mh-form" method="post" action="/webinars?webinar={{ w }}&amp;tab=registrants">
+      {{ csrf_input|safe }}<input type="hidden" name="webinar" value="{{ selected.id }}">
+      <h3>Add registrant</h3>
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="ar-first">First name</label><input class="mh-input" id="ar-first" name="first_name" required></div>
+        <div class="mh-field"><label for="ar-last">Last name</label><input class="mh-input" id="ar-last" name="last_name"></div>
+      </div>
+      <div class="mh-field"><label for="ar-email">Email</label><input class="mh-input" id="ar-email" name="email" type="email" required></div>
+      <div class="mh-form-actions"><button class="mh-btn" name="action" value="add_registrant">Add registrant</button></div>
+    </form>
+    <form class="mh-form" method="post" action="/webinars?webinar={{ w }}&amp;tab=registrants" enctype="multipart/form-data">
+      {{ csrf_input|safe }}<input type="hidden" name="webinar" value="{{ selected.id }}">
+      <h3>Import registrants</h3>
+      <div class="mh-field"><label for="im-csv">CSV file</label><input class="mh-input" id="im-csv" name="csv" type="file" accept=".csv,text/csv"></div>
+      <div class="mh-field"><label for="im-paste">Or paste CSV</label><textarea class="mh-textarea mh-mono" id="im-paste" name="paste" rows="3" placeholder="email,first_name,last_name"></textarea><span class="mh-hint">Header row required: email, first_name, last_name (phone, org, job_title, country optional).</span></div>
+      <div class="mh-field"><label for="im-group">Or a contact group</label><select class="mh-select" id="im-group" name="contact_group_id"><option value="">None</option>{% for g in selected.groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}</select></div>
+      <div class="mh-form-actions"><button class="mh-btn" name="action" value="import">Import</button></div>
+    </form>
+  </div>
+
+  {% elif selected.tab == 'payments' %}
+  {% if selected.payments %}
+  <div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Name</th><th>Email</th><th>Amount</th><th>Gateway</th><th>Status</th><th>Paid at</th></tr></thead><tbody>
+  {% for p in selected.payments %}<tr><td>{{ p.name }}</td><td>{{ p.email }}</td><td class="mh-mono">{{ p.amount }}</td><td>{{ p.gateway }}</td><td><span class="mh-badge{{ ' mh-badge-success' if p.status in ('paid', 'succeeded') else '' }}">{{ p.status }}</span></td><td>{{ p.paid_at }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}{{ mh.empty('No payments', 'Free webinars have no payments. Set a price on the Registration tab to sell seats.') }}{% endif %}
+
+  {% elif selected.tab == 'people' %}
+  {% if selected.people_unavailable %}
+  <div class="mh-alert mh-alert-info" role="status"><strong>Not available on this server yet</strong>Managing the people of an existing webinar needs a newer Meet Hour API (the participants endpoints answered 404).</div>
+  {% elif selected.people is defined %}
+  {% if selected.people %}
+  <div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Name</th><th>Email</th><th>Role and destination</th><th>Join link</th><th><span class="mh-sr-only">Actions</span></th></tr></thead><tbody>
+  {% for p in selected.people %}
+  <tr>
+    <td>{{ p.name }}</td><td>{{ p.email }}</td>
+    <td>
+      <form class="mh-row" method="post" action="/webinars?webinar={{ w }}&amp;tab=people">
+        {{ csrf_input|safe }}<input type="hidden" name="webinar" value="{{ selected.id }}"><input type="hidden" name="participant_id" value="{{ p.id }}">
+        <label class="mh-sr-only" for="pp-role-{{ loop.index }}">Role</label><select class="mh-select" id="pp-role-{{ loop.index }}" name="role">{% for role in roles %}<option value="{{ role }}"{% if role == p.role %} selected{% endif %}>{{ role|capitalize }}</option>{% endfor %}</select>
+        <label class="mh-sr-only" for="pp-dest-{{ loop.index }}">Destination</label><select class="mh-select" id="pp-dest-{{ loop.index }}" name="initial_destination">{% for v, l in destinations %}<option value="{{ v }}"{% if v == p.destination %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+        <button class="mh-btn mh-btn-sm mh-btn-secondary" name="action" value="update_participant">Change</button>
+      </form>
+    </td>
+    <td>{% if p.join_url %}<button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="{{ p.join_url }}">Copy link</button>{% endif %}</td>
+    <td class="mh-actions"><form method="post" action="/webinars?webinar={{ w }}&amp;tab=people" data-mh-confirm="Remove {{ p.name }} from this webinar? They are told by e-mail.">{{ csrf_input|safe }}<input type="hidden" name="webinar" value="{{ selected.id }}"><input type="hidden" name="participant_id" value="{{ p.id }}"><input type="hidden" name="notify" value="1"><button class="mh-btn mh-btn-sm mh-btn-danger" name="action" value="remove_participant">Remove</button></form></td>
+  </tr>
+  {% endfor %}
+  </tbody></table></div>
+  {% else %}{{ mh.empty('No people yet') }}{% endif %}
+  <form class="mh-form mh-mt" method="post" action="/webinars?webinar={{ w }}&amp;tab=people">
+    {{ csrf_input|safe }}<input type="hidden" name="webinar" value="{{ selected.id }}">
+    <h3>Add a person</h3>
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="ap-name">Name</label><input class="mh-input" id="ap-name" name="name" required></div>
+      <div class="mh-field"><label for="ap-email">Email</label><input class="mh-input" id="ap-email" name="email" type="email"></div>
+      <div class="mh-field"><label for="ap-role">Role</label><select class="mh-select" id="ap-role" name="role">{% for role in roles %}<option value="{{ role }}"{% if role == 'panelist' %} selected{% endif %}>{{ role|capitalize }}</option>{% endfor %}</select></div>
+      <div class="mh-field"><label for="ap-dest">Initial destination</label><select class="mh-select" id="ap-dest" name="initial_destination">{% for v, l in destinations %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+    </div>
+    <label class="mh-check"><input type="checkbox" name="notify" value="1" checked> Notify by e-mail</label>
+    <div class="mh-form-actions"><button class="mh-btn" name="action" value="add_participant">Add person</button></div>
+  </form>
+  {% endif %}
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Webinars</h2></div>
+  {% if rows %}
+  <div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Title</th><th>Starts</th><th>Ends</th><th><span class="mh-sr-only">Actions</span></th></tr></thead><tbody>
+  {% for row in rows %}<tr><td><strong>{{ row.title }}</strong><br><span class="mh-muted mh-mono">{{ row.id }}</span></td><td>{{ row.start }}</td><td>{{ row.end }}</td><td class="mh-actions"><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/webinars?webinar={{ row.id|urlencode }}">Open</a></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}{{ mh.empty('No webinars yet', 'Schedule one below.') }}{% endif %}
+</section>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Schedule a webinar</h2></div>
+  <form class="mh-form" method="post" action="/webinars">
+    {{ csrf_input|safe }}
+    <div class="mh-field"><label for="w-title">Title</label><input class="mh-input" id="w-title" name="title" required value="{{ form_values.title or '' }}"></div>
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="w-start">Start</label><input class="mh-input" id="w-start" name="start" type="datetime-local" required value="{{ form_values.start or '' }}"></div>
+      <div class="mh-field"><label for="w-end">End</label><input class="mh-input" id="w-end" name="end" type="datetime-local" required value="{{ form_values.end or '' }}"></div>
+      <div class="mh-field"><label for="w-tz">Time zone</label><select class="mh-select" id="w-tz" name="timezone">{% for z in timezones %}<option value="{{ z.value }}"{% if z.value == (form_values.timezone or 'UTC') %} selected{% endif %}>{{ z.label }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="w-visitors">Audience (visitors)</label><select class="mh-select" id="w-visitors" name="visitors_mode"><option value="">Default</option><option value="new-guests-only">New guests only</option><option value="move-current-guests">Move current guests</option></select></div>
+      <div class="mh-field"><label for="w-video">Video URL (optional)</label><input class="mh-input" id="w-video" name="video_url" type="url" value="{{ form_values.video_url or '' }}" placeholder="https://…/intro.mp4"></div>
+    </div>
+    <fieldset class="mh-fieldset">
+      <legend>Registration</legend>
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="w-reg">Registration mode</label><select class="mh-select" id="w-reg" name="registration_mode">{% for v, l in modes %}<option value="{{ v }}"{% if (form_values.registration_mode or 'none') == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+        <div class="mh-field"><label for="w-cap">Capacity</label><input class="mh-input" id="w-cap" name="registration_capacity" type="number" min="1" value="{{ form_values.registration_capacity or '' }}" placeholder="Unlimited"></div>
+        <div class="mh-field"><label for="w-regurl">External URL</label><input class="mh-input" id="w-regurl" name="registration_url" type="url" value="{{ form_values.registration_url or '' }}"></div>
+      </div>
+    </fieldset>
+    <fieldset class="mh-fieldset">
+      <legend>People</legend>
+      {% for i in range(3) %}
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="w-p{{ i }}">Email</label><input class="mh-input" id="w-p{{ i }}" name="people_email" type="email"></div>
+        <div class="mh-field"><label for="w-r{{ i }}">Role</label><select class="mh-select" id="w-r{{ i }}" name="people_role">{% for r in roles %}<option value="{{ r }}"{% if r == 'panelist' %} selected{% endif %}>{{ r|capitalize }}</option>{% endfor %}</select></div>
+      </div>
+      {% endfor %}
+      <label class="mh-check"><input type="checkbox" name="notify" value="1"{% if form_values.notify %} checked{% endif %}> Notify people</label>
+    </fieldset>
+    <div class="mh-form-actions"><button class="mh-btn" name="action" value="schedule">Schedule webinar</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

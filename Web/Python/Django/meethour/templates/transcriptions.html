@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% import "macros.html" as mh with context %}
+{% block content %}
+{% if not_connected %}{{ mh.not_connected_card() }}
+{% else %}
+<div class="mh-grid mh-grid-3 mh-mb">
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Minutes used</span><span class="mh-stat-value">{{ stats.used }}</span></div>
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Monthly quota (min)</span><span class="mh-stat-value">{{ stats.total }}</span></div>
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Remaining{% if stats.resets %} · resets {{ stats.resets }}{% endif %}</span><span class="mh-stat-value">{{ stats.remaining }}</span></div>
+</div>
+{% if viewing %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Transcript {{ viewing.id }}</h2><a href="/transcriptions">Close</a></div>
+  <pre class="mh-code" style="white-space:pre-wrap">{{ viewing.text }}</pre>
+</section>
+{% endif %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Transcriptions</h2></div>
+  {% if rows %}
+  <div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Meeting</th><th>Date</th><th>Language</th><th><span class="mh-sr-only">Actions</span></th></tr></thead><tbody>
+  {% for t in rows %}<tr><td><strong>{{ t.topic }}</strong><br><span class="mh-muted mh-mono">{{ t.meeting_id }}</span></td><td>{{ t.date }}</td><td>{{ t.language }}</td><td class="mh-actions"><a class="mh-btn mh-btn-sm" href="/transcriptions?transcription_id={{ t.id }}">View</a></td></tr>{% endfor %}
+  </tbody></table></div>
+  {{ mh.pagination(paging, '/transcriptions?') }}
+  {% else %}{{ mh.empty('No transcriptions yet', 'Turn on transcription in a meeting and the transcript appears here.') }}{% endif %}
+</section>
+{% endif %}
+{% endblock %}

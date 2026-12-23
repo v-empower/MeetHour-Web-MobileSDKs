@@ -1,11 +1,13 @@
-from django.urls import path
-from meethour.core import views
+from django.urls import path, re_path
 
-urlpatterns = [
-    path('', views.index, name='index'),  # Use the appropriate view function names here
-    path('schedulemeeting/', views.schedulemeeting, name='schedulemeeting'),
-    path('schedulemeeting', views.schedulemeeting, name='schedulemeeting'),
-    path('joinmeeting/', views.joinmeeting, name='joinmeeting'), #url path for joinmeeting through schedule or instant meeting
-    path('joinmeeting', views.joinmeeting, name='joinmeeting'), #url path for joimeeting through joinmeeting from header menu
-    # Define other URLs as needed
-]
+from meethour.core import views
+from meethour_example.pages import ROUTES, WEBHOOK_PATH
+
+# One URL per page of Web/_shared/PAGES.md; every one is served by views.page.
+urlpatterns = [path(WEBHOOK_PATH.lstrip("/"), views.webhook, name="webhook")]
+urlpatterns += [path(route.lstrip("/"), views.page, name=key + route.replace("/", "-")) for route, (key, _) in ROUTES.items()]
+
+# Anything else gets the example's own "not found" page inside the shell.
+urlpatterns += [re_path(r"^(?!static/).*$", views.page)]
+
+handler404 = "meethour.core.views.not_found"

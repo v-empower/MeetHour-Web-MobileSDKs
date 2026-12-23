@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% import "macros.html" as mh with context %}
+{% block header_actions %}<a class="mh-btn" href="/schedule">Next: schedule a meeting</a>{% endblock %}
+{% block content %}
+{% if not_connected %}
+<section class="mh-card">
+  <div class="mh-alert mh-alert-warning" role="status"><strong>Not connected</strong>This example has no access token yet.{% if has_env %} Credentials were found in <code>.env</code>: open Settings and press Save &amp; connect.{% endif %}</div>
+  <div class="mh-card-header"><h2>Get started</h2></div>
+  <ol>
+    <li>Sign up for the Meet Hour Developer plan and copy your client ID, client secret and API key from <a href="{{ portal }}/customer/developers" target="_blank" rel="noopener">the portal (Developers)</a>.</li>
+    <li>Put them in <code>.env</code>, or enter them in <a href="/settings">Settings</a>, and connect.</li>
+    <li>Schedule a meeting, then join it as moderator, participant or guest.</li>
+  </ol>
+  <div class="mh-form-actions"><a class="mh-btn" href="/settings">Open Settings</a><a class="mh-btn mh-btn-secondary" href="/join">Join as a guest</a></div>
+</section>
+{% else %}
+<div class="mh-grid mh-grid-3 mh-mb">
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Upcoming meetings</span><span class="mh-stat-value">{{ stats.upcoming }}</span></div>
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Contacts</span><span class="mh-stat-value">{{ stats.contacts }}</span></div>
+  <div class="mh-card mh-stat"><span class="mh-stat-label">Recordings</span><span class="mh-stat-value">{{ stats.recordings }}</span></div>
+</div>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Your account</h2></div>
+  <dl class="mh-kv">
+    <dt>Name</dt><dd>{{ profile.name or '–' }}</dd>
+    <dt>Email</dt><dd>{{ profile.email or '–' }}</dd>
+    {% if profile.plan %}<dt>Plan</dt><dd>{{ profile.plan }}</dd>{% endif %}
+  </dl>
+</section>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Next steps</h2></div>
+  <div class="mh-grid mh-grid-3">
+    <a class="mh-btn mh-btn-secondary" href="/schedule">Schedule a meeting</a>
+    <a class="mh-btn mh-btn-secondary" href="/meetings">See your meetings</a>
+    <a class="mh-btn mh-btn-secondary" href="/contacts">Add contacts</a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% import "macros.html" as mh with context %}
+{% block header_actions %}<a class="mh-btn" href="/schedule">Schedule a meeting</a>{% endblock %}
+{% block content %}
+<section class="mh-card">
+  <div class="mh-tabs" role="tablist">
+    {% for key, item in tabs.items() %}
+    <a role="tab" href="/meetings?tab={{ key }}" aria-selected="{{ 'true' if key == tab else 'false' }}">{{ item[1] }}</a>
+    {% endfor %}
+  </div>
+  {% if not_connected %}
+  {{ mh.not_connected_card() }}
+  {% elif rows %}
+  <div class="mh-table-wrap">
+    <table class="mh-table">
+      <thead><tr><th>Topic</th><th>Starts</th><th>Duration</th><th>Type</th><th><span class="mh-sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for m in rows %}
+        <tr>
+          <td><strong>{{ m.topic }}</strong><br><span class="mh-muted mh-mono">{{ m.meeting_id }}</span></td>
+          <td>{{ m.starts }}<br><span class="mh-muted">{{ m.timezone }}</span></td>
+          <td>{{ m.duration }}</td>
+          <td>{% if m.recurring %}<span class="mh-badge">{{ m.recurring_type or 'Recurring' }}</span>{% else %}<span class="mh-badge mh-badge-muted">One-time</span>{% endif %}</td>
+          <td class="mh-actions">
+            <a class="mh-btn mh-btn-sm mh-btn-secondary" href="/meetings/view?meeting_id={{ m.meeting_id|urlencode }}">View</a>
+            {% if tab != 'archived' %}<a class="mh-btn mh-btn-sm" href="/join?meeting_id={{ m.meeting_id|urlencode }}&amp;pcode={{ m.pcode|urlencode }}">Join</a>{% endif %}
+            {% if m.mine %}
+            {% if tab == 'upcoming' %}<a class="mh-btn mh-btn-sm mh-btn-secondary" href="/schedule?meeting_id={{ m.meeting_id|urlencode }}">Edit</a>{% endif %}
+            {% if tab != 'archived' %}
+            <form method="post" action="/meetings?tab={{ tab }}" data-mh-confirm="Archive this meeting? It moves to the Archived tab." style="display:inline">{{ csrf_input|safe }}<input type="hidden" name="meeting_id" value="{{ m.meeting_id }}"><input type="hidden" name="id" value="{{ m.id }}"><button class="mh-btn mh-btn-sm mh-btn-ghost" name="action" value="archive">Archive</button></form>
+            {% endif %}
+            <form method="post" action="/meetings?tab={{ tab }}" data-mh-confirm="Delete this meeting? This can't be undone." style="display:inline">{{ csrf_input|safe }}<input type="hidden" name="meeting_id" value="{{ m.meeting_id }}"><button class="mh-btn mh-btn-sm mh-btn-danger" name="action" value="delete">Delete</button></form>
+            {% elif tab == 'upcoming' %}
+            <form method="post" action="/meetings?tab={{ tab }}" data-mh-confirm="Decline this invitation? The organizer is told." style="display:inline">{{ csrf_input|safe }}<input type="hidden" name="meeting_id" value="{{ m.meeting_id }}"><button class="mh-btn mh-btn-sm mh-btn-ghost" name="action" value="decline">Decline</button></form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ mh.pagination(paging, '/meetings?tab=' ~ tab ~ '&') }}
+  {% elif loaded %}
+  {{ mh.empty(tabs[tab][2], tabs[tab][3]) }}
+  {% endif %}
+</section>
+{% endblock %}
