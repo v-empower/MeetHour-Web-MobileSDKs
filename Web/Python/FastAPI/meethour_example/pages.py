@@ -51,6 +51,10 @@ TITLES: dict[str, tuple[str, str]] = {
     "explorer": ("API Explorer", "Call any endpoint and see the raw request and response."),
 }
 
+# Nav label of each page (the breadcrumb), and the pages that sit under Meetings in it.
+NAV_LABELS = {key: label for _, items in NAV for key, label, _ in items}
+UNDER_MEETINGS = ("schedule", "join")
+
 PORTAL = "https://portal.meethour.io"
 WEBHOOK_PATH = "/webhooks/meethour"
 WEBINAR_ROLES = ["moderator", "panelist", "presenter", "participant", "visitor"]
@@ -132,6 +136,9 @@ class Page:
             "stack": self.config.stack,
             "nav": NAV,
             "active": self.key,
+            "page_icon": self.key,
+            "crumbs": [("Meetings", "/meetings")] if self.key in UNDER_MEETINGS else [],
+            "crumb": NAV_LABELS.get(self.key, title),
             "title": title,
             "subtitle": subtitle,
             "connected": self.connected,
@@ -189,21 +196,64 @@ def _join_link(config: Config, meeting_id: str, pcode: str = "") -> str:
     return link + ("?pcode=" + quote(str(pcode)) if pcode else "")
 
 
-def _start(item: dict[str, Any], tz_name: str | None = None) -> tuple[str, str]:
+def _local_start(item: dict[str, Any], tz_name: str | None = None) -> datetime | None:
     """Meetings carry ``start_time`` and occurrences ``meeting_at``, both in UTC ("2026-12-28 10:00:00").
-    Shown (and edited) in the meeting's own time zone."""
+    Returned in the meeting's own time zone (UTC when the zone is unknown), or ``None`` when there is no stamp."""
     stamp = str(first(item, "start_time", "meeting_at", default=""))
     try:
         parsed = datetime.strptime(stamp[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
-        try:
-            from zoneinfo import ZoneInfo
-
-            parsed = parsed.astimezone(ZoneInfo(tz_name or str(first(item, "timezone", default="UTC")) or "UTC"))
-        except Exception:  # unknown zone name: keep UTC
-            pass
-        return parsed.strftime("%Y-%m-%d"), parsed.strftime("%H:%M")
     except ValueError:
+        return None
+    try:
+        from zoneinfo import ZoneInfo
+
+        return parsed.astimezone(ZoneInfo(tz_name or str(first(item, "timezone", default="UTC")) or "UTC"))
+    except Exception:  # unknown zone name: keep UTC
+        return parsed
+
+
+def _start(item: dict[str, Any], tz_name: str | None = None) -> tuple[str, str]:
+    """Start date and time ("2026-12-28", "15:30") in the meeting's own time zone, as shown and edited."""
+    parsed = _local_start(item, tz_name)
+    if parsed is None:
         return _to_ymd(first(item, "meeting_date", "date")), _to_hm(first(item, "meeting_time", "time"))
+    return parsed.strftime("%Y-%m-%d"), parsed.strftime("%H:%M")
+
+
+def _when(item: dict[str, Any], now: datetime | None = None) -> tuple[str, str]:
+    """The "When" column: ("Today" | "Tomorrow" | "Tue, 23 Dec", "6:30 PM"), in the meeting's time zone."""
+    parsed = _local_start(item)
+    if parsed is None:
+        day, hm = _start(item)
+        return _pretty_start(day, hm), ""
+    today = (now or datetime.now(timezone.utc)).astimezone(parsed.tzinfo).date()
+    if parsed.date() == today:
+        label = "Today"
+    elif parsed.date() == today + timedelta(days=1):
+        label = "Tomorrow"
+    else:
+        label = "{:%a}, {} {:%b}".format(parsed, parsed.day, parsed) + ("" if parsed.year == today.year else " {}".format(parsed.year))
+    return label, parsed.strftime("%I:%M %p").lstrip("0")
+
+
+def _length(value: Any) -> str:
+    """The API's "1:30" (H:M) or minutes (90) -> "1 h 30 min"; empty when unknown."""
+    text = str(value if value is not None else "").strip()
+    if not text:
+        return ""
+    if ":" in text:
+        hours, _, minutes = text.partition(":")
+        total = to_int(hours) * 60 + to_int(minutes[:2])
+    else:
+        total = to_int(text)
+    hours, minutes = divmod(total, 60)
+    return " ".join(part for part in ("{} h".format(hours) if hours else "", "{} min".format(minutes) if minutes else "") if part) or "0 min"
+
+
+def _initials(text: Any) -> str:
+    """"Weekly product sync" -> "WP", the meeting row's initials chip."""
+    words = [w for w in str(text or "").split() if any(ch.isalnum() for ch in w)]
+    return ((words[0][0] if words else "?") + (words[1][0] if len(words) > 1 else "")).upper()
 
 
 def _pretty_start(day: str, hm: str) -> str:
@@ -218,21 +268,23 @@ def _meeting_row(item: dict[str, Any], config: Config, me: Any = None) -> dict[s
     pcode = str(first(item, "passcode", "pcode", "meeting_password"))
     day, hm = _start(item)
     owner = first(item, "user_id", default=None)
-    duration = first(item, "duration", default="")
-    if isinstance(duration, str) and ":" in duration:
-        hours, _, minutes = duration.partition(":")
-        duration = "{} h {} min".format(to_int(hours), to_int(minutes)).replace(" 0 min", "").replace("0 h ", "")
+    duration = _length(first(item, "duration", default=""))
+    when_day, when_time = _when(item)
+    topic = first(item, "topic", "meeting_name", "title", default="(untitled)")
     recurring = to_int(first(item, "is_recurring", default=0)) == 1
     return {
         "id": first(item, "id", "meeting_occurrence_id"),
         "meeting_id": meeting_id,
         "occurrence_id": first(item, "occurrence_id", "meeting_occurrence_id"),
-        "topic": first(item, "topic", "meeting_name", "title", default="(untitled)"),
+        "topic": topic,
+        "initials": _initials(topic),
         "date": day,
         "time": hm,
         "starts": _pretty_start(day, hm),
         "timezone": first(item, "timezone", "time_zone"),
         "duration": duration,
+        "when_day": when_day,
+        "when_time": " · ".join(v for v in (when_time, duration) if v),
         "recurring": recurring,
         "recurring_type": str(first(item, "recurrence_type", "recurring_type", default="")).capitalize(),
         # Your own meetings can be archived or deleted; meetings you were invited to can only be declined.
@@ -296,13 +348,19 @@ def home(page: Page) -> Response:
         "contacts": count("total_user_contacts", "total_contacts", "contacts_count"),
         "recordings": count("total_user_recordings", "total_recordings", "recordings_count"),
     }
+    # The next meeting: page 1 of the upcoming list, one row (upcoming meetings come soonest first).
+    upcoming = page.call("meetings.upcoming_meetings", "Your upcoming meetings could not be loaded", limit=1, page=1)
+    soonest = find_list(upcoming.data, "meetings", "data")[:1]
+    next_meeting = _meeting_row(soonest[0], page.config) if soonest else None
+    if stats["upcoming"] == "–" and upcoming.ok:
+        stats["upcoming"] = deep_get(upcoming.data, "total_records", default=len(soonest))
     me = page.req.state.get("me") or {}
     profile = {
         "name": deep_get(user.data, "name", "first_name", default=me.get("name", "")),
         "email": deep_get(user.data, "email", default=me.get("email") or page.req.state.get("user_label", "")),
         "plan": deep_get(user.data, "plan_name", "subscription_name", "package_name", default=""),
     }
-    return page.render("home.html", stats=stats, profile=profile)
+    return page.render("home.html", stats=stats, profile=profile, next_meeting=next_meeting, upcoming_loaded=upcoming.ok)
 
 
 def settings(page: Page) -> Response:
@@ -620,10 +678,13 @@ def join(page: Page) -> Response:
     pcode = req.form.get("pcode") or req.arg("pcode")
     api_key = (req.state.get("creds") or {}).get("api_key") or cfg.api_key
     attendees: list[dict[str, Any]] = []
+    summary = None
     if meeting_id and page.connected:
         view = page.call("meetings.view_meeting", "The meeting could not be loaded", meeting_id=meeting_id)
         if view.ok:
             meeting = view.data.get("meeting") if isinstance(view.data.get("meeting"), dict) else {}
+            if meeting:
+                summary = _meeting_row({**meeting, "meeting_id": meeting.get("meeting_id") or meeting_id}, cfg)
             pcode = pcode or str(first(meeting, "pcode", "passcode", default=""))
             for a in view.data.get("meeting_attendees") or []:
                 if isinstance(a, dict) and first(a, "contact_id", "id"):
@@ -655,7 +716,7 @@ def join(page: Page) -> Response:
                     "api_key": api_key, "mode": mode,
                     "script": "https://api.meethour.io/libs/{}/external_api.min.js?apiKey={}".format(cfg.api_release, quote(api_key)),
                 }
-    return page.render("join.html", meeting_id=meeting_id, pcode=pcode, attendees=attendees, conference=conference)
+    return page.render("join.html", meeting_id=meeting_id, pcode=pcode, attendees=attendees, conference=conference, summary=summary)
 
 
 # --------------------------------------------------------------------------------------------- People

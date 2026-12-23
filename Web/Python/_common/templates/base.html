@@ -14,14 +14,14 @@
 <div class="mh-app">
   <aside class="mh-sidebar" aria-label="Main navigation">
     <div class="mh-brand">
-      <img src="https://meethour.io/images/logo.SVG" alt="Meet Hour">
-      <small>Meet Hour · {{ stack }}</small>
+      <span class="mh-logo" role="img" aria-label="Meet Hour"></span>
+      <small>SDK example · {{ stack }}</small>
     </div>
     <nav class="mh-nav">
       {% for section, items in nav %}
       <div class="mh-nav-section">{{ section }}</div>
       {% for key, label, href in items %}
-      <a href="{{ href }}"{% if key == active %} aria-current="page"{% endif %}>{{ label }}</a>
+      <a href="{{ href }}"{% if key == active %} aria-current="page"{% endif %}><i class="mh-ico mh-ico-{{ key }}" aria-hidden="true"></i>{{ label }}</a>
       {% endfor %}
       {% endfor %}
     </nav>
@@ -30,24 +30,28 @@
   <div class="mh-main">
     <header class="mh-topbar">
       <div class="mh-row">
-        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu">&#9776;</button>
-        <span class="mh-title">{{ title }}</span>
+        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu"><i class="mh-ico mh-ico-menu" aria-hidden="true"></i></button>
+        <ol class="mh-breadcrumb" aria-label="Breadcrumb">
+          <li><a href="/">Meet Hour</a></li>
+          {% for label, href in crumbs|default([]) %}<li><a href="{{ href }}">{{ label }}</a></li>{% endfor %}
+          <li aria-current="page">{{ crumb|default(title) }}</li>
+        </ol>
       </div>
       <div class="mh-topbar-actions">
         {% if connected %}
-        <span class="mh-badge mh-badge-success">Connected as {{ user_label }}</span>
+        <span class="mh-badge mh-badge-success">Connected · {{ user_label }}</span>
         {% else %}
         <a class="mh-badge mh-badge-muted" href="/settings">Not connected</a>
         {% endif %}
-        <button type="button" class="mh-btn mh-btn-ghost" data-mh-theme-toggle aria-label="Theme">&#9728;</button>
+        <button type="button" class="mh-icon-btn" data-mh-theme-toggle aria-label="Theme"></button>
       </div>
     </header>
 
     <main class="mh-content">
       <div class="mh-page-header">
-        <div>
-          <h1>{{ title }}</h1>
-          {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+        <div class="mh-page-title">
+          <span class="mh-icon-chip"><i class="mh-ico mh-ico-{{ page_icon|default(active, true)|default('home', true) }}" aria-hidden="true"></i></span>
+          <div><h1>{{ title }}</h1>{% if subtitle %}<p>{{ subtitle }}</p>{% endif %}</div>
         </div>
         {% block header_actions %}{% endblock %}
       </div>

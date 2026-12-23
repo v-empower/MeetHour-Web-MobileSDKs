@@ -17,23 +17,48 @@
   </div>
 </section>
 {% else %}
-<section class="mh-card">
-  <div class="mh-card-header"><h2>{{ 'Edit meeting ' ~ meeting_id if meeting_id else 'New meeting' }}</h2></div>
-  <form class="mh-form" method="post" action="/schedule{{ '?meeting_id=' ~ meeting_id|urlencode if meeting_id else '' }}">
+<div class="mh-schedule-layout">
+  <form class="mh-schedule-main" method="post" action="/schedule{{ '?meeting_id=' ~ meeting_id|urlencode if meeting_id else '' }}" aria-label="{{ 'Edit meeting ' ~ meeting_id if meeting_id else 'New meeting' }}">
     {{ csrf_input|safe }}
-    <div class="mh-form-row">
-      <div class="mh-field"><label for="f-name">Meeting name</label><input class="mh-input" id="f-name" name="meeting_name" required placeholder="Weekly sync" value="{{ values.meeting_name }}"{{ mh.invalid('meeting_name') }}>{{ mh.field_error('meeting_name') }}</div>
-      <div class="mh-field"><label for="f-pass">Passcode</label><input class="mh-input" id="f-pass" name="passcode" minlength="6" maxlength="20"{% if not meeting_id %} required{% endif %} placeholder="At least 6 characters" value="{{ values.passcode }}"{{ mh.invalid('passcode') }}>{{ mh.field_error('passcode') }}</div>
-    </div>
-    <div class="mh-field"><label for="f-agenda">Agenda</label><textarea class="mh-textarea" id="f-agenda" name="agenda" rows="2">{{ values.agenda }}</textarea></div>
-    <div class="mh-form-row">
-      <div class="mh-field"><label for="f-date">Date</label><input class="mh-input" id="f-date" name="meeting_date" type="date" required value="{{ values.meeting_date }}"{{ mh.invalid('meeting_date') }}>{{ mh.field_error('meeting_date') }}</div>
-      <div class="mh-field"><label for="f-time">Time</label><input class="mh-input" id="f-time" name="meeting_time" type="time" required value="{{ values.meeting_time }}"{{ mh.invalid('meeting_time') }}>{{ mh.field_error('meeting_time') }}</div>
-      <div class="mh-field"><label for="f-dur">Duration</label><select class="mh-select" id="f-dur" name="duration">{% for minutes, label in durations %}<option value="{{ minutes }}"{% if minutes == values.duration %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-      <div class="mh-field"><label for="f-tz">Time zone</label><select class="mh-select" id="f-tz" name="timezone">{% for z in timezones %}<option value="{{ z.value }}"{% if z.value == values.timezone %} selected{% endif %}>{{ z.label }}</option>{% endfor %}</select>{{ mh.field_error('timezone') }}</div>
-    </div>
-    <fieldset class="mh-fieldset">
-      <legend>People</legend>
+    {% if meeting_id %}<div class="mh-alert mh-alert-info" role="status"><strong>Editing meeting {{ meeting_id }}</strong>Change what you need and save.</div>{% endif %}
+    <fieldset class="mh-section">
+      <legend class="mh-section-title"><span class="mh-step">1</span>Basics</legend>
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="f-name">Meeting name</label><input class="mh-input" id="f-name" name="meeting_name" required placeholder="Weekly sync" value="{{ values.meeting_name }}"{{ mh.invalid('meeting_name') }}>{{ mh.field_error('meeting_name') }}</div>
+        <div class="mh-field"><label for="f-pass">Passcode</label><input class="mh-input" id="f-pass" name="passcode" minlength="6" maxlength="20"{% if not meeting_id %} required{% endif %} placeholder="At least 6 characters" value="{{ values.passcode }}"{{ mh.invalid('passcode') }}>{{ mh.field_error('passcode') }}</div>
+      </div>
+      <div class="mh-field"><label for="f-agenda">Agenda (optional)</label><textarea class="mh-textarea" id="f-agenda" name="agenda" rows="2" placeholder="What's it about?">{{ values.agenda }}</textarea></div>
+    </fieldset>
+    <fieldset class="mh-section">
+      <legend class="mh-section-title"><span class="mh-step">2</span>When</legend>
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="f-date">Date</label><input class="mh-input" id="f-date" name="meeting_date" type="date" required value="{{ values.meeting_date }}"{{ mh.invalid('meeting_date') }}>{{ mh.field_error('meeting_date') }}</div>
+        <div class="mh-field"><label for="f-time">Time</label><input class="mh-input" id="f-time" name="meeting_time" type="time" required value="{{ values.meeting_time }}"{{ mh.invalid('meeting_time') }}>{{ mh.field_error('meeting_time') }}</div>
+        <div class="mh-field"><label for="f-dur">Duration</label><select class="mh-select" id="f-dur" name="duration">{% for minutes, label in durations %}<option value="{{ minutes }}"{% if minutes == values.duration %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+        <div class="mh-field"><label for="f-tz">Time zone</label><select class="mh-select" id="f-tz" name="timezone">{% for z in timezones %}<option value="{{ z.value }}"{% if z.value == values.timezone %} selected{% endif %}>{{ z.label }}</option>{% endfor %}</select>{{ mh.field_error('timezone') }}</div>
+      </div>
+      <fieldset class="mh-fieldset">
+        <legend>Repeat</legend>
+        <div class="mh-form-row">
+          <div class="mh-field"><label for="f-rep">Repeats</label><select class="mh-select" id="f-rep" name="recurring_type">
+            <option value=""{% if not values.recurring_type %} selected{% endif %}>Does not repeat</option>
+            {% for v, l in [('daily','Daily'),('weekly','Weekly'),('monthly','Monthly')] %}<option value="{{ v }}"{% if values.recurring_type == v %} selected{% endif %}>{{ l }}</option>{% endfor %}
+          </select></div>
+          <div class="mh-field"><label for="f-int">Every</label><input class="mh-input" id="f-int" name="repeat_interval" type="number" min="1" max="15" value="{{ values.repeat_interval }}"></div>
+          <div class="mh-field"><label for="f-mday">Day of month (monthly)</label><input class="mh-input" id="f-mday" name="monthly_day" type="number" min="1" max="31" value="{{ values.monthly_day }}"></div>
+        </div>
+        <div class="mh-checks mh-mt" role="group" aria-label="Weekdays (weekly)">
+          {% for n, label in weekdays %}<label class="mh-check"><input type="checkbox" name="weekly_days" value="{{ n }}"{% if n in values.weekly_days %} checked{% endif %}> {{ label }}</label>{% endfor %}
+        </div>
+        <div class="mh-form-row mh-mt">
+          <div class="mh-field"><label for="f-endby">Ends</label><select class="mh-select" id="f-endby" name="end_by"><option value="END_DATETIME"{% if values.end_by != 'END_TIMES' %} selected{% endif %}>On a date</option><option value="END_TIMES"{% if values.end_by == 'END_TIMES' %} selected{% endif %}>After a number of times</option></select></div>
+          <div class="mh-field"><label for="f-end">End date</label><input class="mh-input" id="f-end" name="end_date" type="date" value="{{ values.end_date }}"></div>
+          <div class="mh-field"><label for="f-times">Times</label><input class="mh-input" id="f-times" name="end_times" type="number" min="1" max="50" value="{{ values.end_times }}"></div>
+        </div>
+      </fieldset>
+    </fieldset>
+    <fieldset class="mh-section">
+      <legend class="mh-section-title"><span class="mh-step">3</span>People</legend>
       {% if contacts %}
       <div class="mh-form-row">
         <div class="mh-field"><label for="f-attend">Participants</label><select class="mh-select" id="f-attend" name="attend" multiple size="5">{% for c in contacts %}<option value="{{ c.id }}"{% if c.id|string in values.attend|map('string') %} selected{% endif %}>{{ c.name }} ({{ c.email }})</option>{% endfor %}</select></div>
@@ -44,51 +69,29 @@
       <p class="mh-muted">No contacts yet. <a href="/contacts">Add contacts</a> to invite them.</p>
       {% endif %}
     </fieldset>
-    <fieldset class="mh-fieldset">
-      <legend>Repeat</legend>
-      <div class="mh-form-row">
-        <div class="mh-field"><label for="f-rep">Repeats</label><select class="mh-select" id="f-rep" name="recurring_type">
-          <option value=""{% if not values.recurring_type %} selected{% endif %}>Does not repeat</option>
-          {% for v, l in [('daily','Daily'),('weekly','Weekly'),('monthly','Monthly')] %}<option value="{{ v }}"{% if values.recurring_type == v %} selected{% endif %}>{{ l }}</option>{% endfor %}
-        </select></div>
-        <div class="mh-field"><label for="f-int">Every</label><input class="mh-input" id="f-int" name="repeat_interval" type="number" min="1" max="15" value="{{ values.repeat_interval }}"></div>
-        <div class="mh-field"><label for="f-mday">Day of month (monthly)</label><input class="mh-input" id="f-mday" name="monthly_day" type="number" min="1" max="31" value="{{ values.monthly_day }}"></div>
+    <fieldset class="mh-section">
+      <legend class="mh-section-title"><span class="mh-step">4</span>Meeting tools</legend>
+      <div class="mh-tools">
+        <label class="mh-tool"><span class="mh-tool-mark">W</span><span>Whiteboard</span><input type="checkbox" name="options" value="WHITE_BOARD"{% if 'WHITE_BOARD' in values.options %} checked{% endif %}></label>
+        <label class="mh-tool"><span class="mh-tool-mark mh-tool-mark-warning">L</span><span>LivePad</span><input type="checkbox" name="options" value="LIVEPAD"{% if 'LIVEPAD' in values.options %} checked{% endif %}></label>
+        <label class="mh-tool"><span class="mh-tool-mark mh-tool-mark-success">P</span><span>Presentation mode</span><input type="checkbox" name="presentation_mode" value="1"{% if values.presentation_mode %} checked{% endif %}></label>
+        <label class="mh-tool"><span class="mh-tool-mark mh-tool-mark-violet">A</span><span>Share audio</span><input type="checkbox" name="share_audio" value="1"{% if values.share_audio %} checked{% endif %}></label>
+        <label class="mh-tool"><span class="mh-tool-mark">V</span><span>Share video</span><input type="checkbox" name="share_video" value="1"{% if values.share_video %} checked{% endif %}></label>
       </div>
-      <div class="mh-checks mh-mt" role="group" aria-label="Weekdays (weekly)">
-        {% for n, label in weekdays %}<label class="mh-check"><input type="checkbox" name="weekly_days" value="{{ n }}"{% if n in values.weekly_days %} checked{% endif %}> {{ label }}</label>{% endfor %}
-      </div>
-      <div class="mh-form-row mh-mt">
-        <div class="mh-field"><label for="f-endby">Ends</label><select class="mh-select" id="f-endby" name="end_by"><option value="END_DATETIME"{% if values.end_by != 'END_TIMES' %} selected{% endif %}>On a date</option><option value="END_TIMES"{% if values.end_by == 'END_TIMES' %} selected{% endif %}>After a number of times</option></select></div>
-        <div class="mh-field"><label for="f-end">End date</label><input class="mh-input" id="f-end" name="end_date" type="date" value="{{ values.end_date }}"></div>
-        <div class="mh-field"><label for="f-times">Times</label><input class="mh-input" id="f-times" name="end_times" type="number" min="1" max="50" value="{{ values.end_times }}"></div>
-      </div>
-    </fieldset>
-    <fieldset class="mh-fieldset">
-      <legend>Options</legend>
       <div class="mh-checks">
         {% for v, l in [('ALLOW_GUEST','Guest join'),('ENABLE_LOBBY','Lobby'),('JOIN_ANYTIME','Join anytime')] %}<label class="mh-check"><input type="checkbox" name="options" value="{{ v }}"{% if v in values.options %} checked{% endif %}> {{ l }}</label>{% endfor %}
         <label class="mh-check"><input type="checkbox" name="send_calendar_invite" value="1"{% if values.send_calendar_invite %} checked{% endif %}> Send calendar invite</label>
       </div>
-      <div class="mh-form-row mh-mt">
+      <div class="mh-form-row">
         <div class="mh-field"><label for="f-storage">Recording storage</label><select class="mh-select" id="f-storage" name="default_recording_storage"><option value="">Account default</option>{% for s in storages %}<option value="{{ s }}"{% if values.default_recording_storage == s %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
       </div>
-    </fieldset>
-    <fieldset class="mh-fieldset">
-      <legend>Meeting tools</legend>
-      <div class="mh-checks">
-        <label class="mh-check"><input type="checkbox" name="options" value="WHITE_BOARD"{% if 'WHITE_BOARD' in values.options %} checked{% endif %}> Whiteboard</label>
-        <label class="mh-check"><input type="checkbox" name="options" value="LIVEPAD"{% if 'LIVEPAD' in values.options %} checked{% endif %}> LivePad</label>
-        <label class="mh-check"><input type="checkbox" name="presentation_mode" value="1"{% if values.presentation_mode %} checked{% endif %}> Presentation mode</label>
-        <label class="mh-check"><input type="checkbox" name="share_audio" value="1"{% if values.share_audio %} checked{% endif %}> Share audio</label>
-        <label class="mh-check"><input type="checkbox" name="share_video" value="1"{% if values.share_video %} checked{% endif %}> Share video</label>
-      </div>
-      <p class="mh-hint mh-mt">Unchecked tools are sent as 0. Moderators always have Presentation mode, Share audio and Share video in the meeting.</p>
+      <p class="mh-hint">Unchecked tools are sent as 0. Moderators always have Presentation mode, Share audio and Share video in the meeting.</p>
     </fieldset>
     <div class="mh-form-actions">
       <a class="mh-btn mh-btn-secondary" href="/meetings">Cancel</a>
       <button type="submit" class="mh-btn">{{ 'Save meeting' if meeting_id else 'Schedule a meeting' }}</button>
     </div>
   </form>
-</section>
+</div>
 {% endif %}
 {% endblock %}
