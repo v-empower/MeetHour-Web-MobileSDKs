@@ -236,20 +236,36 @@ class AppShellState extends State<AppShell> {
   }
 
   Future<void> _openMore(BuildContext context) async {
+    // Grouped like the sidebar, and scrollable: with every web page there are more entries than fit on a phone.
+    final groups = <String, List<AppSection>>{};
+    for (final s in AppSection.values.where((s) => !_bottomSections.contains(s))) {
+      groups.putIfAbsent(s.group, () => <AppSection>[]).add(s);
+    }
     final section = await showModalBottomSheet<AppSection>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
       builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.only(bottom: 8),
           children: [
-            for (final s in AppSection.values.where((s) => !_bottomSections.contains(s)))
-              ListTile(
-                leading: Icon(s.icon, color: AppColors.primary),
-                title: Text(s.label),
-                selected: s == _section,
-                onTap: () => Navigator.of(sheetContext).pop(s),
+            for (final entry in groups.entries) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 2),
+                child: Text(entry.key.toUpperCase(),
+                    style: const TextStyle(
+                        color: AppColors.muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
               ),
+              for (final s in entry.value)
+                ListTile(
+                  leading: Icon(s.icon, color: AppColors.primary),
+                  title: Text(s.label),
+                  selected: s == _section,
+                  onTap: () => Navigator.of(sheetContext).pop(s),
+                ),
+            ],
           ],
         ),
       ),

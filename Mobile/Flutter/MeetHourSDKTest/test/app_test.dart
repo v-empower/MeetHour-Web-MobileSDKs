@@ -489,4 +489,19 @@ void main() {
       expect(find.textContaining('Client call'), findsWidgets);
     });
   });
+
+  testWidgets('T28 phone: the More sheet scrolls to every page (API Explorer is the last)', (tester) async {
+    await pumpApp(tester, const Size(390, 760));
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('PEOPLE'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('API Explorer'), 200,
+        scrollable: find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable)));
+    // The list builds a little past its edge, so bring the entry fully on screen before tapping it.
+    await tester.ensureVisible(find.text('API Explorer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('API Explorer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Call any endpoint and see the raw request and response.'), findsOneWidget);
+  });
 }
