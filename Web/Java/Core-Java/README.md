@@ -38,7 +38,7 @@ Meet Hour is HD Quality video conference solution with End to End Encrypted and 
 ## Meet Hour Java Example
 
 ```
-    https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Java/Core-Java
+    https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Java/Core-Java
 ```
 
 ## Maven Repo

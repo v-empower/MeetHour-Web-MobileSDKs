@@ -256,31 +256,29 @@ export class WebinarsPage extends PageBase<any> {
       const t = await Promise.all(W.ROLES.map(role => settled(b.call(this.api.webinars.webinarToken({ room: id, role, name: role === 'visitor' ? 'Audience' : `Example ${role}` })))));
       out.links = W.ROLES.map((role, i) => { const td: any = t[i].data || {}; return { role, url: first(td, ['url', 'join_url', 'link'], first(td.data || {}, ['url', 'join_url', 'link'], '')), error: t[i].error?.message || '' }; });
     } else if (this.tab === 'registration') {
-      const r = await settled(b.call(this.api.viewRegistration(room)));
+      const r = await settled(b.call(this.api.webinars.viewRegistration(room)));
       err(r.error);
       out.registration = W.registrationValues(r.data || {});
     } else if (this.tab === 'registrants') {
       const reg = this.params['registrant'];
       const [r, g, one] = await Promise.all([settled(b.call(this.api.webinars.listRegistrants({ room: id, limit: 100, offset: 0 }))), settled(b.call(this.api.contacts.listGroups())),
-        reg ? settled(b.call(this.api.viewRegistrant({ room: id, registrant_id: num(reg) || reg }))) : Promise.resolve({ data: undefined, error: undefined })]);
+        reg ? settled(b.call(this.api.webinars.viewRegistrant({ room: id, registrant_id: num(reg) || reg }))) : Promise.resolve({ data: undefined, error: undefined })]);
       err(r.error || one.error);
       out.registrants = W.registrantRows(r.data);
       out.groups = listFrom(g.data, ['groups', 'contact_groups']).map(x => ({ id: x.id, name: text(x.name) }));
       if (one.data) { const x = objFrom(one.data, ['registrant']); out.registrant = { name: [x.first_name, x.last_name].filter(Boolean).join(' ') || text(x.name), email: text(x.email, ''), joinUrl: text(x.join_url, '') }; }
     } else if (this.tab === 'payments') {
-      const r = await settled(b.call(this.api.listWebinarPayments(room)));
+      const r = await settled(b.call(this.api.webinars.listWebinarPayments(room)));
       err(r.error);
       out.payments = W.paymentRows(r.data);
     } else if (this.tab === 'people') {
-      const r = await settled(b.call(this.api.listParticipants(room)));
+      const r = await settled(b.call(this.api.webinars.listParticipants(room)));
       if (W.isNotDeployed(r.error)) out.peopleNotice = W.PEOPLE_NOT_DEPLOYED; else err(r.error);
       out.participants = W.participantRows(r.data);
     }
     return out;
   }
 
-  // The registration, registrants, payments and people methods are called flat on MeetHourApiService: its
-  // WebinarsApi type (angular-meethour 1.1.0) doesn't list them yet, although api.webinars has them at runtime.
   // People actions: a 404 means portal PR #1581 isn't deployed on this API; shown as a notice, not an error.
   private people(p: Promise<unknown>) {
     return p.catch(e => { if (W.isNotDeployed(e)) throw { info: true, message: W.PEOPLE_NOT_DEPLOYED }; throw e; });
@@ -296,22 +294,22 @@ export class WebinarsPage extends PageBase<any> {
     // goes in a second call (multipart leaves empty lists out).
     const banner = f['banner'] instanceof Blob && f['banner'].size ? f['banner'] : null;
     this.run(async () => {
-      for (const body of W.registrationRequests({ ...this.room, ...W.registrationBody(f) }, banner)) await this.backend.call(this.api.updateRegistration(body));
+      for (const body of W.registrationRequests({ ...this.room, ...W.registrationBody(f) }, banner)) await this.backend.call(this.api.webinars.updateRegistration(body));
     }, 'Registration saved.');
   }
   exportCsv() {
     // The SDK returns the CSV as a string; the browser saves it as a .csv file.
-    this.run(async () => this.backend.download(W.exportFilename(this.id), String(await this.backend.call(this.api.exportRegistrants(this.room)) || '')), 'Registrants exported.', { reload: false });
+    this.run(async () => this.backend.download(W.exportFilename(this.id), String(await this.backend.call(this.api.webinars.exportRegistrants(this.room)) || '')), 'Registrants exported.', { reload: false });
   }
   bulkDelete(e: Event) {
     const ids = arr(this.values(e)['registrant_ids']).map(x => num(x) || x);
     this.run(async () => {
       if (!ids.length) throw new Error('Select at least one registrant.');
-      await this.backend.call(this.api.deleteRegistrants({ ...this.room, registrant_ids: ids }));
+      await this.backend.call(this.api.webinars.deleteRegistrants({ ...this.room, registrant_ids: ids }));
     }, 'Registrants deleted.', { confirm: 'Delete the selected registrants? They lose their join links.' });
   }
-  resend(x: any) { this.run(() => this.backend.call(this.api.resendRegistrantEmail({ ...this.room, registrant_id: num(x.id) || x.id })), 'Registration e-mail sent again.'); }
-  deleteRegistrant(x: any) { this.run(() => this.backend.call(this.api.deleteRegistrants({ ...this.room, registrant_id: num(x.id) || x.id })), 'Registrant deleted.', { confirm: `Delete ${x.name}? They lose their join link.` }); }
+  resend(x: any) { this.run(() => this.backend.call(this.api.webinars.resendRegistrantEmail({ ...this.room, registrant_id: num(x.id) || x.id })), 'Registration e-mail sent again.'); }
+  deleteRegistrant(x: any) { this.run(() => this.backend.call(this.api.webinars.deleteRegistrants({ ...this.room, registrant_id: num(x.id) || x.id })), 'Registrant deleted.', { confirm: `Delete ${x.name}? They lose their join link.` }); }
   addRegistrant(e: Event) {
     const v = this.values(e);
     this.run(() => this.backend.call(this.api.webinars.createRegistrant({ ...this.room, first_name: v['first_name'], last_name: v['last_name'], email: v['email'] })), 'Registrant added.');
@@ -325,18 +323,18 @@ export class WebinarsPage extends PageBase<any> {
     let summary = '';
     await this.run(async () => {
       if (!rows.length && !f['contact_group_id']) throw new Error('Paste rows with an email column, or choose a contact group.');
-      summary = W.importSummary(await this.backend.call(this.api.importRegistrants(body)));
+      summary = W.importSummary(await this.backend.call(this.api.webinars.importRegistrants(body)));
     });
     if (summary) { this.notice.set(summary); window.MH.toast(summary, 'success'); }
   }
   readCsv(e: Event, target: HTMLTextAreaElement) { const f = (e.target as HTMLInputElement).files?.[0]; if (f) f.text().then(t => { target.value = t; }); }
-  addParticipant(e: Event) { const f = this.values(e); this.run(() => this.people(this.backend.call(this.api.addParticipant({ ...this.room, ...(W.participantBody(f) as { name: string; role: string }) }))), 'Person added.'); }
+  addParticipant(e: Event) { const f = this.values(e); this.run(() => this.people(this.backend.call(this.api.webinars.addParticipant({ ...this.room, ...(W.participantBody(f) as { name: string; role: string }) }))), 'Person added.'); }
   updateParticipant(e: Event, p: any) {
     const f = this.values(e);
-    this.run(() => this.people(this.backend.call(this.api.updateParticipant({ ...this.room, participant_id: num(p.id) || p.id, role: f['role'], initial_destination: f['initial_destination'] === 'backstage' ? 'backstage' : 'main' }))), 'Person updated.');
+    this.run(() => this.people(this.backend.call(this.api.webinars.updateParticipant({ ...this.room, participant_id: num(p.id) || p.id, role: f['role'], initial_destination: f['initial_destination'] === 'backstage' ? 'backstage' : 'main' }))), 'Person updated.');
   }
   removeParticipant(p: any) {
-    this.run(() => this.people(this.backend.call(this.api.removeParticipant({ ...this.room, participant_id: num(p.id) || p.id, notify: true }))), 'Person removed.', { confirm: `Remove ${p.name} from this webinar? They are told by e-mail.` });
+    this.run(() => this.people(this.backend.call(this.api.webinars.removeParticipant({ ...this.room, participant_id: num(p.id) || p.id, notify: true }))), 'Person removed.', { confirm: `Remove ${p.name} from this webinar? They are told by e-mail.` });
   }
   schedule(e: Event) {
     const v = this.values(e);

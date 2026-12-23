@@ -57,7 +57,7 @@ test('the page calls every webinar SDK method from the spec', () => {
   for (const m of ['listWebinars', 'scheduleWebinar', 'viewWebinar', 'deleteWebinar', 'webinarToken', 'createRegistrant', 'listRegistrants',
     'viewRegistration', 'updateRegistration', 'viewRegistrant', 'deleteRegistrants', 'resendRegistrantEmail', 'importRegistrants', 'exportRegistrants',
     'listWebinarPayments', 'listParticipants', 'addParticipant', 'updateParticipant', 'removeParticipant']) {
-      assert.match(src, new RegExp(`this\\.api\\.(webinars\\.)?${m}\\(`), m);
+      assert.match(src, new RegExp(`this\\.api\\.webinars\\.${m}\\(`), m);
   }
   assert.doesNotMatch(src, /sdkCall|Waiting for the SDK/);
 });
