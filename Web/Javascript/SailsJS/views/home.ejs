@@ -1,24 +1,51 @@
 <%- include('partials/top') %>
+<% if (connected) { %>
+<section class="mh-next-meeting" aria-label="Next meeting">
+  <% if (next) { %>
+  <div>
+    <div class="mh-next-meeting-label">Next meeting</div>
+    <div class="mh-next-meeting-title"><%= next.topic %></div>
+    <div class="mh-next-meeting-meta"><%= [next.when.day, next.when.time, next.duration, next.meetingId].filter(Boolean).join(' · ') %></div>
+  </div>
+  <div class="mh-btn-group">
+    <a class="mh-btn mh-btn-light" href="/join?meeting_id=<%= encodeURIComponent(next.meetingId) %>"><i class="mh-ico mh-ico-join" aria-hidden="true"></i>Join now</a>
+    <a class="mh-btn mh-btn-secondary" href="/meetings">All meetings</a>
+  </div>
+  <% } else { %>
+  <div>
+    <div class="mh-next-meeting-label">Next meeting</div>
+    <div class="mh-next-meeting-title">No upcoming meetings</div>
+    <div class="mh-next-meeting-meta mh-empty-next">Schedule one and it shows here.</div>
+  </div>
+  <div class="mh-btn-group">
+    <a class="mh-btn mh-btn-light" href="/schedule"><i class="mh-ico mh-ico-plus" aria-hidden="true"></i>Schedule a meeting</a>
+    <a class="mh-btn mh-btn-secondary" href="/meetings">All meetings</a>
+  </div>
+  <% } %>
+</section>
+<% } else { %>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Connect your account</h2><span class="mh-badge mh-badge-muted">Not connected</span></div>
+  <p class="mh-muted">This example signs in with your developer app's client ID and secret and your Meet Hour account. Add them in Settings or in <code>.env</code>.</p>
+  <div class="mh-form-actions mh-mt"><a class="mh-btn" href="/settings"><i class="mh-ico mh-ico-settings" aria-hidden="true"></i>Open Settings</a></div>
+</section>
+<% } %>
+
+<div class="mh-quick-actions">
+  <a class="mh-quick" href="/schedule"><span class="mh-icon-chip mh-icon-chip-sm mh-icon-chip-light"><i class="mh-ico mh-ico-schedule" aria-hidden="true"></i></span><span>Schedule a meeting<small>Now or for later</small></span></a>
+  <a class="mh-quick" href="/join"><span class="mh-icon-chip mh-icon-chip-sm mh-icon-chip-warning"><i class="mh-ico mh-ico-join" aria-hidden="true"></i></span><span>Join a meeting<small>By meeting ID</small></span></a>
+  <a class="mh-quick" href="/contacts"><span class="mh-icon-chip mh-icon-chip-sm mh-icon-chip-success"><i class="mh-ico mh-ico-contacts" aria-hidden="true"></i></span><span>Contacts<small>People you invite</small></span></a>
+  <a class="mh-quick" href="/recordings"><span class="mh-icon-chip mh-icon-chip-sm mh-icon-chip-violet"><i class="mh-ico mh-ico-recordings" aria-hidden="true"></i></span><span>Recordings<small>Cloud recordings</small></span></a>
+</div>
+
 <% if (connected && stats) { %>
-<div class="mh-grid mh-grid-3 mh-mb">
+<div class="mh-grid mh-grid-3">
   <div class="mh-card mh-stat"><span class="mh-stat-label">Upcoming meetings</span><span class="mh-stat-value"><%= stats.upcoming %></span></div>
   <div class="mh-card mh-stat"><span class="mh-stat-label">Contacts</span><span class="mh-stat-value"><%= stats.contacts %></span></div>
   <div class="mh-card mh-stat"><span class="mh-stat-label">Recordings</span><span class="mh-stat-value"><%= stats.recordings %></span></div>
 </div>
 <% } %>
-<section class="mh-card">
-  <div class="mh-card-header"><h2>Connection</h2>
-    <% if (connected) { %><span class="mh-badge mh-badge-success">Connected</span><% } else { %><span class="mh-badge mh-badge-muted">Not connected</span><% } %>
-  </div>
-  <% if (connected) { %>
-  <dl class="mh-kv">
-    <dt>Account</dt><dd><%= connection.email %></dd>
-    <% if (connection.name) { %><dt>Name</dt><dd><%= connection.name %></dd><% } %>
-  </dl>
-  <% } else { %>
-  <p class="mh-muted">This example signs in with your developer app's client ID and secret and your Meet Hour account. Add them in Settings or in <code>.env</code>.</p>
-  <% } %>
-</section>
+
 <section class="mh-card">
   <div class="mh-card-header"><h2>Next steps</h2></div>
   <ol>

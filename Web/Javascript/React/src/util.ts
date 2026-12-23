@@ -108,6 +108,27 @@ export function setting(m: any, key: string): any {
 export const TOOL_KEYS: [string, string][] = [['Whiteboard', 'WHITE_BOARD'], ['LivePad', 'LIVEPAD'], ['Presentation mode', 'PRESENTATION_MODE'], ['Share audio', 'SHARE_AUDIO'],
   ['Share video', 'SHARE_VIDEO'], ['Guest join', 'ALLOW_GUEST'], ['Lobby', 'ENABLE_LOBBY'], ['Join anytime', 'JOIN_ANYTIME']];
 
+// Day and time for the meetings "When" column, in the meeting's time zone; the same as MH.when in meethour-ui.js.
+// The API's "YYYY-MM-DD HH:MM:SS" (start_time, meeting_at) is UTC. -> { day: 'Today' | 'Tomorrow' | 'Tue, 23 Dec', time: '6:30 PM' }
+export function when(value: unknown, timeZone?: string, now: Date = new Date()): { day: string; time: string } {
+  const raw = typeof value === 'string' && /^\d{4}-\d\d-\d\d \d/.test(value) ? value.replace(' ', 'T') + 'Z' : value;
+  const d = value instanceof Date ? value : new Date(raw as string);
+  if (value === undefined || value === null || value === '' || Number.isNaN(d.getTime())) return { day: text(value, ''), time: '' };
+  let tz = timeZone || undefined;
+  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); } catch { tz = undefined; }
+  const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', { ...o, timeZone: tz }).format(d);
+  const ymd = (x: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(x);
+  const tomorrow = new Date(now.getTime() + 864e5);
+  const day = ymd(d) === ymd(now) ? 'Today' : ymd(d) === ymd(tomorrow) ? 'Tomorrow' : `${fmt({ weekday: 'short' })}, ${fmt({ day: 'numeric' })} ${fmt({ month: 'short' })}`;
+  return { day, time: fmt({ hour: 'numeric', minute: '2-digit' }) };
+}
+
+// "WP" for "Weekly product sync" (the meeting row's initials chip), as MH.initials.
+export function initials(value: unknown): string {
+  const w = String(value || '').trim().split(/\s+/).filter(x => /[A-Za-z0-9]/.test(x));
+  return ((w[0] || '?').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase();
+}
+
 export function meetingRow(m: any) {
   const total = minutesOf(m);
   return {
@@ -118,6 +139,9 @@ export function meetingRow(m: any) {
     timezone: text(m.timezone, ''),
     duration: total ? `${Math.floor(total / 60) ? Math.floor(total / 60) + ' h ' : ''}${total % 60 ? (total % 60) + ' min' : ''}`.trim() : text(m.duration),
     recurring: recurrence(m),
+    // "When" column: day and time in the meeting's time zone (start_time is UTC).
+    when: when(first(m, ['start_time', 'meeting_at'], null), text(m.timezone, '') || undefined),
+    initials: initials(first(m, ['topic', 'meeting_name', 'title'], '')),
     passcode: String(first(m, ['passcode'], '')),
     // pcode is the conference's passcode hash (also in joinURL), not the passcode people type.
     pcode: String(first(m, ['pcode'], '')),
