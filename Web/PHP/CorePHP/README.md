@@ -85,6 +85,20 @@ require('./vendor/meethour/php-sdk/src/autoload.php');
 
      ?>
 
+#### Full HD / Ultra HD meetings
+
+`schedule-meeting-video-quality.php` schedules a meeting with the optional `video_quality` parameter and prints a join link:
+
+```
+php schedule-meeting-video-quality.php        # Full HD (1080)
+php schedule-meeting-video-quality.php 2160   # Ultra HD (2160)
+php schedule-meeting-video-quality.php auto   # Automatic quality
+```
+
+`video_quality` takes `auto`, `1080` (Full HD), `2160` (Ultra HD / 4K), or an empty string for the account's Config Settings (Schedule Meeting, Edit Meeting and Edit Personal Meeting). Full HD / Ultra HD need the meeting owner's plan (Developer, Webinar, Enterprise or Enterprise Self Host) or exclusive access from Meet Hour; otherwise the API answers code `1151`, and an unknown value answers `1152`. Generate JWT's `config.customResolution` also accepts `1080` and `2160` (a starting quality and ceiling, not a lock).
+
+In the meeting, Ultra HD is used only in one-to-one calls and Full HD for up to two videos at once; the quality steps down automatically on hot or slow devices, on cameras that cannot capture it and on slow connections. The mobile apps receive Full HD but never send it.
+
 #### Meet Hour - Join Meeting
 
 We need to follow the Javascript SDK for Join Meetin Module - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Javascript/Generic-Javascript
