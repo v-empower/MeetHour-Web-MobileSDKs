@@ -691,6 +691,13 @@ buildscript {
 
 ## Troubleshooting
 
+### Android: screen sharing does not start
+
+- Use mode 1, `MeetHour.launchMeetHourView(...)`. The `<MeetHourView>` component (mode 2) does not receive the answer to Android's screen capture dialog, so screen sharing cannot start there.
+- On some phones, screen sharing can also fail to start in mode 1 with Meet Hour Android SDK 5.0.27 and earlier. This is fixed in the next SDK release. Update `react-native-meet-hour-sdk` once it is out and publish a new build of your app.
+
+### Duplicate classes
+
 If your having problems with `duplicate_classes` errors, try exclude them from the react-native-meet-hour-sdk project implementation with the following code:
 
 ```groovy
