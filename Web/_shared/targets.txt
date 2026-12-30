@@ -1,4 +1,4 @@
-Web/PHP/CorePHP|assets
+Web/PHP/CorePHP|public/assets
 Web/PHP/Laravel|public/assets
 Web/PHP/CodeIgniter|public/assets
 Web/PHP/WordPress|theme/assets

@@ -1,0 +1,99 @@
+# Meet Hour WordPress example: WordPress + MariaDB + the Meet Hour plugin from its pull request branch, with a small
+# theme and demo pages that use the plugin's shortcodes.
+#
+#   cp .env.example .env && docker compose up -d && docker compose run --rm setup
+#
+# Then open http://localhost:8080 (site) and http://localhost:8080/wp-admin (Meet Hour menu).
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: wordpress
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 30
+
+  # Downloads the plugin from GitHub and installs its Composer packages (the Meet Hour PHP SDK) into a volume.
+  plugin:
+    image: composer:2
+    environment:
+      PLUGIN_REPO: ${PLUGIN_REPO:-https://github.com/v-empower/MeetHour-WordPress-Plugin.git}
+      PLUGIN_REF: ${PLUGIN_REF:-feat/php-sdk-1.2}
+      SDK_REF: ${SDK_REF:-dev-feat/v1.2-full-coverage as 1.2.0}
+      PLATFORM_PHP: ${PLATFORM_PHP:-}
+    volumes:
+      - plugin:/plugin
+      - ./setup:/setup:ro
+    entrypoint: ["sh", "/setup/plugin.sh"]
+
+  wordpress:
+    image: wordpress:${WORDPRESS_IMAGE:-php8.5-apache}
+    depends_on:
+      db:
+        condition: service_healthy
+      plugin:
+        condition: service_completed_successfully
+    ports:
+      - "${WP_PORT:-8080}:80"
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+      WORDPRESS_DB_NAME: wordpress
+      # Optional: another Meet Hour API (for example a local copy). Empty means https://api.meethour.io.
+      MEETHOUR_BASE_URL: ${MEETHOUR_BASE_URL:-}
+      WORDPRESS_CONFIG_EXTRA: &config_extra |
+        if (getenv('MEETHOUR_BASE_URL')) { define('MEETHOUR_BASE_URL', getenv('MEETHOUR_BASE_URL')); }
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - wordpress:/var/www/html
+      - plugin:/var/www/html/wp-content/plugins/meethour
+      - ./theme:/var/www/html/wp-content/themes/meethour-example:ro
+
+  # One-off: installs WordPress, activates the plugin and theme, saves your credentials and creates the demo pages.
+  setup:
+    image: wordpress:${WORDPRESS_CLI_IMAGE:-cli-php8.5}
+    profiles: ["setup"]
+    user: "33:33"
+    depends_on:
+      - wordpress
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+      WORDPRESS_DB_NAME: wordpress
+      # wp-config.php reads MEETHOUR_BASE_URL with getenv(), so WP-CLI needs it too.
+      MEETHOUR_BASE_URL: ${MEETHOUR_BASE_URL:-}
+      WORDPRESS_CONFIG_EXTRA: *config_extra
+      WP_URL: http://localhost:${WP_PORT:-8080}
+      WP_ADMIN_USER: ${WP_ADMIN_USER:-admin}
+      WP_ADMIN_PASSWORD: ${WP_ADMIN_PASSWORD:-admin}
+      WP_ADMIN_EMAIL: ${WP_ADMIN_EMAIL:-admin@example.com}
+      MEETHOUR_CLIENT_ID: ${MEETHOUR_CLIENT_ID:-}
+      MEETHOUR_CLIENT_SECRET: ${MEETHOUR_CLIENT_SECRET:-}
+      MEETHOUR_USERNAME: ${MEETHOUR_USERNAME:-}
+      MEETHOUR_PASSWORD: ${MEETHOUR_PASSWORD:-}
+      MEETHOUR_API_KEY: ${MEETHOUR_API_KEY:-}
+      MEETHOUR_DEMO_MEETING_ID: ${MEETHOUR_DEMO_MEETING_ID:-}
+      MEETHOUR_DEMO_WEBINAR_ROOM: ${MEETHOUR_DEMO_WEBINAR_ROOM:-}
+      MEETHOUR_DEMO_RECORDING_POST_ID: ${MEETHOUR_DEMO_RECORDING_POST_ID:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - wordpress:/var/www/html
+      - plugin:/var/www/html/wp-content/plugins/meethour
+      - ./theme:/var/www/html/wp-content/themes/meethour-example:ro
+      - ./setup:/setup:ro
+    entrypoint: ["sh", "/setup/wp-setup.sh"]
+
+volumes:
+  db:
+  wordpress:
+  plugin:
