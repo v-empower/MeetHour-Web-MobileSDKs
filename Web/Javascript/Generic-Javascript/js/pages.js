@@ -113,6 +113,9 @@
       topic: text(first(m, ['topic', 'meeting_name', 'title'], null), 'Untitled meeting'),
       starts: text(first(m, ['meeting_at', 'start_time', 'meeting_date'], null)), timezone: text(m.timezone, ''),
       duration: duration(m), recurring: recurrence(m),
+      // "When" column in the meeting's time zone (start_time is UTC), with MH.when from meethour-ui.js.
+      when: global.MH ? MH.when(first(m, ['start_time', 'meeting_at'], ''), text(m.timezone, '') || undefined) : { day: text(first(m, ['meeting_at', 'start_time'], null)), time: '' },
+      initials: global.MH ? MH.initials(first(m, ['topic', 'meeting_name', 'title'], '')) : '',
       passcode: first(m, ['passcode'], ''),
       // pcode is the conference's passcode hash (also in joinURL), not the passcode people type.
       pcode: first(m, ['pcode'], ''),
@@ -147,7 +150,7 @@
     return '<div class="mh-pagination"><span>Page ' + pageNo + ' of ' + totalPages + '</span><span class="mh-btn-group">' + prev + next + '</span></div>';
   }
   function tabs(items, current) {
-    return '<div class="mh-tabs" role="tablist">' + items.map(function (t) {
+    return '<div class="mh-tabs" role="tablist" aria-label="Lists">' + items.map(function (t) {
       return '<a role="tab" href="' + t[2] + '" aria-selected="' + (t[0] === current ? 'true' : 'false') + '">' + esc(t[1]) + '</a>';
     }).join('') + '</div>';
   }
@@ -172,14 +175,35 @@
   // ---------- pages ----------
   var P = {};
 
+  function nextMeetingCard(next) {
+    if (!next) {
+      return '<section class="mh-next-meeting" aria-label="Next meeting"><div><div class="mh-next-meeting-label">Next meeting</div><div class="mh-next-meeting-title">No upcoming meetings</div>' +
+        '<div class="mh-next-meeting-meta mh-empty-next">Schedule one and it shows here.</div></div><div class="mh-btn-group"><a class="mh-btn mh-btn-light" href="#/schedule"><i class="mh-ico mh-ico-plus" aria-hidden="true"></i>Schedule a meeting</a>' +
+        '<a class="mh-btn mh-btn-secondary" href="#/meetings">All meetings</a></div></section>';
+    }
+    return '<section class="mh-next-meeting" aria-label="Next meeting"><div><div class="mh-next-meeting-label">Next meeting</div><div class="mh-next-meeting-title">' + esc(next.topic) + '</div>' +
+      '<div class="mh-next-meeting-meta">' + esc([next.when.day, next.when.time, next.duration, next.meetingId].filter(Boolean).join(' · ')) + '</div></div>' +
+      '<div class="mh-btn-group"><a class="mh-btn mh-btn-light" href="#/join?meeting_id=' + encodeURIComponent(next.meetingId) + '"><i class="mh-ico mh-ico-join" aria-hidden="true"></i>Join now</a>' +
+      '<a class="mh-btn mh-btn-secondary" href="#/meetings">All meetings</a></div></section>';
+  }
+  function quickActions() {
+    return '<div class="mh-quick-actions">' + [['#/schedule', 'schedule', 'light', 'Schedule a meeting', 'Now or for later'], ['#/join', 'join', 'warning', 'Join a meeting', 'By meeting ID'],
+      ['#/contacts', 'contacts', 'success', 'Contacts', 'People you invite'], ['#/recordings', 'recordings', 'violet', 'Recordings', 'Cloud recordings']].map(function (q) {
+      return '<a class="mh-quick" href="' + q[0] + '"><span class="mh-icon-chip mh-icon-chip-sm mh-icon-chip-' + q[2] + '"><i class="mh-ico mh-ico-' + q[1] + '" aria-hidden="true"></i></span><span>' + q[3] + '<small>' + q[4] + '</small></span></a>';
+    }).join('') + '</div>';
+  }
+  function byStart(a, b) { return String(first(a, ['start_time', 'meeting_at'], '')).localeCompare(String(first(b, ['start_time', 'meeting_at'], ''))); }
+
   P.home = {
     nav: 'Home', title: 'Welcome', subtitle: 'Connect your Meet Hour developer account, then schedule your first meeting.',
-    methods: ['account.getUserDetails', 'account.getDashboard'],
+    methods: ['account.getUserDetails', 'account.getDashboard', 'meetings.upcomingMeetings'],
     load: function (api) {
       if (!api.connected) return Promise.resolve({});
-      return Promise.all([settled(api.call('getUserDetails', {})), settled(api.call('getDashboard', {}))]).then(function (r) {
+      return Promise.all([settled(api.call('getUserDetails', {})), settled(api.call('getDashboard', {})), settled(api.call('upcomingMeetings', { limit: 10, page: 1 }))]).then(function (r) {
         var d = objFrom(r[1].data, ['data']);
-        return { error: firstError(r[0], r[1]), stats: {
+        // "Next meeting" card: the earliest of the first page of upcoming meetings.
+        var next = listFrom(r[2].data, ['meetings']).slice().sort(byStart)[0];
+        return { error: firstError(r[0], r[1], r[2]), next: next ? meetingRow(next) : null, stats: {
           upcoming: num(first(d, ['total_upcoming_meeting', 'upcoming_meetings'], 0)),
           contacts: num(first(d, ['total_user_contacts', 'contacts'], 0)),
           recordings: num(first(d, ['total_user_recordings', 'recordings'], 0)) } };
@@ -187,15 +211,19 @@
     },
     render: function (d, p, api) {
       var h = '';
+      if (api.connected) h += nextMeetingCard(d.next);
+      else {
+        h += '<section class="mh-card"><div class="mh-card-header"><h2>Connect your account</h2><span class="mh-badge mh-badge-muted">Not connected</span></div>' +
+          '<p class="mh-muted">This page runs in the browser. It asks the Node.js example (' + esc(api.backend) + ') for an access token and keeps it in memory; the client secret and password stay on that server.</p>' +
+          '<div class="mh-form-actions mh-mt"><a class="mh-btn" href="#/settings"><i class="mh-ico mh-ico-settings" aria-hidden="true"></i>Open Settings</a></div></section>';
+      }
+      h += quickActions();
       if (d.stats) {
-        h += '<div class="mh-grid mh-grid-3 mh-mb">' + [['Upcoming meetings', d.stats.upcoming], ['Contacts', d.stats.contacts], ['Recordings', d.stats.recordings]].map(function (s) {
+        h += '<div class="mh-grid mh-grid-3">' + [['Upcoming meetings', d.stats.upcoming], ['Contacts', d.stats.contacts], ['Recordings', d.stats.recordings]].map(function (s) {
           return '<div class="mh-card mh-stat"><span class="mh-stat-label">' + s[0] + '</span><span class="mh-stat-value">' + esc(s[1]) + '</span></div>';
         }).join('') + '</div>';
       }
-      h += '<section class="mh-card"><div class="mh-card-header"><h2>Connection</h2>' + (api.connected ? '<span class="mh-badge mh-badge-success">Connected</span>' : '<span class="mh-badge mh-badge-muted">Not connected</span>') + '</div>';
-      h += api.connected ? kv([['Account', api.user.email], ['Backend', api.backend, 'mh-mono']]) :
-        '<p class="mh-muted">This page runs in the browser. It asks the Node.js example (' + esc(api.backend) + ') for an access token and keeps it in memory; the client secret and password stay on that server.</p>';
-      h += '</section><section class="mh-card"><div class="mh-card-header"><h2>Next steps</h2></div><ol>' +
+      h += '<section class="mh-card"><div class="mh-card-header"><h2>Next steps</h2></div><ol>' +
         '<li><a href="#/settings">Connect</a> through the Node.js backend.</li>' +
         '<li><a href="#/schedule">Schedule a meeting</a>, then <a href="#/join">join it</a> as moderator, participant or guest.</li>' +
         '<li>See <a href="#/webhooks">webhooks</a> the backend received.</li><li>Try any endpoint in the <a href="#/explorer">API Explorer</a>.</li></ol>' +
@@ -226,7 +254,7 @@
   };
 
   P.meetings = {
-    nav: 'Meetings', title: 'Meetings', subtitle: 'Upcoming, past, missed and archived meetings.', headerLink: ['#/schedule', 'Schedule a meeting'],
+    nav: 'Meetings', title: 'Meetings', subtitle: 'Upcoming, past, missed and archived meetings.', headerLink: ['#/schedule', 'Schedule a meeting', 'plus'],
     methods: ['meetings.upcomingMeetings', 'meetings.completedMeetings', 'meetings.missedMeetings', 'meetings.archivedMeetings', 'meetings.archiveMeeting', 'meetings.deleteMeeting', 'meetings.cancelMeeting (Decline, invitees only)'],
     load: function (api, p) {
       var tab = LISTS[p.tab] ? p.tab : 'upcoming';
@@ -242,24 +270,29 @@
       if (!api.connected) h += notConnected('your meetings');
       else if (!d.rows.length) h += empty('No ' + d.tab + ' meetings', d.tab === 'upcoming' ? 'Schedule one to see it here.' : '');
       else {
-        h += '<div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Topic</th><th>Starts</th><th>Duration</th><th>Type</th><th><span class="mh-sr-only">Actions</span></th></tr></thead><tbody>';
+        h += '<div class="mh-list-toolbar"><span class="mh-muted" style="font-size:.8125rem">Times in each meeting\'s time zone</span></div>' +
+          '<div class="mh-meetings"><div class="mh-meeting-head"><span>When</span><span>Meeting</span><span>Your role</span><span>Actions</span></div>';
         d.rows.forEach(function (m) {
           var id = encodeURIComponent(m.meetingId);
-          h += '<tr><td><strong>' + esc(m.topic) + '</strong><br><span class="mh-muted mh-mono">' + esc(m.meetingId) + '</span></td>' +
-            '<td>' + esc(m.starts) + (m.timezone ? '<br><span class="mh-muted">' + esc(m.timezone) + '</span>' : '') + '</td><td>' + esc(m.duration) + '</td>' +
-            '<td>' + (m.organizer ? '' : '<span class="mh-badge mh-badge-muted">Invited</span> ') + (m.recurring ? '<span class="mh-badge">' + esc(m.recurring) + '</span>' : '<span class="mh-badge mh-badge-muted">One-time</span>') + '</td><td class="mh-actions">' +
-            '<a class="mh-btn mh-btn-sm mh-btn-secondary" href="#/meeting?meeting_id=' + id + '">View</a> ';
-          if (d.tab === 'upcoming') h += '<a class="mh-btn mh-btn-sm" href="#/join?meeting_id=' + id + '">Join</a> ';
+          h += '<div class="mh-meeting-row"><div class="mh-when"><span class="mh-when-day">' + esc(m.when.day) + '</span><span class="mh-when-time">' + esc([m.when.time, m.duration].filter(Boolean).join(' · ')) + '</span></div>' +
+            '<div class="mh-meeting-main"><span class="mh-meeting-initials" aria-hidden="true">' + esc(m.initials) + '</span><div class="mh-meeting-text">' +
+            '<a class="mh-meeting-title" href="#/meeting?meeting_id=' + id + '">' + esc(m.topic) + '</a>' +
+            '<span class="mh-meeting-meta"><span class="mh-mono">' + esc(m.meetingId) + '</span><button type="button" class="mh-link-btn" data-mh-copy="' + esc(m.meetingId) + '" aria-label="Copy meeting ID">Copy</button>' +
+            (m.recurring ? '<span class="mh-badge">Recurring · ' + esc(m.recurring) + '</span>' : '') + (m.timezone ? '<span class="mh-muted">' + esc(m.timezone) + '</span>' : '') + '</span></div></div>' +
+            '<div class="mh-meeting-role">' + (m.organizer ? '<span class="mh-badge mh-badge-success">Organizer</span>' : '<span class="mh-badge mh-badge-violet">Invited</span>') + '</div>' +
+            '<div class="mh-meeting-actions">';
+          if (d.tab === 'upcoming') h += '<a class="mh-btn mh-btn-sm" href="#/join?meeting_id=' + id + '">Join</a>';
+          h += '<a class="mh-btn mh-btn-sm mh-btn-secondary" href="#/meeting?meeting_id=' + id + '">View</a>';
           if (m.organizer) {
-            if (d.tab === 'upcoming') h += '<a class="mh-btn mh-btn-sm mh-btn-secondary" href="#/schedule?meeting_id=' + id + '">Edit</a> ';
-            if (d.tab !== 'archived') h += form('archive', hidden('meeting_id', m.meetingId) + hidden('id', m.id) + '<button class="mh-btn mh-btn-sm mh-btn-ghost">Archive</button>', { confirm: 'Archive "' + m.topic + '"? It moves to the Archived tab.', style: 'display:inline' });
-            h += form('delete', hidden('meeting_id', m.meetingId) + '<button class="mh-btn mh-btn-sm mh-btn-danger">Delete</button>', { confirm: 'Delete "' + m.topic + '" (' + m.meetingId + ') and all its occurrences? This can\'t be undone.', style: 'display:inline' });
+            if (d.tab === 'upcoming') h += '<a class="mh-btn mh-btn-sm mh-btn-secondary" href="#/schedule?meeting_id=' + id + '">Edit</a>';
+            if (d.tab !== 'archived') h += form('archive', hidden('meeting_id', m.meetingId) + hidden('id', m.id) + '<button class="mh-btn mh-btn-sm mh-btn-secondary">Archive</button>', { confirm: 'Archive "' + m.topic + '"? It moves to the Archived tab.' });
+            h += form('delete', hidden('meeting_id', m.meetingId) + '<button class="mh-btn mh-btn-sm mh-btn-danger-outline">Delete</button>', { confirm: 'Delete "' + m.topic + '" (' + m.meetingId + ') and all its occurrences? This can\'t be undone.' });
           } else if (d.tab === 'upcoming') {
-            h += form('decline', hidden('meeting_id', m.meetingId) + '<button class="mh-btn mh-btn-sm mh-btn-ghost">Decline</button>', { confirm: 'Decline "' + m.topic + '"? The organizer is told you won\'t attend.', style: 'display:inline' });
+            h += form('decline', hidden('meeting_id', m.meetingId) + '<button class="mh-btn mh-btn-sm mh-btn-danger-outline">Decline</button>', { confirm: 'Decline "' + m.topic + '"? The organizer is told you won\'t attend.' });
           }
-          h += '</td></tr>';
+          h += '</div></div>';
         });
-        h += '</tbody></table></div>';
+        h += '</div>';
       }
       return h + pager('meetings', { tab: d.tab }, d.pageNo, d.totalPages) + '</section>';
     },
@@ -388,16 +421,19 @@
           d.contacts.map(function (c) { return '<option value="' + esc(c.id) + '"' + (has(v[x[0]], c.id) ? ' selected' : '') + '>' + esc(contactName(c)) + (c.email ? ' · ' + esc(c.email) : '') + '</option>'; }).join('') + '</select></div>';
       }).join('') + '</div><p class="mh-hint">Hold Ctrl or Cmd to pick several.</p>' : '<p class="mh-hint">' + (api.connected ? 'No contacts yet. Add some on the Contacts page.' : 'Contacts load once you are connected.') + '</p>';
       var tz = d.tz.indexOf(v.timezone) === -1 ? [v.timezone].concat(d.tz) : d.tz;
-      h += '<section class="mh-card"><div class="mh-card-header"><h2>' + (d.editId ? 'Edit meeting ' + esc(d.editId) : 'New meeting') + '</h2></div>' +
-        '<form class="mh-form" data-op="save" data-schedule>' +
+      function step(n, title) { return '<fieldset class="mh-section"><legend class="mh-section-title"><span class="mh-step">' + n + '</span>' + title + '</legend>'; }
+      function tool(mark, cls, label, name, value, on) { return '<label class="mh-tool"><span class="mh-tool-mark' + (cls ? ' mh-tool-mark-' + cls : '') + '">' + mark + '</span><span>' + label + '</span><input type="checkbox" name="' + name + '" value="' + value + '"' + chk(on) + '></label>'; }
+      if (d.editId) h += '<div class="mh-alert mh-alert-info" role="status">Editing meeting <span class="mh-mono">' + esc(d.editId) + '</span>. Saving updates it for everyone invited.</div>';
+      h += '<div class="mh-schedule-layout"><form class="mh-form mh-schedule-main" data-op="save" data-schedule>' +
+        step(1, 'Basics') +
         '<div class="mh-form-row"><div class="mh-field"><label for="f-name">Meeting name</label><input class="mh-input" id="f-name" name="meeting_name" required placeholder="Weekly sync" value="' + esc(v.meeting_name) + '"' + inv('meeting_name') + '>' + fe('meeting_name') + '</div>' +
         '<div class="mh-field"><label for="f-pass">Passcode</label><input class="mh-input" id="f-pass" name="passcode" required minlength="6" value="' + esc(v.passcode) + '"' + inv('passcode') + '>' + fe('passcode') + '</div></div>' +
-        '<div class="mh-field"><label for="f-agenda">Agenda</label><textarea class="mh-textarea" id="f-agenda" name="agenda" rows="2">' + esc(v.agenda) + '</textarea></div>' +
+        '<div class="mh-field"><label for="f-agenda">Agenda</label><textarea class="mh-textarea" id="f-agenda" name="agenda" rows="2">' + esc(v.agenda) + '</textarea></div></fieldset>' +
+        step(2, 'When') +
         '<div class="mh-form-row"><div class="mh-field"><label for="f-date">Date</label><input class="mh-input" id="f-date" name="date" type="date" required value="' + esc(v.date) + '"></div>' +
         '<div class="mh-field"><label for="f-time">Time</label><input class="mh-input" id="f-time" name="time" type="time" required value="' + esc(v.time) + '"></div>' +
         '<div class="mh-field"><label for="f-dur">Duration</label><select class="mh-select" id="f-dur" name="duration">' + [[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 h'], [90, '1 h 30 min'], [120, '2 h'], [180, '3 h']].map(function (x) { return '<option value="' + x[0] + '"' + sel(v.duration, x[0]) + '>' + x[1] + '</option>'; }).join('') + '</select></div>' +
         '<div class="mh-field"><label for="f-tz">Time zone</label><select class="mh-select" id="f-tz" name="timezone">' + tz.map(function (z) { return '<option' + sel(z, v.timezone) + '>' + esc(z) + '</option>'; }).join('') + '</select></div></div>' +
-        '<fieldset class="mh-fieldset"><legend>People</legend>' + people + '</fieldset>' +
         '<fieldset class="mh-fieldset"><legend>Repeat</legend><div class="mh-form-row">' +
         '<div class="mh-field"><label for="f-rep">Repeats</label><select class="mh-select" id="f-rep" name="recurring_type">' + [['none', 'Does not repeat'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']].map(function (x) { return '<option value="' + x[0] + '"' + sel(v.recurring_type, x[0]) + '>' + x[1] + '</option>'; }).join('') + '</select></div>' +
         '<div class="mh-field" data-rec><label for="f-int">Every</label><input class="mh-input" id="f-int" name="repeat_interval" type="number" min="1" max="15" value="' + esc(v.repeat_interval) + '"></div>' +
@@ -405,21 +441,22 @@
         '<div class="mh-field" data-rec data-end="date"><label for="f-end">End date</label><input class="mh-input" id="f-end" name="end_date" type="date" value="' + esc(v.end_date) + '"></div>' +
         '<div class="mh-field" data-rec data-end="count"><label for="f-times">Times</label><input class="mh-input" id="f-times" name="end_times" type="number" min="1" max="60" value="' + esc(v.end_times) + '"></div></div>' +
         '<div class="mh-checks mh-mt" data-weekdays>' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(function (x, i) { return '<label class="mh-check"><input type="checkbox" name="weekdays" value="' + (i + 1) + '"' + chk(has(v.weekdays, i + 1)) + '> ' + x + '</label>'; }).join('') + '</div>' +
-        '<p class="mh-hint mh-mt">Weekdays apply to weekly meetings. Monthly meetings repeat on the same day of the month.</p></fieldset>' +
-        '<fieldset class="mh-fieldset"><legend>Options</legend><div class="mh-checks">' +
+        '<p class="mh-hint mh-mt">Weekdays apply to weekly meetings. Monthly meetings repeat on the same day of the month.</p></fieldset></fieldset>' +
+        step(3, 'People') + people + '</fieldset>' +
+        step(4, 'Meeting tools') + '<div class="mh-tools">' +
+        tool('W', '', 'Whiteboard', 'options', 'WHITE_BOARD', has(v.options, 'WHITE_BOARD')) +
+        tool('L', 'warning', 'LivePad', 'options', 'LIVEPAD', has(v.options, 'LIVEPAD')) +
+        tool('P', 'success', 'Presentation mode', 'presentation_mode', '1', v.presentation_mode) +
+        tool('A', 'violet', 'Share audio', 'share_audio', '1', v.share_audio) +
+        tool('V', '', 'Share video', 'share_video', '1', v.share_video) + '</div>' +
+        '<div class="mh-checks">' +
         '<label class="mh-check"><input type="checkbox" name="options" value="ALLOW_GUEST"' + chk(has(v.options, 'ALLOW_GUEST')) + '> Guest join</label>' +
         '<label class="mh-check"><input type="checkbox" name="options" value="ENABLE_LOBBY"' + chk(has(v.options, 'ENABLE_LOBBY')) + '> Lobby</label>' +
         '<label class="mh-check"><input type="checkbox" name="options" value="JOIN_ANYTIME"' + chk(has(v.options, 'JOIN_ANYTIME')) + '> Join anytime</label>' +
         '<label class="mh-check"><input type="checkbox" name="send_calendar_invite" value="1"' + chk(v.send_calendar_invite) + '> Send calendar invite</label></div>' +
-        '<div class="mh-field mh-mt"><label for="f-storage">Recording storage</label><select class="mh-select" id="f-storage" name="default_recording_storage">' + [['', 'Account default'], ['Local', 'Meet Hour cloud'], ['Dropbox', 'Dropbox'], ['OneDrive', 'OneDrive'], ['Custom', 'Custom storage']].map(function (x) { return '<option value="' + x[0] + '"' + sel(v.default_recording_storage, x[0]) + '>' + x[1] + '</option>'; }).join('') + '</select></div></fieldset>' +
-        '<fieldset class="mh-fieldset"><legend>Meeting tools</legend><div class="mh-checks">' +
-        '<label class="mh-check"><input type="checkbox" name="options" value="WHITE_BOARD"' + chk(has(v.options, 'WHITE_BOARD')) + '> Whiteboard</label>' +
-        '<label class="mh-check"><input type="checkbox" name="options" value="LIVEPAD"' + chk(has(v.options, 'LIVEPAD')) + '> LivePad</label>' +
-        '<label class="mh-check"><input type="checkbox" name="presentation_mode" value="1"' + chk(v.presentation_mode) + '> Presentation mode</label>' +
-        '<label class="mh-check"><input type="checkbox" name="share_audio" value="1"' + chk(v.share_audio) + '> Share audio</label>' +
-        '<label class="mh-check"><input type="checkbox" name="share_video" value="1"' + chk(v.share_video) + '> Share video</label></div>' +
-        '<p class="mh-hint mh-mt">Unchecked tools are sent as 0. Moderators always have Presentation mode, Share audio and Share video in the meeting.</p></fieldset>' +
-        '<div class="mh-form-actions"><a class="mh-btn mh-btn-secondary" href="#/meetings">Cancel</a><button type="submit" class="mh-btn"' + dis(!api.connected) + '>' + (d.editId ? 'Save meeting' : 'Schedule a meeting') + '</button></div></form></section>';
+        '<div class="mh-field"><label for="f-storage">Recording storage</label><select class="mh-select" id="f-storage" name="default_recording_storage">' + [['', 'Account default'], ['Local', 'Meet Hour cloud'], ['Dropbox', 'Dropbox'], ['OneDrive', 'OneDrive'], ['Custom', 'Custom storage']].map(function (x) { return '<option value="' + x[0] + '"' + sel(v.default_recording_storage, x[0]) + '>' + x[1] + '</option>'; }).join('') + '</select></div>' +
+        '<p class="mh-hint">Unchecked tools are sent as 0. Moderators always have Presentation mode, Share audio and Share video in the meeting.</p></fieldset>' +
+        '<div class="mh-form-actions"><a class="mh-btn mh-btn-secondary" href="#/meetings">Cancel</a><button type="submit" class="mh-btn"' + dis(!api.connected) + '>' + (d.editId ? 'Save meeting' : 'Schedule a meeting') + '</button></div></form></div>';
       return h;
     },
     after: function (root) {
@@ -467,22 +504,33 @@
       });
     },
     render: function (d, p, api) {
+      var m = d.meeting;
+      var summary = m ? [m.when.day, m.when.time, m.duration, m.meetingId].filter(Boolean).join(' · ') : '';
+      var stageEmpty = '<section class="mh-stage" aria-label="Conference"><div class="mh-stage-empty"><span class="mh-stage-icon"><i class="mh-ico mh-ico-join" aria-hidden="true"></i></span>' +
+        '<strong>Your meeting opens here</strong><p>Pick who you join as, then Join. The conference loads in this panel.</p><span class="mh-stage-note">Embedded with the Meet Hour web SDK</span></div></section>';
       if (d.conference) {
-        return '<section class="mh-card"><div class="mh-card-header"><h2>' + esc(d.meeting ? d.meeting.topic : d.conference.roomName) + '</h2><a class="mh-btn mh-btn-secondary mh-btn-sm" href="#/join" data-reset>Join another meeting</a></div>' +
-          '<p class="mh-muted">Joined as <strong>' + ({ moderator: 'moderator (JWT)', participant: 'participant (contact JWT)', guest: 'guest (no JWT)' })[d.as] + '</strong>.</p>' +
-          '<div class="mh-conference-frame"><div id="conference" class="mh-conference"></div></div></section>';
+        return '<div class="mh-join-layout"><section class="mh-card mh-join-side"><div class="mh-meeting-summary"><span class="mh-eyebrow">Meeting</span><strong>' + esc(m ? m.topic : d.conference.roomName) + '</strong>' +
+          (summary ? '<span class="mh-muted">' + esc(summary) + '</span>' : '') + '<a href="#/join" data-reset>Join another meeting</a></div>' +
+          '<p class="mh-muted">Joined as <strong>' + ({ moderator: 'moderator (JWT)', participant: 'participant (contact JWT)', guest: 'guest (no JWT)' })[d.as] + '</strong>.</p></section>' +
+          '<section class="mh-stage" aria-label="Conference"><div id="conference" class="mh-conference"></div></section></div>';
       }
-      return '<section class="mh-card"><form class="mh-form" data-op="join">' +
-        '<div class="mh-form-row"><div class="mh-field"><label for="j-id">Meeting ID</label><input class="mh-input mh-mono" id="j-id" name="meeting_id" required value="' + esc(d.meetingId) + '" placeholder="MH1234567890"></div>' +
-        '<div class="mh-field"><label for="j-name">Your name (guest)</label><input class="mh-input" id="j-name" name="name" placeholder="Guest"></div></div>' +
-        (d.meeting ? '<p class="mh-muted"><strong>' + esc(d.meeting.topic) + '</strong> · ' + esc(d.meeting.starts) + ' ' + esc(d.meeting.timezone) + '</p>' : '') +
-        '<fieldset class="mh-fieldset"><legend>Join as</legend><div class="mh-checks">' +
-        [['moderator', 'Moderator (JWT)'], ['participant', 'Participant (contact JWT)'], ['guest', 'Guest (no JWT)']].map(function (x) { return '<label class="mh-check"><input type="radio" name="as" value="' + x[0] + '"' + chk(d.as === x[0]) + '> ' + x[1] + '</label>'; }).join('') +
-        '</div><div class="mh-field mh-mt"><label for="j-contact">Participant</label><select class="mh-select" id="j-contact" name="contact_id"><option value="">Choose an invitee</option>' +
+      var you = api.user && api.user.email ? api.user.email : '';
+      var people = [['moderator', '', global.MH ? MH.initials(you || 'You') : 'Y', 'You' + (you ? ' (' + you + ')' : ''), 'Moderator · JWT from meetings.generateJwt'],
+        ['participant', 'success', 'P', 'Participant', 'An invitee · contact JWT'], ['guest', 'warning', 'G', 'Guest', 'No JWT · name below or asked in the meeting']];
+      return '<div class="mh-join-layout"><form class="mh-card mh-form mh-join-side" data-op="join">' +
+        (m ? '<div class="mh-meeting-summary"><span class="mh-eyebrow">Meeting</span><strong>' + esc(m.topic) + '</strong><span class="mh-muted">' + esc(summary + (m.timezone ? ' · ' + m.timezone : '')) + '</span></div>' : '') +
+        '<div class="mh-field"><label for="j-id">Meeting ID</label><input class="mh-input mh-mono" id="j-id" name="meeting_id" required value="' + esc(d.meetingId) + '" placeholder="MH1234567890"></div>' +
+        '<h2>Join as</h2><div class="mh-people" role="radiogroup" aria-label="Join as">' +
+        people.map(function (x) {
+          return '<label class="mh-person"><input type="radio" name="as" value="' + x[0] + '"' + chk(d.as === x[0]) + '><span class="mh-avatar' + (x[1] ? ' mh-avatar-' + x[1] : '') + '" aria-hidden="true">' + esc(x[2]) + '</span>' +
+            '<span class="mh-person-text"><span class="mh-person-name">' + esc(x[3]) + '</span><span class="mh-person-role">' + esc(x[4]) + '</span></span></label>';
+        }).join('') + '</div>' +
+        '<div class="mh-field"><label for="j-contact">Participant</label><select class="mh-select" id="j-contact" name="contact_id"><option value="">Choose an invitee</option>' +
         d.attendees.map(function (a) { return '<option value="' + esc(first(a, ['contact_id', 'id'], '')) + '">' + esc(contactName(a)) + '</option>'; }).join('') +
-        '</select><span class="mh-hint">' + (d.meeting ? 'Invitees of this meeting.' : 'Press Load meeting to list invitees.') + '</span></div></fieldset>' +
-        '<div class="mh-form-actions"><button type="submit" class="mh-btn mh-btn-secondary" name="load" value="1"' + dis(!api.connected) + '>Load meeting</button><button type="submit" class="mh-btn">Join</button></div></form>' +
-        (d.apiKey ? '' : '<p class="mh-hint mh-mt">Set <code>MEETHOUR_API_KEY</code> in the Node.js example to load the conference.</p>') + '</section>';
+        '</select><span class="mh-hint">' + (m ? 'Invitees of this meeting.' : 'Press Load meeting to list invitees.') + '</span></div>' +
+        '<div class="mh-field"><label for="j-name">Your name (guest)</label><input class="mh-input" id="j-name" name="name" placeholder="Guest"></div>' +
+        '<div class="mh-form-actions"><button type="submit" class="mh-btn mh-btn-secondary" name="load" value="1"' + dis(!api.connected) + '>Load meeting</button><button type="submit" class="mh-btn mh-btn-lg">Join</button></div>' +
+        (d.apiKey ? '' : '<p class="mh-hint">Set <code>MEETHOUR_API_KEY</code> in the Node.js example to load the conference.</p>') + '</form>' + stageEmpty + '</div>';
     },
     actions: {
       join: function (api, f, p, d) {
@@ -1107,7 +1155,21 @@
     }
   };
 
-  global.MeetHourPages = { pages: P, esc: esc, NAV: [
+  // ---------- shell: breadcrumb and header card (app.js puts them in the page) ----------
+  var ICONS = { Home: 'home', Settings: 'settings', Meetings: 'meetings', Schedule: 'schedule', Join: 'join', Contacts: 'contacts', Hosts: 'hosts', Recordings: 'recordings',
+    Transcriptions: 'transcriptions', Analytics: 'analytics', Webinars: 'webinars', Subscription: 'subscription', Notifications: 'notifications', Webhooks: 'webhooks', 'API Explorer': 'explorer' };
+  function breadcrumb(page, name) {
+    var trail = name === 'home' ? ['Home'] : ['schedule', 'join', 'meeting'].indexOf(name) !== -1 ? ['<a href="#/meetings">Meetings</a>', esc(page.title)] : [esc(page.nav)];
+    return '<li><a href="#/home">Meet Hour</a></li>' + trail.map(function (t, i) { return i === trail.length - 1 ? '<li aria-current="page">' + t + '</li>' : '<li>' + t + '</li>'; }).join('');
+  }
+  function pageHeader(page) {
+    var link = page.headerLink;
+    return '<div class="mh-page-header"><div class="mh-page-title"><span class="mh-icon-chip"><i class="mh-ico mh-ico-' + (ICONS[page.nav] || 'home') + '" aria-hidden="true"></i></span>' +
+      '<div><h1>' + esc(page.title) + '</h1><p>' + esc(page.subtitle) + '</p></div></div>' +
+      (link ? '<div class="mh-btn-group"><a class="mh-btn" href="' + link[0] + '">' + (link[2] ? '<i class="mh-ico mh-ico-' + link[2] + '" aria-hidden="true"></i>' : '') + esc(link[1]) + '</a></div>' : '') + '</div>';
+  }
+
+  global.MeetHourPages = { pages: P, esc: esc, breadcrumb: breadcrumb, pageHeader: pageHeader, NAV: [
     ['Start', [['Home', 'home'], ['Settings', 'settings']]], ['Meetings', [['Meetings', 'meetings'], ['Schedule', 'schedule'], ['Join', 'join']]],
     ['People', [['Contacts', 'contacts'], ['Hosts', 'hosts']]], ['Content', [['Recordings', 'recordings'], ['Transcriptions', 'transcriptions']]],
     ['Insights', [['Analytics', 'analytics']]], ['Webinars', [['Webinars', 'webinars']]], ['Account', [['Subscription', 'subscription'], ['Notifications', 'notifications']]],

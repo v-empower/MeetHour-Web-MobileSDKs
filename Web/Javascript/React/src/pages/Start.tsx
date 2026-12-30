@@ -1,15 +1,56 @@
 import { client, connect, disconnect, loadConfig, BACKEND } from '../backend';
 import { Empty, Form, Kv, Loading, Page, Stats, settled, useAction, useLoad, useSession } from '../ui';
-import { first, num, objFrom } from '../util';
+import { first, listFrom, meetingRow, num, objFrom } from '../util';
+
+const QUICK: [string, string, string, string, string][] = [
+  ['#/schedule', 'schedule', 'light', 'Schedule a meeting', 'Now or for later'],
+  ['#/join', 'join', 'warning', 'Join a meeting', 'By meeting ID'],
+  ['#/contacts', 'contacts', 'success', 'Contacts', 'People you invite'],
+  ['#/recordings', 'recordings', 'violet', 'Recordings', 'Cloud recordings']
+];
+
+const startOf = (m: any) => String(first(m, ['start_time', 'meeting_at'], ''));
+
+function NextMeeting({ next }: { next: ReturnType<typeof meetingRow> | null }) {
+  return (
+    <section className="mh-next-meeting" aria-label="Next meeting">
+      {next ? <>
+        <div>
+          <div className="mh-next-meeting-label">Next meeting</div>
+          <div className="mh-next-meeting-title">{next.topic}</div>
+          <div className="mh-next-meeting-meta">{[next.when.day, next.when.time, next.duration, next.meetingId].filter(Boolean).join(' · ')}</div>
+        </div>
+        <div className="mh-btn-group">
+          <a className="mh-btn mh-btn-light" href={`#/join?meeting_id=${encodeURIComponent(next.meetingId)}`}><i className="mh-ico mh-ico-join" aria-hidden="true" />Join now</a>
+          <a className="mh-btn mh-btn-secondary" href="#/meetings">All meetings</a>
+        </div>
+      </> : <>
+        <div>
+          <div className="mh-next-meeting-label">Next meeting</div>
+          <div className="mh-next-meeting-title">No upcoming meetings</div>
+          <div className="mh-next-meeting-meta mh-empty-next">Schedule one and it shows here.</div>
+        </div>
+        <div className="mh-btn-group">
+          <a className="mh-btn mh-btn-light" href="#/schedule"><i className="mh-ico mh-ico-plus" aria-hidden="true" />Schedule a meeting</a>
+          <a className="mh-btn mh-btn-secondary" href="#/meetings">All meetings</a>
+        </div>
+      </>}
+    </section>
+  );
+}
 
 export function Home() {
   const s = useSession();
   const { data, loading } = useLoad(async () => {
     if (!s.token) return null;
-    const [, dash] = await Promise.all([settled(client.account.getUserDetails()), settled(client.account.getDashboard())]);
+    const [, dash, upcoming] = await Promise.all([settled(client.account.getUserDetails()), settled(client.account.getDashboard()),
+      settled(client.meetings.upcomingMeetings({ limit: 10, page: 1 }))]);
     const d = objFrom(dash.data, ['data']);
+    // "Next meeting" card: the earliest of the first page of upcoming meetings.
+    const next = listFrom(upcoming.data, ['meetings']).slice().sort((a, b) => startOf(a).localeCompare(startOf(b)))[0];
     return {
-      error: dash.error,
+      error: dash.error || upcoming.error,
+      next: next ? meetingRow(next) : null,
       stats: [
         ['Upcoming meetings', num(first(d, ['total_upcoming_meeting', 'upcoming_meetings'], 0))],
         ['Contacts', num(first(d, ['total_user_contacts', 'contacts'], 0))],
@@ -18,16 +59,23 @@ export function Home() {
     };
   }, [s.token]);
   return (
-    <Page title="Welcome" subtitle="Connect your Meet Hour developer account, then schedule your first meeting." methods={['account.getUserDetails', 'account.getDashboard']} errors={[data?.error]}>
-      {loading && s.token ? <Loading /> : data && <Stats items={data.stats} />}
-      <section className="mh-card">
-        <div className="mh-card-header"><h2>Connection</h2>
-          {s.token ? <span className="mh-badge mh-badge-success">Connected</span> : <span className="mh-badge mh-badge-muted">Not connected</span>}
-        </div>
-        {s.token ? <Kv rows={[['Account', s.user.email], ['Backend', BACKEND, 'mh-mono']]} /> : (
+    <Page title="Welcome" subtitle="Connect your Meet Hour developer account, then schedule your first meeting." methods={['account.getUserDetails', 'account.getDashboard', 'meetings.upcomingMeetings']} errors={[data?.error]}>
+      {!s.token ? (
+        <section className="mh-card">
+          <div className="mh-card-header"><h2>Connect your account</h2><span className="mh-badge mh-badge-muted">Not connected</span></div>
           <p className="mh-muted">This app runs in the browser. It asks the Node.js example ({BACKEND}) for an access token and keeps it in memory; the client secret and password stay on that server.</p>
-        )}
-      </section>
+          <div className="mh-form-actions mh-mt"><a className="mh-btn" href="#/settings"><i className="mh-ico mh-ico-settings" aria-hidden="true" />Open Settings</a></div>
+        </section>
+      ) : loading ? <Loading /> : data && <NextMeeting next={data.next} />}
+      <div className="mh-quick-actions">
+        {QUICK.map(([href, icon, tone, label, hint]) => (
+          <a key={href} className="mh-quick" href={href}>
+            <span className={`mh-icon-chip mh-icon-chip-sm mh-icon-chip-${tone}`}><i className={`mh-ico mh-ico-${icon}`} aria-hidden="true" /></span>
+            <span>{label}<small>{hint}</small></span>
+          </a>
+        ))}
+      </div>
+      {data && <Stats items={data.stats} />}
       <section className="mh-card">
         <div className="mh-card-header"><h2>Next steps</h2></div>
         <ol>

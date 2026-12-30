@@ -103,9 +103,35 @@ function toDmy(ymd) {
   return y && mo && d ? `${d}-${mo}-${y}` : ymd;
 }
 
+// Day and time for the meetings "When" column, in the meeting's time zone. The API's "YYYY-MM-DD HH:MM:SS"
+// (start_time, meeting_at) is UTC. -> { day: 'Today' | 'Tomorrow' | 'Tue, 23 Dec', time: '6:30 PM' }
+function when(value, timeZone, now = new Date()) {
+  const raw = typeof value === 'string' && /^\d{4}-\d\d-\d\d \d/.test(value) ? value.replace(' ', 'T') + 'Z' : value;
+  const d = value instanceof Date ? value : new Date(raw);
+  if (value === undefined || value === null || value === '' || Number.isNaN(d.getTime())) return { day: text(value, ''), time: '' };
+  let tz = timeZone || undefined;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+  } catch (e) {
+    tz = undefined;
+  }
+  const fmt = o => new Intl.DateTimeFormat('en-US', { ...o, timeZone: tz }).format(d);
+  const ymd = x => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(x);
+  const tomorrow = new Date(now.getTime() + 864e5);
+  const day = ymd(d) === ymd(now) ? 'Today' : ymd(d) === ymd(tomorrow) ? 'Tomorrow'
+    : `${fmt({ weekday: 'short' })}, ${fmt({ day: 'numeric' })} ${fmt({ month: 'short' })}`;
+  return { day, time: fmt({ hour: 'numeric', minute: '2-digit' }) };
+}
+
+// "WP" for "Weekly product sync" (the meeting row's initials chip).
+function initials(value) {
+  const w = String(value || '').trim().split(/\s+/).filter(x => /[A-Za-z0-9]/.test(x));
+  return ((w[0] || '?').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase();
+}
+
 function arr(value) {
   if (value === undefined || value === null || value === '') return [];
   return Array.isArray(value) ? value : [value];
 }
 
-module.exports = { listFrom, objFrom, text, num, first, yesNo, duration, minutesOf, recurrence, recurrenceValues, bool, to12h, toDmy, arr };
+module.exports = { listFrom, objFrom, text, num, first, yesNo, duration, minutesOf, recurrence, recurrenceValues, bool, to12h, toDmy, arr, when, initials };

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { client, loadConfig } from '../backend';
 import { Copy, Empty, Form, Kv, Loading, NotConnected, Page, Pager, Tabs, fieldError, settled, useAction, useLoad, useSession } from '../ui';
-import { TOOL_KEYS, arr, bool, browserTz, contactName, first, listFrom, meetingRow, minutesOf, num, objFrom, recurrenceValues, setting, text, timezones, to12h, toDmy, yesNo } from '../util';
+import { TOOL_KEYS, arr, bool, browserTz, contactName, first, initials, listFrom, meetingRow, minutesOf, num, objFrom, recurrenceValues, setting, text, timezones, to12h, toDmy, yesNo } from '../util';
 
 const LISTS: Record<string, 'upcomingMeetings' | 'completedMeetings' | 'missedMeetings' | 'archivedMeetings'> = {
   upcoming: 'upcomingMeetings', completed: 'completedMeetings', missed: 'missedMeetings', archived: 'archivedMeetings'
@@ -20,37 +20,50 @@ export function Meetings({ params }: { params: Record<string, string> }) {
   }, [s.token, tab, page]);
   const act = useAction(reload);
   return (
-    <Page title="Meetings" subtitle="Upcoming, past, missed and archived meetings." headerLink={['#/schedule', 'Schedule a meeting']}
+    <Page title="Meetings" subtitle="Upcoming, past, missed and archived meetings." headerLink={['#/schedule', 'Schedule a meeting', 'plus']}
       methods={['meetings.upcomingMeetings', 'meetings.completedMeetings', 'meetings.missedMeetings', 'meetings.archivedMeetings', 'meetings.archiveMeeting', 'meetings.deleteMeeting', 'meetings.cancelMeeting (Decline, invitees only)']}
       errors={[act.error, error]} notice={act.notice}>
       <section className="mh-card">
         <Tabs current={tab} items={[['upcoming', 'Upcoming', '#/meetings?tab=upcoming'], ['completed', 'Completed', '#/meetings?tab=completed'], ['missed', 'Missed', '#/meetings?tab=missed'], ['archived', 'Archived', '#/meetings?tab=archived']]} />
         {!s.token ? <NotConnected what="your meetings" /> : loading ? <Loading /> : !data?.rows.length ? <Empty heading={`No ${tab} meetings`} text={tab === 'upcoming' ? 'Schedule one to see it here.' : ''} /> : (
-          <div className="mh-table-wrap"><table className="mh-table">
-            <thead><tr><th>Topic</th><th>Starts</th><th>Duration</th><th>Type</th><th><span className="mh-sr-only">Actions</span></th></tr></thead>
-            <tbody>{data.rows.map(m => {
-              const id = encodeURIComponent(m.meetingId);
-              return (
-                <tr key={m.meetingId || m.id}>
-                  <td><strong>{m.topic}</strong><br /><span className="mh-muted mh-mono">{m.meetingId}</span></td>
-                  <td>{m.starts}{m.timezone && <><br /><span className="mh-muted">{m.timezone}</span></>}</td>
-                  <td>{m.duration}</td>
-                  <td>{!m.organizer && <><span className="mh-badge mh-badge-muted">Invited</span>{' '}</>}{m.recurring ? <span className="mh-badge">{m.recurring}</span> : <span className="mh-badge mh-badge-muted">One-time</span>}</td>
-                  <td className="mh-actions">
-                    <a className="mh-btn mh-btn-sm mh-btn-secondary" href={`#/meeting?meeting_id=${id}`}>View</a>{' '}
-                    {tab === 'upcoming' && <><a className="mh-btn mh-btn-sm" href={`#/join?meeting_id=${id}`}>Join</a>{' '}</>}
-                    {m.organizer ? <>
-                      {tab === 'upcoming' && <><a className="mh-btn mh-btn-sm mh-btn-secondary" href={`#/schedule?meeting_id=${id}`}>Edit</a>{' '}</>}
-                      {tab !== 'archived' && <Form style={{ display: 'inline' }} confirm={`Archive "${m.topic}"? It moves to the Archived tab.`} onValues={() => act.run(() => client.meetings.archiveMeeting({ id: num(m.id) || m.id, meeting_id: m.meetingId }), 'Meeting archived.')}><button className="mh-btn mh-btn-sm mh-btn-ghost">Archive</button></Form>}
-                      <Form style={{ display: 'inline' }} confirm={`Delete "${m.topic}" (${m.meetingId}) and all its occurrences? This can't be undone.`} onValues={() => act.run(() => client.meetings.deleteMeeting({ meeting_id: m.meetingId }), 'Meeting deleted.')}><button className="mh-btn mh-btn-sm mh-btn-danger">Delete</button></Form>
-                    </> : tab === 'upcoming' && (
-                      <Form style={{ display: 'inline' }} confirm={`Decline "${m.topic}"? The organizer is told you won't attend.`} onValues={() => act.run(() => client.meetings.cancelMeeting({ meeting_id: m.meetingId }), 'Meeting declined.')}><button className="mh-btn mh-btn-sm mh-btn-ghost">Decline</button></Form>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}</tbody>
-          </table></div>
+          <>
+            <div className="mh-list-toolbar"><span className="mh-muted" style={{ fontSize: '.8125rem' }}>Times in each meeting's time zone</span></div>
+            <div className="mh-meetings">
+              <div className="mh-meeting-head"><span>When</span><span>Meeting</span><span>Your role</span><span>Actions</span></div>
+              {data.rows.map(m => {
+                const id = encodeURIComponent(m.meetingId);
+                return (
+                  <div className="mh-meeting-row" key={m.meetingId || m.id}>
+                    <div className="mh-when"><span className="mh-when-day">{m.when.day}</span><span className="mh-when-time">{[m.when.time, m.duration].filter(Boolean).join(' · ')}</span></div>
+                    <div className="mh-meeting-main">
+                      <span className="mh-meeting-initials" aria-hidden="true">{m.initials}</span>
+                      <div className="mh-meeting-text">
+                        <a className="mh-meeting-title" href={`#/meeting?meeting_id=${id}`}>{m.topic}</a>
+                        <span className="mh-meeting-meta">
+                          <span className="mh-mono">{m.meetingId}</span>
+                          <button type="button" className="mh-link-btn" data-mh-copy={m.meetingId} aria-label="Copy meeting ID">Copy</button>
+                          {m.recurring && <span className="mh-badge">Recurring · {m.recurring}</span>}
+                          {m.timezone && <span className="mh-muted">{m.timezone}</span>}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="mh-meeting-role">{m.organizer ? <span className="mh-badge mh-badge-success">Organizer</span> : <span className="mh-badge mh-badge-violet">Invited</span>}</div>
+                    <div className="mh-meeting-actions">
+                      {tab === 'upcoming' && <a className="mh-btn mh-btn-sm" href={`#/join?meeting_id=${id}`}>Join</a>}
+                      <a className="mh-btn mh-btn-sm mh-btn-secondary" href={`#/meeting?meeting_id=${id}`}>View</a>
+                      {m.organizer ? <>
+                        {tab === 'upcoming' && <a className="mh-btn mh-btn-sm mh-btn-secondary" href={`#/schedule?meeting_id=${id}`}>Edit</a>}
+                        {tab !== 'archived' && <Form confirm={`Archive "${m.topic}"? It moves to the Archived tab.`} onValues={() => act.run(() => client.meetings.archiveMeeting({ id: num(m.id) || m.id, meeting_id: m.meetingId }), 'Meeting archived.')}><button className="mh-btn mh-btn-sm mh-btn-secondary">Archive</button></Form>}
+                        <Form confirm={`Delete "${m.topic}" (${m.meetingId}) and all its occurrences? This can't be undone.`} onValues={() => act.run(() => client.meetings.deleteMeeting({ meeting_id: m.meetingId }), 'Meeting deleted.')}><button className="mh-btn mh-btn-sm mh-btn-danger-outline">Delete</button></Form>
+                      </> : tab === 'upcoming' && (
+                        <Form confirm={`Decline "${m.topic}"? The organizer is told you won't attend.`} onValues={() => act.run(() => client.meetings.cancelMeeting({ meeting_id: m.meetingId }), 'Meeting declined.')}><button className="mh-btn mh-btn-sm mh-btn-danger-outline">Decline</button></Form>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
         )}
         <Pager base={`#/meetings?tab=${tab}`} page={page} total={data?.total || 1} />
       </section>
@@ -202,9 +215,9 @@ export function Schedule({ params }: { params: Record<string, string> }) {
           </div>
         </section>
       )}
-      <section className="mh-card">
-        <div className="mh-card-header"><h2>{editId ? `Edit meeting ${editId}` : 'New meeting'}</h2></div>
-        <Form key={editId + v.meeting_name} className="mh-form" onValues={f => act.run(async () => {
+      {editId && <div className="mh-alert mh-alert-info" role="status">Editing meeting <span className="mh-mono">{editId}</span>. Saving updates it for everyone invited.</div>}
+      <div className="mh-schedule-layout">
+        <Form key={editId + v.meeting_name} className="mh-form mh-schedule-main" onValues={f => act.run(async () => {
           const body = scheduleBody(f);
           if (editId) body.meeting_id = editId;
           const r: any = editId ? await client.meetings.editMeeting(body as any) : await client.meetings.scheduleMeeting(body as any);
@@ -212,19 +225,40 @@ export function Schedule({ params }: { params: Record<string, string> }) {
           setCreated({ name: text(m.topic || m.meeting_name || body.meeting_name), meetingId: text(m.meeting_id || editId), passcode: text(m.passcode || m.pcode || body.passcode), joinUrl: text(m.joinURL || m.join_url || m.meeting_link, '') });
           window.scrollTo(0, 0);
         }, editId ? 'Meeting saved.' : 'Meeting scheduled.')}>
-          <div className="mh-form-row">
-            <div className="mh-field"><label htmlFor="f-name">Meeting name</label><input className="mh-input" id="f-name" name="meeting_name" required placeholder="Weekly sync" defaultValue={v.meeting_name} aria-invalid={fe('meeting_name') ? true : undefined} />{fe('meeting_name') && <span className="mh-error-text">{fe('meeting_name')}</span>}</div>
-            <div className="mh-field"><label htmlFor="f-pass">Passcode</label><input className="mh-input" id="f-pass" name="passcode" required minLength={6} defaultValue={v.passcode} aria-invalid={fe('passcode') ? true : undefined} />{fe('passcode') && <span className="mh-error-text">{fe('passcode')}</span>}</div>
-          </div>
-          <div className="mh-field"><label htmlFor="f-agenda">Agenda</label><textarea className="mh-textarea" id="f-agenda" name="agenda" rows={2} defaultValue={v.agenda} /></div>
-          <div className="mh-form-row">
-            <div className="mh-field"><label htmlFor="f-date">Date</label><input className="mh-input" id="f-date" name="date" type="date" required defaultValue={v.date} /></div>
-            <div className="mh-field"><label htmlFor="f-time">Time</label><input className="mh-input" id="f-time" name="time" type="time" required defaultValue={v.time} /></div>
-            <div className="mh-field"><label htmlFor="f-dur">Duration</label><select className="mh-select" id="f-dur" name="duration" defaultValue={v.duration}>
-              {[[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 h'], [90, '1 h 30 min'], [120, '2 h'], [180, '3 h']].map(([n, l]) => <option key={n} value={n}>{l}</option>)}</select></div>
-            <div className="mh-field"><label htmlFor="f-tz">Time zone</label><select className="mh-select" id="f-tz" name="timezone" defaultValue={v.timezone}>{tz.map(z => <option key={z}>{z}</option>)}</select></div>
-          </div>
-          <fieldset className="mh-fieldset"><legend>People</legend>
+          <fieldset className="mh-section">
+            <legend className="mh-section-title"><span className="mh-step">1</span>Basics</legend>
+            <div className="mh-form-row">
+              <div className="mh-field"><label htmlFor="f-name">Meeting name</label><input className="mh-input" id="f-name" name="meeting_name" required placeholder="Weekly sync" defaultValue={v.meeting_name} aria-invalid={fe('meeting_name') ? true : undefined} />{fe('meeting_name') && <span className="mh-error-text">{fe('meeting_name')}</span>}</div>
+              <div className="mh-field"><label htmlFor="f-pass">Passcode</label><input className="mh-input" id="f-pass" name="passcode" required minLength={6} defaultValue={v.passcode} aria-invalid={fe('passcode') ? true : undefined} />{fe('passcode') && <span className="mh-error-text">{fe('passcode')}</span>}</div>
+            </div>
+            <div className="mh-field"><label htmlFor="f-agenda">Agenda</label><textarea className="mh-textarea" id="f-agenda" name="agenda" rows={2} defaultValue={v.agenda} /></div>
+          </fieldset>
+          <fieldset className="mh-section">
+            <legend className="mh-section-title"><span className="mh-step">2</span>When</legend>
+            <div className="mh-form-row">
+              <div className="mh-field"><label htmlFor="f-date">Date</label><input className="mh-input" id="f-date" name="date" type="date" required defaultValue={v.date} /></div>
+              <div className="mh-field"><label htmlFor="f-time">Time</label><input className="mh-input" id="f-time" name="time" type="time" required defaultValue={v.time} /></div>
+              <div className="mh-field"><label htmlFor="f-dur">Duration</label><select className="mh-select" id="f-dur" name="duration" defaultValue={v.duration}>
+                {[[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 h'], [90, '1 h 30 min'], [120, '2 h'], [180, '3 h']].map(([n, l]) => <option key={n} value={n}>{l}</option>)}</select></div>
+              <div className="mh-field"><label htmlFor="f-tz">Time zone</label><select className="mh-select" id="f-tz" name="timezone" defaultValue={v.timezone}>{tz.map(z => <option key={z}>{z}</option>)}</select></div>
+            </div>
+            <fieldset className="mh-fieldset"><legend>Repeat</legend>
+              <div className="mh-form-row">
+                <div className="mh-field"><label htmlFor="f-rep">Repeats</label><select className="mh-select" id="f-rep" name="recurring_type" value={rec} onChange={e => setRec(e.target.value)}>
+                  <option value="none">Does not repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></div>
+                {rec !== 'none' && <>
+                  <div className="mh-field"><label htmlFor="f-int">Every</label><input className="mh-input" id="f-int" name="repeat_interval" type="number" min={1} max={15} defaultValue={v.repeat_interval} /></div>
+                  <div className="mh-field"><label htmlFor="f-endby">Ends</label><select className="mh-select" id="f-endby" name="end_by" value={endBy} onChange={e => setEndBy(e.target.value)}><option value="date">On a date</option><option value="count">After a number of times</option></select></div>
+                  {endBy === 'date' ? <div className="mh-field"><label htmlFor="f-end">End date</label><input className="mh-input" id="f-end" name="end_date" type="date" defaultValue={v.end_date} /></div>
+                    : <div className="mh-field"><label htmlFor="f-times">Times</label><input className="mh-input" id="f-times" name="end_times" type="number" min={1} max={60} defaultValue={v.end_times} /></div>}
+                </>}
+              </div>
+              {rec === 'weekly' && <div className="mh-checks mh-mt">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => <label key={d} className="mh-check"><input type="checkbox" name="weekdays" value={i + 1} defaultChecked={v.weekdays.includes(String(i + 1))} /> {d}</label>)}</div>}
+              <p className="mh-hint mh-mt">Weekdays apply to weekly meetings. Monthly meetings repeat on the same day of the month.</p>
+            </fieldset>
+          </fieldset>
+          <fieldset className="mh-section">
+            <legend className="mh-section-title"><span className="mh-step">3</span>People</legend>
             {!data.contacts.length ? <p className="mh-hint">{s.token ? 'No contacts yet. Add some on the Contacts page.' : 'Contacts load once you are connected.'}</p> : <>
               <div className="mh-form-row">
                 {([['attend', 'Participants'], ['hostusers', 'Moderators']] as const).map(([name, label]) => (
@@ -233,41 +267,26 @@ export function Schedule({ params }: { params: Record<string, string> }) {
                 ))}
               </div><p className="mh-hint">Hold Ctrl or Cmd to pick several.</p></>}
           </fieldset>
-          <fieldset className="mh-fieldset"><legend>Repeat</legend>
-            <div className="mh-form-row">
-              <div className="mh-field"><label htmlFor="f-rep">Repeats</label><select className="mh-select" id="f-rep" name="recurring_type" value={rec} onChange={e => setRec(e.target.value)}>
-                <option value="none">Does not repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></div>
-              {rec !== 'none' && <>
-                <div className="mh-field"><label htmlFor="f-int">Every</label><input className="mh-input" id="f-int" name="repeat_interval" type="number" min={1} max={15} defaultValue={v.repeat_interval} /></div>
-                <div className="mh-field"><label htmlFor="f-endby">Ends</label><select className="mh-select" id="f-endby" name="end_by" value={endBy} onChange={e => setEndBy(e.target.value)}><option value="date">On a date</option><option value="count">After a number of times</option></select></div>
-                {endBy === 'date' ? <div className="mh-field"><label htmlFor="f-end">End date</label><input className="mh-input" id="f-end" name="end_date" type="date" defaultValue={v.end_date} /></div>
-                  : <div className="mh-field"><label htmlFor="f-times">Times</label><input className="mh-input" id="f-times" name="end_times" type="number" min={1} max={60} defaultValue={v.end_times} /></div>}
-              </>}
+          <fieldset className="mh-section">
+            <legend className="mh-section-title"><span className="mh-step">4</span>Meeting tools</legend>
+            <div className="mh-tools">
+              {([['W', '', 'Whiteboard', 'options', 'WHITE_BOARD', v.options.includes('WHITE_BOARD')], ['L', 'warning', 'LivePad', 'options', 'LIVEPAD', v.options.includes('LIVEPAD')],
+                ['P', 'success', 'Presentation mode', 'presentation_mode', '1', v.presentation_mode], ['A', 'violet', 'Share audio', 'share_audio', '1', v.share_audio],
+                ['V', '', 'Share video', 'share_video', '1', v.share_video]] as [string, string, string, string, string, boolean][]).map(([mark, tone, label, name, value, on]) => (
+                <label key={label} className="mh-tool"><span className={`mh-tool-mark${tone ? ` mh-tool-mark-${tone}` : ''}`}>{mark}</span><span>{label}</span><input type="checkbox" name={name} value={value} defaultChecked={on} /></label>
+              ))}
             </div>
-            {rec === 'weekly' && <div className="mh-checks mh-mt">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => <label key={d} className="mh-check"><input type="checkbox" name="weekdays" value={i + 1} defaultChecked={v.weekdays.includes(String(i + 1))} /> {d}</label>)}</div>}
-            <p className="mh-hint mh-mt">Weekdays apply to weekly meetings. Monthly meetings repeat on the same day of the month.</p>
-          </fieldset>
-          <fieldset className="mh-fieldset"><legend>Options</legend>
             <div className="mh-checks">
               {[['ALLOW_GUEST', 'Guest join'], ['ENABLE_LOBBY', 'Lobby'], ['JOIN_ANYTIME', 'Join anytime']].map(([k, l]) => <label key={k} className="mh-check"><input type="checkbox" name="options" value={k} defaultChecked={v.options.includes(k)} /> {l}</label>)}
               <label className="mh-check"><input type="checkbox" name="send_calendar_invite" value="1" defaultChecked /> Send calendar invite</label>
             </div>
-            <div className="mh-field mh-mt"><label htmlFor="f-storage">Recording storage</label><select className="mh-select" id="f-storage" name="default_recording_storage">
+            <div className="mh-field"><label htmlFor="f-storage">Recording storage</label><select className="mh-select" id="f-storage" name="default_recording_storage">
               <option value="">Account default</option><option value="Local">Meet Hour cloud</option><option value="Dropbox">Dropbox</option><option value="OneDrive">OneDrive</option><option value="Custom">Custom storage</option></select></div>
-          </fieldset>
-          <fieldset className="mh-fieldset"><legend>Meeting tools</legend>
-            <div className="mh-checks">
-              <label className="mh-check"><input type="checkbox" name="options" value="WHITE_BOARD" defaultChecked={v.options.includes('WHITE_BOARD')} /> Whiteboard</label>
-              <label className="mh-check"><input type="checkbox" name="options" value="LIVEPAD" defaultChecked={v.options.includes('LIVEPAD')} /> LivePad</label>
-              <label className="mh-check"><input type="checkbox" name="presentation_mode" value="1" defaultChecked={v.presentation_mode} /> Presentation mode</label>
-              <label className="mh-check"><input type="checkbox" name="share_audio" value="1" defaultChecked={v.share_audio} /> Share audio</label>
-              <label className="mh-check"><input type="checkbox" name="share_video" value="1" defaultChecked={v.share_video} /> Share video</label>
-            </div>
-            <p className="mh-hint mh-mt">Unchecked tools are sent as 0. Moderators always have Presentation mode, Share audio and Share video in the meeting.</p>
+            <p className="mh-hint">Unchecked tools are sent as 0. Moderators always have Presentation mode, Share audio and Share video in the meeting.</p>
           </fieldset>
           <div className="mh-form-actions"><a className="mh-btn mh-btn-secondary" href="#/meetings">Cancel</a><button type="submit" className="mh-btn" disabled={!s.token}>{editId ? 'Save meeting' : 'Schedule a meeting'}</button></div>
         </Form>
-      </section>
+      </div>
     </Page>
   );
 }
@@ -289,13 +308,22 @@ export function Join({ params }: { params: Record<string, string> }) {
   }, [s.token, meetingId]);
   const act = useAction();
   const methods = ['meetings.viewMeeting', 'meetings.generateJwt', '<MeetHourMeeting />'];
+  const m = data?.meeting;
+  const summary = m ? [m.when.day, m.when.time, m.duration, m.meetingId].filter(Boolean).join(' · ') : '';
   if (conference && data) {
     return (
       <Page title="Join" subtitle="Choose a meeting and how you want to join." methods={methods} errors={[act.error]}>
-        <section className="mh-card">
-          <div className="mh-card-header"><h2>{data.meeting?.topic || conference.roomName}</h2><button type="button" className="mh-btn mh-btn-secondary mh-btn-sm" onClick={() => setConference(null)}>Join another meeting</button></div>
-          <p className="mh-muted">Joined as <strong>{{ moderator: 'moderator (JWT)', participant: 'participant (contact JWT)', guest: 'guest (no JWT)' }[conference.as]}</strong>.</p>
-          <div className="mh-conference-frame">
+        <div className="mh-join-layout">
+          <section className="mh-card mh-join-side">
+            <div className="mh-meeting-summary">
+              <span className="mh-eyebrow">Meeting</span>
+              <strong>{m?.topic || conference.roomName}</strong>
+              {summary && <span className="mh-muted">{summary}</span>}
+              <button type="button" className="mh-link-btn" style={{ alignSelf: 'flex-start', padding: 0, fontSize: 'inherit' }} onClick={() => setConference(null)}>Join another meeting</button>
+            </div>
+            <p className="mh-muted">Joined as <strong>{{ moderator: 'moderator (JWT)', participant: 'participant (contact JWT)', guest: 'guest (no JWT)' }[conference.as]}</strong>.</p>
+          </section>
+          <section className="mh-stage" aria-label="Conference">
             <MeetHourMeeting
               apiKey={data.apiKey}
               width="100%"
@@ -307,15 +335,21 @@ export function Join({ params }: { params: Record<string, string> }) {
               getIFrameRef={(node: HTMLDivElement) => { node.className = 'mh-conference'; }}
               onReadyToClose={() => setConference(null)}
             />
-          </div>
-        </section>
+          </section>
+        </div>
       </Page>
     );
   }
+  const you = s.user.email;
+  const people: [JoinAs, string, string, string, string][] = [
+    ['moderator', '', initials(you || 'You'), you ? `You (${you})` : 'You', 'Moderator · JWT from meetings.generateJwt'],
+    ['participant', 'success', 'P', 'Participant', 'An invitee · contact JWT'],
+    ['guest', 'warning', 'G', 'Guest', 'No JWT · name below or asked in the meeting']
+  ];
   return (
     <Page title="Join" subtitle="Choose a meeting and how you want to join." methods={methods} errors={[act.error, error]}>
-      <section className="mh-card">
-        <Form className="mh-form" onValues={f => act.run(async () => {
+      <div className="mh-join-layout">
+        <Form className="mh-card mh-form mh-join-side" onValues={f => act.run(async () => {
           const id = String(f.meeting_id || '').trim();
           if (f.load) { window.location.hash = `#/join?meeting_id=${encodeURIComponent(id)}`; return; }
           const as = (f.as || 'guest') as JoinAs;
@@ -330,28 +364,45 @@ export function Join({ params }: { params: Record<string, string> }) {
           }
           setConference(conf);
         })}>
-          <div className="mh-form-row">
-            <div className="mh-field"><label htmlFor="j-id">Meeting ID</label><input className="mh-input mh-mono" id="j-id" name="meeting_id" required defaultValue={meetingId} placeholder="MH1234567890" /></div>
-            <div className="mh-field"><label htmlFor="j-name">Your name (guest)</label><input className="mh-input" id="j-name" name="name" placeholder="Guest" /></div>
+          {m && (
+            <div className="mh-meeting-summary">
+              <span className="mh-eyebrow">Meeting</span>
+              <strong>{m.topic}</strong>
+              <span className="mh-muted">{summary}{m.timezone ? ` · ${m.timezone}` : ''}</span>
+            </div>
+          )}
+          <div className="mh-field"><label htmlFor="j-id">Meeting ID</label><input className="mh-input mh-mono" id="j-id" name="meeting_id" required defaultValue={meetingId} placeholder="MH1234567890" /></div>
+          <h2>Join as</h2>
+          <div className="mh-people" role="radiogroup" aria-label="Join as">
+            {people.map(([k, tone, avatar, name, role]) => (
+              <label key={k} className="mh-person">
+                <input type="radio" name="as" value={k} defaultChecked={k === 'moderator'} />
+                <span className={`mh-avatar${tone ? ` mh-avatar-${tone}` : ''}`} aria-hidden="true">{avatar}</span>
+                <span className="mh-person-text"><span className="mh-person-name">{name}</span><span className="mh-person-role">{role}</span></span>
+              </label>
+            ))}
           </div>
-          {data?.meeting && <p className="mh-muted"><strong>{data.meeting.topic}</strong> · {data.meeting.starts} {data.meeting.timezone}</p>}
-          <fieldset className="mh-fieldset"><legend>Join as</legend>
-            <div className="mh-checks">
-              {([['moderator', 'Moderator (JWT)'], ['participant', 'Participant (contact JWT)'], ['guest', 'Guest (no JWT)']] as const).map(([k, l]) => <label key={k} className="mh-check"><input type="radio" name="as" value={k} defaultChecked={k === 'moderator'} /> {l}</label>)}
-            </div>
-            <div className="mh-field mh-mt"><label htmlFor="j-contact">Participant</label>
-              <select className="mh-select" id="j-contact" name="contact_id"><option value="">Choose an invitee</option>
-                {(data?.attendees || []).map((a, i) => <option key={i} value={first(a, ['contact_id', 'id'], '')}>{contactName(a)}</option>)}</select>
-              <span className="mh-hint">{data?.meeting ? 'Invitees of this meeting.' : 'Press Load meeting to list invitees.'}</span>
-            </div>
-          </fieldset>
+          <div className="mh-field"><label htmlFor="j-contact">Participant</label>
+            <select className="mh-select" id="j-contact" name="contact_id"><option value="">Choose an invitee</option>
+              {(data?.attendees || []).map((a, i) => <option key={i} value={first(a, ['contact_id', 'id'], '')}>{contactName(a)}</option>)}</select>
+            <span className="mh-hint">{m ? 'Invitees of this meeting.' : 'Press Load meeting to list invitees.'}</span>
+          </div>
+          <div className="mh-field"><label htmlFor="j-name">Your name (guest)</label><input className="mh-input" id="j-name" name="name" placeholder="Guest" /></div>
           <div className="mh-form-actions">
             <button type="submit" className="mh-btn mh-btn-secondary" name="load" value="1" formNoValidate disabled={!s.token}>Load meeting</button>
-            <button type="submit" className="mh-btn">Join</button>
+            <button type="submit" className="mh-btn mh-btn-lg">Join</button>
           </div>
+          {data && !data.apiKey && <p className="mh-hint">Set <code>MEETHOUR_API_KEY</code> in the Node.js example to load the conference.</p>}
         </Form>
-        {data && !data.apiKey && <p className="mh-hint mh-mt">Set <code>MEETHOUR_API_KEY</code> in the Node.js example to load the conference.</p>}
-      </section>
+        <section className="mh-stage" aria-label="Conference">
+          <div className="mh-stage-empty">
+            <span className="mh-stage-icon"><i className="mh-ico mh-ico-join" aria-hidden="true" /></span>
+            <strong>Your meeting opens here</strong>
+            <p>Pick who you join as, then Join. The conference loads in this panel.</p>
+            <span className="mh-stage-note">Embedded with the Meet Hour web SDK</span>
+          </div>
+        </section>
+      </div>
     </Page>
   );
 }

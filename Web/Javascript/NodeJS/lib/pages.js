@@ -27,7 +27,7 @@ const PAGES = {
 };
 
 const METHODS = {
-  home: ['account.getUserDetails', 'account.getDashboard'],
+  home: ['account.getUserDetails', 'account.getDashboard', 'meetings.upcomingMeetings'],
   settings: ['auth.login', 'auth.refreshToken'],
   meetings: ['meetings.upcomingMeetings', 'meetings.completedMeetings', 'meetings.missedMeetings', 'meetings.archivedMeetings',
     'meetings.archiveMeeting', 'meetings.deleteMeeting', 'meetings.cancelMeeting (Decline, invitees only)'],
@@ -124,6 +124,9 @@ function meetingRow(m) {
     starts: u.text(u.first(m, ['meeting_at', 'start_time', 'meeting_date'], null)),
     timezone: u.text(m.timezone, ''),
     duration: u.duration(m),
+    // "When" column: day and time in the meeting's time zone (start_time is UTC).
+    when: u.when(u.first(m, ['start_time', 'meeting_at'], null), u.text(m.timezone, '') || undefined),
+    initials: u.initials(u.first(m, ['topic', 'meeting_name', 'title'], '')),
     recurring: u.recurrence(m),
     passcode: u.first(m, ['passcode'], ''),
     // pcode is the conference's passcode hash (also in joinURL), not the passcode people type.
@@ -164,13 +167,18 @@ function meetingTools(meeting) {
 
 // ---------- Home ----------
 async function home() {
-  const page = { connected: false, stats: null, user: null, error: null };
+  const page = { connected: false, stats: null, user: null, next: null, error: null };
   const client = await mh.ensureConnected();
   if (client) {
     page.connected = true;
     const details = await attempt('getUserDetails', {});
     const dash = await attempt('getDashboard', {});
-    page.error = details.error || dash.error || null;
+    // "Next meeting" card: the earliest of the first page of upcoming meetings.
+    const upcoming = await attempt('upcomingMeetings', { limit: 10, page: 1 });
+    const next = u.listFrom(upcoming.data, ['meetings'])
+      .slice().sort((a, b) => String(u.first(a, ['start_time', 'meeting_at'], '')).localeCompare(String(u.first(b, ['start_time', 'meeting_at'], ''))))[0];
+    page.next = next ? meetingRow(next) : null;
+    page.error = details.error || dash.error || upcoming.error || null;
     page.user = mh.connection();
     const d = u.objFrom(dash.data, ['data']);
     page.stats = {

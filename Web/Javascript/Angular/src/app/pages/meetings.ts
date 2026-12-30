@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { MeetHourMeeting } from 'angular-meethour';
 
 import { PageBase, SHARED, settled } from '../ui';
-import { TOOL_KEYS, arr, bool, browserTz, contactName, first, listFrom, meetingRow, minutesOf, num, objFrom, recurrenceValues, setting, text, timezones, to12h, toDmy, yesNo } from '../util';
+import { TOOL_KEYS, arr, bool, browserTz, contactName, first, initials, listFrom, meetingRow, minutesOf, num, objFrom, recurrenceValues, setting, text, timezones, to12h, toDmy, yesNo } from '../util';
 
 const LISTS: Record<string, 'upcomingMeetings' | 'completedMeetings' | 'missedMeetings' | 'archivedMeetings'> = {
   upcoming: 'upcomingMeetings', completed: 'completedMeetings', missed: 'missedMeetings', archived: 'archivedMeetings'
@@ -14,39 +14,48 @@ const enc = encodeURIComponent;
   selector: 'app-meetings',
   imports: [SHARED],
   template: `
-    <mh-page title="Meetings" subtitle="Upcoming, past, missed and archived meetings." [headerLink]="['#/schedule', 'Schedule a meeting']" [error]="error()" [notice]="notice()"
+    <mh-page title="Meetings" subtitle="Upcoming, past, missed and archived meetings." [headerLink]="['#/schedule', 'Schedule a meeting', 'plus']" [error]="error()" [notice]="notice()"
       [methods]="['meetings.upcomingMeetings', 'meetings.completedMeetings', 'meetings.missedMeetings', 'meetings.archivedMeetings', 'meetings.archiveMeeting', 'meetings.deleteMeeting', 'meetings.cancelMeeting (Decline, invitees only)']">
       <section class="mh-card">
-        <div class="mh-tabs" role="tablist">
+        <div class="mh-tabs" role="tablist" aria-label="Meeting lists">
           @for (t of tabs; track t[0]) { <a role="tab" [href]="'#/meetings?tab=' + t[0]" [attr.aria-selected]="tab === t[0]">{{ t[1] }}</a> }
         </div>
         @if (!backend.token()) { <mh-not-connected what="your meetings" /> }
         @else if (!data()?.rows?.length) { <mh-empty [heading]="'No ' + tab + ' meetings'" [text]="tab === 'upcoming' ? 'Schedule one to see it here.' : ''" /> }
         @else {
-          <div class="mh-table-wrap"><table class="mh-table">
-            <thead><tr><th>Topic</th><th>Starts</th><th>Duration</th><th>Type</th><th><span class="mh-sr-only">Actions</span></th></tr></thead>
-            <tbody>
-              @for (m of data()!.rows; track m.meetingId) {
-                <tr>
-                  <td><strong>{{ m.topic }}</strong><br><span class="mh-muted mh-mono">{{ m.meetingId }}</span></td>
-                  <td>{{ m.starts }}@if (m.timezone) {<br><span class="mh-muted">{{ m.timezone }}</span>}</td>
-                  <td>{{ m.duration }}</td>
-                  <td>@if (!m.organizer) {<span class="mh-badge mh-badge-muted">Invited</span> }@if (m.recurring) {<span class="mh-badge">{{ m.recurring }}</span>} @else {<span class="mh-badge mh-badge-muted">One-time</span>}</td>
-                  <td class="mh-actions">
-                    <a class="mh-btn mh-btn-sm mh-btn-secondary" [href]="'#/meeting?meeting_id=' + enc(m.meetingId)">View</a>
-                    @if (tab === 'upcoming') { <a class="mh-btn mh-btn-sm" [href]="'#/join?meeting_id=' + enc(m.meetingId)">Join</a> }
-                    @if (m.organizer) {
-                      @if (tab === 'upcoming') { <a class="mh-btn mh-btn-sm mh-btn-secondary" [href]="'#/schedule?meeting_id=' + enc(m.meetingId)">Edit</a> }
-                      @if (tab !== 'archived') { <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" (click)="archive(m)">Archive</button> }
-                      <button type="button" class="mh-btn mh-btn-sm mh-btn-danger" (click)="remove(m)">Delete</button>
-                    } @else if (tab === 'upcoming') {
-                      <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" (click)="decline(m)">Decline</button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table></div>
+          <div class="mh-list-toolbar"><span class="mh-muted" style="font-size:.8125rem">Times in each meeting's time zone</span></div>
+          <div class="mh-meetings">
+            <div class="mh-meeting-head"><span>When</span><span>Meeting</span><span>Your role</span><span>Actions</span></div>
+            @for (m of data()!.rows; track m.meetingId) {
+              <div class="mh-meeting-row">
+                <div class="mh-when"><span class="mh-when-day">{{ m.when.day }}</span><span class="mh-when-time">{{ whenTime(m) }}</span></div>
+                <div class="mh-meeting-main">
+                  <span class="mh-meeting-initials" aria-hidden="true">{{ m.initials }}</span>
+                  <div class="mh-meeting-text">
+                    <a class="mh-meeting-title" [href]="'#/meeting?meeting_id=' + enc(m.meetingId)">{{ m.topic }}</a>
+                    <span class="mh-meeting-meta">
+                      <span class="mh-mono">{{ m.meetingId }}</span>
+                      <button type="button" class="mh-link-btn" [attr.data-mh-copy]="m.meetingId" aria-label="Copy meeting ID">Copy</button>
+                      @if (m.recurring) { <span class="mh-badge">Recurring · {{ m.recurring }}</span> }
+                      @if (m.timezone) { <span class="mh-muted">{{ m.timezone }}</span> }
+                    </span>
+                  </div>
+                </div>
+                <div class="mh-meeting-role">@if (m.organizer) { <span class="mh-badge mh-badge-success">Organizer</span> } @else { <span class="mh-badge mh-badge-violet">Invited</span> }</div>
+                <div class="mh-meeting-actions">
+                  @if (tab === 'upcoming') { <a class="mh-btn mh-btn-sm" [href]="'#/join?meeting_id=' + enc(m.meetingId)">Join</a> }
+                  <a class="mh-btn mh-btn-sm mh-btn-secondary" [href]="'#/meeting?meeting_id=' + enc(m.meetingId)">View</a>
+                  @if (m.organizer) {
+                    @if (tab === 'upcoming') { <a class="mh-btn mh-btn-sm mh-btn-secondary" [href]="'#/schedule?meeting_id=' + enc(m.meetingId)">Edit</a> }
+                    @if (tab !== 'archived') { <button type="button" class="mh-btn mh-btn-sm mh-btn-secondary" (click)="archive(m)">Archive</button> }
+                    <button type="button" class="mh-btn mh-btn-sm mh-btn-danger-outline" (click)="remove(m)">Delete</button>
+                  } @else if (tab === 'upcoming') {
+                    <button type="button" class="mh-btn mh-btn-sm mh-btn-danger-outline" (click)="decline(m)">Decline</button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
         }
         <mh-pager [base]="'#/meetings?tab=' + tab" [page]="page" [total]="data()?.total || 1" />
       </section>
@@ -54,6 +63,7 @@ const enc = encodeURIComponent;
 })
 export class MeetingsPage extends PageBase<{ rows: Row[]; total: number }> {
   enc = enc;
+  whenTime = (m: Row) => [m.when.time, m.duration].filter(Boolean).join(' · ');
   tabs = [['upcoming', 'Upcoming'], ['completed', 'Completed'], ['missed', 'Missed'], ['archived', 'Archived']];
   get tab() { return LISTS[this.params['tab']] ? this.params['tab'] : 'upcoming'; }
   get page() { return Math.max(1, num(this.params['page'], 1)); }
@@ -217,23 +227,44 @@ function scheduleBody(f: Record<string, any>) {
         </section>
       }
       @if (data(); as d) {
-        <section class="mh-card">
-          <div class="mh-card-header"><h2>{{ editId ? 'Edit meeting ' + editId : 'New meeting' }}</h2></div>
-          <form class="mh-form" (submit)="save($event)">
-            <div class="mh-form-row">
-              <div class="mh-field"><label for="f-name">Meeting name</label><input class="mh-input" id="f-name" name="meeting_name" required placeholder="Weekly sync" [value]="d.values.meeting_name" [attr.aria-invalid]="fieldError('meeting_name') ? true : null">@if (fieldError('meeting_name')) {<span class="mh-error-text">{{ fieldError('meeting_name') }}</span>}</div>
-              <div class="mh-field"><label for="f-pass">Passcode</label><input class="mh-input" id="f-pass" name="passcode" required minlength="6" [value]="d.values.passcode" [attr.aria-invalid]="fieldError('passcode') ? true : null">@if (fieldError('passcode')) {<span class="mh-error-text">{{ fieldError('passcode') }}</span>}</div>
-            </div>
-            <div class="mh-field"><label for="f-agenda">Agenda</label><textarea class="mh-textarea" id="f-agenda" name="agenda" rows="2" [value]="d.values.agenda"></textarea></div>
-            <div class="mh-form-row">
-              <div class="mh-field"><label for="f-date">Date</label><input class="mh-input" id="f-date" name="date" type="date" required [value]="d.values.date"></div>
-              <div class="mh-field"><label for="f-time">Time</label><input class="mh-input" id="f-time" name="time" type="time" required [value]="d.values.time"></div>
-              <div class="mh-field"><label for="f-dur">Duration</label><select class="mh-select" id="f-dur" name="duration">
-                @for (x of durations; track x[0]) { <option [value]="x[0]" [selected]="x[0] === d.values.duration">{{ x[1] }}</option> }</select></div>
-              <div class="mh-field"><label for="f-tz">Time zone</label><select class="mh-select" id="f-tz" name="timezone">
-                @for (z of d.tz; track z) { <option [selected]="z === d.values.timezone">{{ z }}</option> }</select></div>
-            </div>
-            <fieldset class="mh-fieldset"><legend>People</legend>
+        @if (editId) { <div class="mh-alert mh-alert-info" role="status">Editing meeting <span class="mh-mono">{{ editId }}</span>. Saving updates it for everyone invited.</div> }
+        <div class="mh-schedule-layout">
+          <form class="mh-form mh-schedule-main" (submit)="save($event)">
+            <fieldset class="mh-section">
+              <legend class="mh-section-title"><span class="mh-step">1</span>Basics</legend>
+              <div class="mh-form-row">
+                <div class="mh-field"><label for="f-name">Meeting name</label><input class="mh-input" id="f-name" name="meeting_name" required placeholder="Weekly sync" [value]="d.values.meeting_name" [attr.aria-invalid]="fieldError('meeting_name') ? true : null">@if (fieldError('meeting_name')) {<span class="mh-error-text">{{ fieldError('meeting_name') }}</span>}</div>
+                <div class="mh-field"><label for="f-pass">Passcode</label><input class="mh-input" id="f-pass" name="passcode" required minlength="6" [value]="d.values.passcode" [attr.aria-invalid]="fieldError('passcode') ? true : null">@if (fieldError('passcode')) {<span class="mh-error-text">{{ fieldError('passcode') }}</span>}</div>
+              </div>
+              <div class="mh-field"><label for="f-agenda">Agenda</label><textarea class="mh-textarea" id="f-agenda" name="agenda" rows="2" [value]="d.values.agenda"></textarea></div>
+            </fieldset>
+            <fieldset class="mh-section">
+              <legend class="mh-section-title"><span class="mh-step">2</span>When</legend>
+              <div class="mh-form-row">
+                <div class="mh-field"><label for="f-date">Date</label><input class="mh-input" id="f-date" name="date" type="date" required [value]="d.values.date"></div>
+                <div class="mh-field"><label for="f-time">Time</label><input class="mh-input" id="f-time" name="time" type="time" required [value]="d.values.time"></div>
+                <div class="mh-field"><label for="f-dur">Duration</label><select class="mh-select" id="f-dur" name="duration">
+                  @for (x of durations; track x[0]) { <option [value]="x[0]" [selected]="x[0] === d.values.duration">{{ x[1] }}</option> }</select></div>
+                <div class="mh-field"><label for="f-tz">Time zone</label><select class="mh-select" id="f-tz" name="timezone">
+                  @for (z of d.tz; track z) { <option [selected]="z === d.values.timezone">{{ z }}</option> }</select></div>
+              </div>
+              <fieldset class="mh-fieldset"><legend>Repeat</legend>
+                <div class="mh-form-row">
+                  <div class="mh-field"><label for="f-rep">Repeats</label><select class="mh-select" id="f-rep" name="recurring_type" (change)="rec.set($any($event.target).value)">
+                    @for (r of repeats; track r[0]) { <option [value]="r[0]" [selected]="r[0] === rec()">{{ r[1] }}</option> }</select></div>
+                  @if (rec() !== 'none') {
+                    <div class="mh-field"><label for="f-int">Every</label><input class="mh-input" id="f-int" name="repeat_interval" type="number" min="1" max="15" [value]="d.values.repeat_interval"></div>
+                    <div class="mh-field"><label for="f-endby">Ends</label><select class="mh-select" id="f-endby" name="end_by" (change)="endBy.set($any($event.target).value)"><option value="date" [selected]="endBy() === 'date'">On a date</option><option value="count" [selected]="endBy() === 'count'">After a number of times</option></select></div>
+                    @if (endBy() === 'date') { <div class="mh-field"><label for="f-end">End date</label><input class="mh-input" id="f-end" name="end_date" type="date" [value]="d.values.end_date"></div> }
+                    @else { <div class="mh-field"><label for="f-times">Times</label><input class="mh-input" id="f-times" name="end_times" type="number" min="1" max="60" [value]="d.values.end_times"></div> }
+                  }
+                </div>
+                @if (rec() === 'weekly') { <div class="mh-checks mh-mt">@for (w of weekdays; track $index) {<label class="mh-check"><input type="checkbox" name="weekdays" [value]="$index + 1" [checked]="d.values.weekdays.includes('' + ($index + 1))"> {{ w }}</label>}</div> }
+                <p class="mh-hint mh-mt">Weekdays apply to weekly meetings. Monthly meetings repeat on the same day of the month.</p>
+              </fieldset>
+            </fieldset>
+            <fieldset class="mh-section">
+              <legend class="mh-section-title"><span class="mh-step">3</span>People</legend>
               @if (!d.contacts.length) { <p class="mh-hint">{{ backend.token() ? 'No contacts yet. Add some on the Contacts page.' : 'Contacts load once you are connected.' }}</p> } @else {
                 <div class="mh-form-row">
                   <div class="mh-field"><label for="f-attend">Participants</label><select class="mh-select" id="f-attend" name="attend" multiple size="6">@for (c of d.contacts; track c.id) {<option [value]="c.id">{{ c.label }}</option>}</select></div>
@@ -242,41 +273,24 @@ function scheduleBody(f: Record<string, any>) {
                 <p class="mh-hint">Hold Ctrl or Cmd to pick several.</p>
               }
             </fieldset>
-            <fieldset class="mh-fieldset"><legend>Repeat</legend>
-              <div class="mh-form-row">
-                <div class="mh-field"><label for="f-rep">Repeats</label><select class="mh-select" id="f-rep" name="recurring_type" (change)="rec.set($any($event.target).value)">
-                  @for (r of repeats; track r[0]) { <option [value]="r[0]" [selected]="r[0] === rec()">{{ r[1] }}</option> }</select></div>
-                @if (rec() !== 'none') {
-                  <div class="mh-field"><label for="f-int">Every</label><input class="mh-input" id="f-int" name="repeat_interval" type="number" min="1" max="15" [value]="d.values.repeat_interval"></div>
-                  <div class="mh-field"><label for="f-endby">Ends</label><select class="mh-select" id="f-endby" name="end_by" (change)="endBy.set($any($event.target).value)"><option value="date" [selected]="endBy() === 'date'">On a date</option><option value="count" [selected]="endBy() === 'count'">After a number of times</option></select></div>
-                  @if (endBy() === 'date') { <div class="mh-field"><label for="f-end">End date</label><input class="mh-input" id="f-end" name="end_date" type="date" [value]="d.values.end_date"></div> }
-                  @else { <div class="mh-field"><label for="f-times">Times</label><input class="mh-input" id="f-times" name="end_times" type="number" min="1" max="60" [value]="d.values.end_times"></div> }
+            <fieldset class="mh-section">
+              <legend class="mh-section-title"><span class="mh-step">4</span>Meeting tools</legend>
+              <div class="mh-tools">
+                @for (t of toolCards; track t[2]) {
+                  <label class="mh-tool"><span [class]="'mh-tool-mark' + (t[1] ? ' mh-tool-mark-' + t[1] : '')">{{ t[0] }}</span><span>{{ t[2] }}</span><input type="checkbox" [name]="t[3]" [value]="t[4]" [checked]="toolOn(d.values, t)"></label>
                 }
               </div>
-              @if (rec() === 'weekly') { <div class="mh-checks mh-mt">@for (w of weekdays; track $index) {<label class="mh-check"><input type="checkbox" name="weekdays" [value]="$index + 1" [checked]="d.values.weekdays.includes('' + ($index + 1))"> {{ w }}</label>}</div> }
-              <p class="mh-hint mh-mt">Weekdays apply to weekly meetings. Monthly meetings repeat on the same day of the month.</p>
-            </fieldset>
-            <fieldset class="mh-fieldset"><legend>Options</legend>
               <div class="mh-checks">
                 @for (o of meetingOptions; track o[0]) { <label class="mh-check"><input type="checkbox" name="options" [value]="o[0]" [checked]="d.values.options.includes(o[0])"> {{ o[1] }}</label> }
                 <label class="mh-check"><input type="checkbox" name="send_calendar_invite" value="1" checked> Send calendar invite</label>
               </div>
-              <div class="mh-field mh-mt"><label for="f-storage">Recording storage</label><select class="mh-select" id="f-storage" name="default_recording_storage">
+              <div class="mh-field"><label for="f-storage">Recording storage</label><select class="mh-select" id="f-storage" name="default_recording_storage">
                 <option value="">Account default</option><option value="Local">Meet Hour cloud</option><option value="Dropbox">Dropbox</option><option value="OneDrive">OneDrive</option><option value="Custom">Custom storage</option></select></div>
-            </fieldset>
-            <fieldset class="mh-fieldset"><legend>Meeting tools</legend>
-              <div class="mh-checks">
-                <label class="mh-check"><input type="checkbox" name="options" value="WHITE_BOARD" [checked]="d.values.options.includes('WHITE_BOARD')"> Whiteboard</label>
-                <label class="mh-check"><input type="checkbox" name="options" value="LIVEPAD" [checked]="d.values.options.includes('LIVEPAD')"> LivePad</label>
-                <label class="mh-check"><input type="checkbox" name="presentation_mode" value="1" [checked]="d.values.presentation_mode"> Presentation mode</label>
-                <label class="mh-check"><input type="checkbox" name="share_audio" value="1" [checked]="d.values.share_audio"> Share audio</label>
-                <label class="mh-check"><input type="checkbox" name="share_video" value="1" [checked]="d.values.share_video"> Share video</label>
-              </div>
-              <p class="mh-hint mh-mt">Unchecked tools are sent as 0. Moderators always have Presentation mode, Share audio and Share video in the meeting.</p>
+              <p class="mh-hint">Unchecked tools are sent as 0. Moderators always have Presentation mode, Share audio and Share video in the meeting.</p>
             </fieldset>
             <div class="mh-form-actions"><a class="mh-btn mh-btn-secondary" href="#/meetings">Cancel</a><button type="submit" class="mh-btn" [disabled]="!backend.token()">{{ editId ? 'Save meeting' : 'Schedule a meeting' }}</button></div>
           </form>
-        </section>
+        </div>
       }
     </mh-page>`
 })
@@ -289,6 +303,10 @@ export class SchedulePage extends PageBase<any> {
   repeats = [['none', 'Does not repeat'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']];
   durations = [['15', '15 min'], ['30', '30 min'], ['45', '45 min'], ['60', '1 h'], ['90', '1 h 30 min'], ['120', '2 h'], ['180', '3 h']];
   meetingOptions = [['ALLOW_GUEST', 'Guest join'], ['ENABLE_LOBBY', 'Lobby'], ['JOIN_ANYTIME', 'Join anytime']];
+  // [mark, tone, label, field name, value]; Whiteboard and LivePad go in options[], the others are 1/0 fields.
+  toolCards = [['W', '', 'Whiteboard', 'options', 'WHITE_BOARD'], ['L', 'warning', 'LivePad', 'options', 'LIVEPAD'], ['P', 'success', 'Presentation mode', 'presentation_mode', '1'],
+    ['A', 'violet', 'Share audio', 'share_audio', '1'], ['V', '', 'Share video', 'share_video', '1']];
+  toolOn(v: any, t: string[]) { return t[3] === 'options' ? v.options.includes(t[4]) : Boolean(v[t[3]]); }
   get editId() { return this.params['meeting_id'] || ''; }
   async fetch() {
     if (!this.backend.token()) return { tz: timezones(null), contacts: [], values: defaults() };
@@ -324,40 +342,58 @@ type JoinAs = 'moderator' | 'participant' | 'guest';
   template: `
     <mh-page title="Join" subtitle="Choose a meeting and how you want to join." [error]="error()" [methods]="['meetings.viewMeeting', 'meetings.generateJwt', '<meet-hour-meeting>']">
       @if (conference(); as c) {
-        <section class="mh-card">
-          <div class="mh-card-header"><h2>{{ data()?.meeting?.topic || c.roomName }}</h2><button type="button" class="mh-btn mh-btn-secondary mh-btn-sm" (click)="conference.set(null)">Join another meeting</button></div>
-          <p class="mh-muted">Joined as <strong>{{ labels[c.as] }}</strong>.</p>
-          <div class="mh-conference-frame">
+        <div class="mh-join-layout">
+          <section class="mh-card mh-join-side">
+            <div class="mh-meeting-summary">
+              <span class="mh-eyebrow">Meeting</span>
+              <strong>{{ data()?.meeting?.topic || c.roomName }}</strong>
+              @if (summary()) { <span class="mh-muted">{{ summary() }}</span> }
+              <button type="button" class="mh-link-btn" style="align-self:flex-start;padding:0;font-size:inherit" (click)="conference.set(null)">Join another meeting</button>
+            </div>
+            <p class="mh-muted">Joined as <strong>{{ labels[c.as] }}</strong>.</p>
+          </section>
+          <section class="mh-stage" aria-label="Conference">
             <meet-hour-meeting class="mh-conference" style="display:block" [apiKey]="data()?.apiKey" [roomName]="c.roomName" [jwt]="c.jwt || undefined" [pcode]="c.pcode || undefined"
               [userInfo]="c.name ? { displayName: c.name } : undefined" width="100%" height="100%" (readyToClose)="conference.set(null)" />
-          </div>
-        </section>
+          </section>
+        </div>
       } @else {
-        <section class="mh-card">
-          <form class="mh-form" (submit)="join($event)">
-            <div class="mh-form-row">
-              <div class="mh-field"><label for="j-id">Meeting ID</label><input class="mh-input mh-mono" id="j-id" name="meeting_id" required [value]="meetingId" placeholder="MH1234567890"></div>
-              <div class="mh-field"><label for="j-name">Your name (guest)</label><input class="mh-input" id="j-name" name="name" placeholder="Guest"></div>
+        <div class="mh-join-layout">
+          <form class="mh-card mh-form mh-join-side" (submit)="join($event)">
+            @if (data()?.meeting; as m) {
+              <div class="mh-meeting-summary">
+                <span class="mh-eyebrow">Meeting</span>
+                <strong>{{ m.topic }}</strong>
+                <span class="mh-muted">{{ summary() }}{{ m.timezone ? ' · ' + m.timezone : '' }}</span>
+              </div>
+            }
+            <div class="mh-field"><label for="j-id">Meeting ID</label><input class="mh-input mh-mono" id="j-id" name="meeting_id" required [value]="meetingId" placeholder="MH1234567890"></div>
+            <h2>Join as</h2>
+            <div class="mh-people" role="radiogroup" aria-label="Join as">
+              @for (p of people(); track p[0]) {
+                <label class="mh-person"><input type="radio" name="as" [value]="p[0]" [checked]="p[0] === 'moderator'"><span [class]="'mh-avatar' + (p[1] ? ' mh-avatar-' + p[1] : '')" aria-hidden="true">{{ p[2] }}</span><span class="mh-person-text"><span class="mh-person-name">{{ p[3] }}</span><span class="mh-person-role">{{ p[4] }}</span></span></label>
+              }
             </div>
-            @if (data()?.meeting; as m) { <p class="mh-muted"><strong>{{ m.topic }}</strong> · {{ m.starts }} {{ m.timezone }}</p> }
-            <fieldset class="mh-fieldset"><legend>Join as</legend>
-              <div class="mh-checks">
-                <label class="mh-check"><input type="radio" name="as" value="moderator" checked> Moderator (JWT)</label>
-                <label class="mh-check"><input type="radio" name="as" value="participant"> Participant (contact JWT)</label>
-                <label class="mh-check"><input type="radio" name="as" value="guest"> Guest (no JWT)</label>
-              </div>
-              <div class="mh-field mh-mt"><label for="j-contact">Participant</label>
-                <select class="mh-select" id="j-contact" name="contact_id"><option value="">Choose an invitee</option>@for (a of data()?.attendees || []; track $index) {<option [value]="a.id">{{ a.name }}</option>}</select>
-                <span class="mh-hint">{{ data()?.meeting ? 'Invitees of this meeting.' : 'Press Load meeting to list invitees.' }}</span>
-              </div>
-            </fieldset>
+            <div class="mh-field"><label for="j-contact">Participant</label>
+              <select class="mh-select" id="j-contact" name="contact_id"><option value="">Choose an invitee</option>@for (a of data()?.attendees || []; track $index) {<option [value]="a.id">{{ a.name }}</option>}</select>
+              <span class="mh-hint">{{ data()?.meeting ? 'Invitees of this meeting.' : 'Press Load meeting to list invitees.' }}</span>
+            </div>
+            <div class="mh-field"><label for="j-name">Your name (guest)</label><input class="mh-input" id="j-name" name="name" placeholder="Guest"></div>
             <div class="mh-form-actions">
               <button type="submit" class="mh-btn mh-btn-secondary" name="load" value="1" formnovalidate [disabled]="!backend.token()">Load meeting</button>
-              <button type="submit" class="mh-btn">Join</button>
+              <button type="submit" class="mh-btn mh-btn-lg">Join</button>
             </div>
+            @if (data() && !data()!.apiKey) { <p class="mh-hint">Set <code>MEETHOUR_API_KEY</code> in the Node.js example to load the conference.</p> }
           </form>
-          @if (data() && !data()!.apiKey) { <p class="mh-hint mh-mt">Set <code>MEETHOUR_API_KEY</code> in the Node.js example to load the conference.</p> }
-        </section>
+          <section class="mh-stage" aria-label="Conference">
+            <div class="mh-stage-empty">
+              <span class="mh-stage-icon"><i class="mh-ico mh-ico-join" aria-hidden="true"></i></span>
+              <strong>Your meeting opens here</strong>
+              <p>Pick who you join as, then Join. The conference loads in this panel.</p>
+              <span class="mh-stage-note">Embedded with the Meet Hour web SDK</span>
+            </div>
+          </section>
+        </div>
       }
     </mh-page>`
 })
@@ -365,6 +401,15 @@ export class JoinPage extends PageBase<{ apiKey: string; meeting: Row | null; at
   labels: Record<JoinAs, string> = { moderator: 'moderator (JWT)', participant: 'participant (contact JWT)', guest: 'guest (no JWT)' };
   conference = signal<null | { roomName: string; jwt: string; pcode: string; name: string; as: JoinAs }>(null);
   get meetingId() { return this.params['meeting_id'] || ''; }
+  summary() {
+    const m = this.data()?.meeting;
+    return m ? [m.when.day, m.when.time, m.duration, m.meetingId].filter(Boolean).join(' · ') : '';
+  }
+  people(): [JoinAs, string, string, string, string][] {
+    const you = this.backend.user().email;
+    return [['moderator', '', initials(you || 'You'), you ? `You (${you})` : 'You', 'Moderator · JWT from meetings.generateJwt'],
+      ['participant', 'success', 'P', 'Participant', 'An invitee · contact JWT'], ['guest', 'warning', 'G', 'Guest', 'No JWT · name below or asked in the meeting']];
+  }
   async fetch() {
     const cfg = await this.backend.loadConfig().catch(() => null);
     const out = { apiKey: cfg?.api_key || '', meeting: null as Row | null, attendees: [] as { id: string; name: string }[] };

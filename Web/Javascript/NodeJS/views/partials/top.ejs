@@ -12,14 +12,14 @@
 <div class="mh-app">
   <aside class="mh-sidebar" aria-label="Main navigation">
     <div class="mh-brand">
-      <img src="https://meethour.io/images/logo.SVG" alt="Meet Hour">
-      <small>Meet Hour · <%= stack %></small>
+      <span class="mh-logo" role="img" aria-label="Meet Hour"></span>
+      <small>SDK example · <%= stack %></small>
     </div>
     <nav class="mh-nav">
       <% nav.forEach(function (section) { %>
       <div class="mh-nav-section"><%= section[0] %></div>
       <% section[1].forEach(function (item) { %>
-      <a href="<%= item[1] %>"<% if (item[0] === current) { %> aria-current="page"<% } %>><%= item[0] %></a>
+      <a href="<%= item[1] %>"<% if (item[0] === current) { %> aria-current="page"<% } %>><i class="mh-ico mh-ico-<%= item[2] %>" aria-hidden="true"></i><%= item[0] %></a>
       <% }) %>
       <% }) %>
     </nav>
@@ -28,26 +28,31 @@
   <div class="mh-main">
     <header class="mh-topbar">
       <div class="mh-row">
-        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu">&#9776;</button>
-        <span class="mh-title"><%= title %></span>
+        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu"><i class="mh-ico mh-ico-menu" aria-hidden="true"></i></button>
+        <ol class="mh-breadcrumb" aria-label="Breadcrumb">
+          <li><a href="/">Meet Hour</a></li>
+          <% crumbs.forEach(function (c, i) { %>
+          <% if (i === crumbs.length - 1) { %><li aria-current="page"><%= c.label %></li><% } else { %><li><a href="<%= c.href %>"><%= c.label %></a></li><% } %>
+          <% }) %>
+        </ol>
       </div>
       <div class="mh-topbar-actions">
         <% if (connection.connected) { %>
-        <span class="mh-badge mh-badge-success">Connected as <%= connection.email %></span>
+        <span class="mh-badge mh-badge-success">Connected · <%= connection.email %></span>
         <% } else { %>
         <a class="mh-badge mh-badge-muted" href="/settings">Not connected</a>
         <% } %>
-        <button type="button" class="mh-btn mh-btn-ghost" data-mh-theme-toggle aria-label="Theme">&#9728;</button>
+        <button type="button" class="mh-icon-btn" data-mh-theme-toggle aria-label="Theme"></button>
       </div>
     </header>
 
     <main class="mh-content">
       <div class="mh-page-header">
-        <div>
-          <h1><%= title %></h1>
-          <p><%= subtitle %></p>
+        <div class="mh-page-title">
+          <span class="mh-icon-chip"><i class="mh-ico mh-ico-<%= icon %>" aria-hidden="true"></i></span>
+          <div><h1><%= title %></h1><p><%= subtitle %></p></div>
         </div>
-        <% if (typeof headerLink !== 'undefined' && headerLink) { %><a class="mh-btn" href="<%= headerLink.href %>"><%= headerLink.label %></a><% } %>
+        <% if (typeof headerLink !== 'undefined' && headerLink) { %><div class="mh-btn-group"><a class="mh-btn" href="<%= headerLink.href %>"><% if (headerLink.icon) { %><i class="mh-ico mh-ico-<%= headerLink.icon %>" aria-hidden="true"></i><% } %><%= headerLink.label %></a></div><% } %>
       </div>
 
       <% if (notice) { %><div class="mh-alert mh-alert-success" role="status"><%= notice %></div><% } %>

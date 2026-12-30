@@ -8,7 +8,7 @@ import { formValues } from './util';
 
 declare global {
   interface Window {
-    MH: { toast(m: string, kind?: string): void; confirm(m: string): Promise<boolean>; busy(b: Element | null, on: boolean): void };
+    MH: { toast(m: string, kind?: string): void; confirm(m: string): Promise<boolean>; busy(b: Element | null, on: boolean): void; setTheme(theme: string): void };
   }
 }
 
@@ -19,6 +19,9 @@ export function toError(e: unknown): ApiError {
   return { message: err?.message || String(e), errors: err?.errors || {}, status: err?.status, body: err?.body, info: err?.info };
 }
 
+// The current page's kit icon (mh-ico-<name>), set by App from the sidebar entry.
+export const pageIcon = signal('home');
+
 export function settled<T>(p: Promise<T>): Promise<{ data?: T; error?: ApiError }> {
   return p.then(data => ({ data }), e => ({ error: toError(e) }));
 }
@@ -27,8 +30,13 @@ export function settled<T>(p: Promise<T>): Promise<{ data?: T; error?: ApiError 
   selector: 'mh-page',
   template: `
     <div class="mh-page-header">
-      <div><h1>{{ title() }}</h1><p>{{ subtitle() }}</p></div>
-      @if (headerLink(); as l) { <a class="mh-btn" [href]="l[0]">{{ l[1] }}</a> }
+      <div class="mh-page-title">
+        <span class="mh-icon-chip"><i [class]="'mh-ico mh-ico-' + icon()" aria-hidden="true"></i></span>
+        <div><h1>{{ title() }}</h1><p>{{ subtitle() }}</p></div>
+      </div>
+      @if (headerLink(); as l) {
+        <div class="mh-btn-group"><a class="mh-btn" [href]="l[0]">@if (l[2]) {<i [class]="'mh-ico mh-ico-' + l[2]" aria-hidden="true"></i>}{{ l[1] }}</a></div>
+      }
     </div>
     @if (notice()) { <div class="mh-alert mh-alert-success" role="status">{{ notice() }}</div> }
     @for (m of infos(); track m) { @if (m) { <div class="mh-alert mh-alert-info" role="status">{{ m }}</div> } }
@@ -51,10 +59,11 @@ export function settled<T>(p: Promise<T>): Promise<{ data?: T; error?: ApiError 
 export class PageFrame {
   readonly backend = inject(Backend);
   readonly calls = calls;
+  readonly icon = pageIcon;
   title = input.required<string>();
   subtitle = input.required<string>();
   methods = input<string[]>([]);
-  headerLink = input<[string, string] | null>(null);
+  headerLink = input<[string, string, string?] | null>(null);
   needsConnection = input(true);
   error = input<ApiError | null | undefined>(null);
   notice = input('');
