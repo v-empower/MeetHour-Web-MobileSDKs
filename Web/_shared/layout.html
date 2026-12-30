@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meetings · Meet Hour example</title>
+  <link rel="stylesheet" href="meethour-ui.css">
+  <script src="meethour-ui.js" defer></script>
+</head>
+<body>
+<!--
+  Reference markup of the Meet Hour examples UI kit: the app shell, the Meetings page and the shared components.
+  home.html, schedule.html and join.html show the other designed pages. Open them in a browser (they need
+  meethour-ui.css and meethour-ui.js next to them). Every web example builds its pages from these pieces.
+-->
+<div class="mh-app">
+  <aside class="mh-sidebar" aria-label="Main navigation">
+    <div class="mh-brand">
+      <span class="mh-logo" role="img" aria-label="Meet Hour"></span>
+      <small>SDK example · Stack name</small>
+    </div>
+    <nav class="mh-nav">
+      <div class="mh-nav-section">Start</div>
+      <a href="home.html"><i class="mh-ico mh-ico-home" aria-hidden="true"></i>Home</a>
+      <a href="#"><i class="mh-ico mh-ico-settings" aria-hidden="true"></i>Settings</a>
+      <div class="mh-nav-section">Meetings</div>
+      <a href="layout.html" aria-current="page"><i class="mh-ico mh-ico-meetings" aria-hidden="true"></i>Meetings</a>
+      <a href="schedule.html"><i class="mh-ico mh-ico-schedule" aria-hidden="true"></i>Schedule</a>
+      <a href="join.html"><i class="mh-ico mh-ico-join" aria-hidden="true"></i>Join</a>
+      <div class="mh-nav-section">People</div>
+      <a href="#"><i class="mh-ico mh-ico-contacts" aria-hidden="true"></i>Contacts</a>
+      <a href="#"><i class="mh-ico mh-ico-hosts" aria-hidden="true"></i>Hosts</a>
+      <div class="mh-nav-section">Content</div>
+      <a href="#"><i class="mh-ico mh-ico-recordings" aria-hidden="true"></i>Recordings</a>
+      <a href="#"><i class="mh-ico mh-ico-transcriptions" aria-hidden="true"></i>Transcriptions</a>
+      <div class="mh-nav-section">Insights</div>
+      <a href="#"><i class="mh-ico mh-ico-analytics" aria-hidden="true"></i>Analytics</a>
+      <div class="mh-nav-section">Webinars</div>
+      <a href="#"><i class="mh-ico mh-ico-webinars" aria-hidden="true"></i>Webinars</a>
+      <div class="mh-nav-section">Account</div>
+      <a href="#"><i class="mh-ico mh-ico-subscription" aria-hidden="true"></i>Subscription</a>
+      <a href="#"><i class="mh-ico mh-ico-notifications" aria-hidden="true"></i>Notifications</a>
+      <div class="mh-nav-section">Developer</div>
+      <a href="#"><i class="mh-ico mh-ico-webhooks" aria-hidden="true"></i>Webhooks</a>
+      <a href="#"><i class="mh-ico mh-ico-explorer" aria-hidden="true"></i>API Explorer</a>
+    </nav>
+  </aside>
+
+  <div class="mh-main">
+    <header class="mh-topbar">
+      <div class="mh-row">
+        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu"><i class="mh-ico mh-ico-menu" aria-hidden="true"></i></button>
+        <ol class="mh-breadcrumb" aria-label="Breadcrumb">
+          <li><a href="home.html">Meet Hour</a></li>
+          <li aria-current="page">Meetings</li>
+        </ol>
+      </div>
+      <div class="mh-topbar-actions">
+        <span class="mh-badge mh-badge-success">Connected · you@example.com</span>
+        <button type="button" class="mh-icon-btn" data-mh-theme-toggle aria-label="Theme"></button>
+      </div>
+    </header>
+
+    <main class="mh-content">
+      <div class="mh-page-header">
+        <div class="mh-page-title">
+          <span class="mh-icon-chip"><i class="mh-ico mh-ico-meetings" aria-hidden="true"></i></span>
+          <div><h1>Meetings</h1><p>Upcoming, past, missed and archived meetings.</p></div>
+        </div>
+        <div class="mh-btn-group">
+          <a class="mh-btn" href="schedule.html"><i class="mh-ico mh-ico-plus" aria-hidden="true"></i>Schedule a meeting</a>
+        </div>
+      </div>
+
+      <section class="mh-card">
+        <div class="mh-tabs" role="tablist" aria-label="Meeting lists">
+          <button type="button" role="tab" data-mh-tab="tab-upcoming" aria-selected="true">Upcoming <span class="mh-tab-count">14</span></button>
+          <button type="button" role="tab" data-mh-tab="tab-completed" aria-selected="false">Completed</button>
+          <button type="button" role="tab" data-mh-tab="tab-missed" aria-selected="false">Missed</button>
+          <button type="button" role="tab" data-mh-tab="tab-archived" aria-selected="false">Archived</button>
+        </div>
+        <div id="tab-upcoming">
+          <div class="mh-list-toolbar">
+            <label class="mh-search"><i class="mh-ico mh-ico-sm mh-ico-search" aria-hidden="true"></i><input type="search" aria-label="Search meetings" placeholder="Search by name or meeting ID"></label>
+            <span class="mh-muted" style="font-size:.8125rem">Times in the meeting's time zone · Asia/Kolkata</span>
+          </div>
+          <div class="mh-meetings">
+            <div class="mh-meeting-head"><span>When</span><span>Meeting</span><span>Your role</span><span>Actions</span></div>
+        <div class="mh-meeting-row">
+          <div class="mh-when"><span class="mh-when-day">Today</span><span class="mh-when-time">6:30 PM · 1 h</span></div>
+          <div class="mh-meeting-main">
+            <span class="mh-meeting-initials" aria-hidden="true">WP</span>
+            <div class="mh-meeting-text">
+              <a class="mh-meeting-title" href="#">Weekly product sync</a>
+              <span class="mh-meeting-meta"><span class="mh-mono">MHR2612217301</span><button type="button" class="mh-link-btn" data-mh-copy="MHR2612217301" aria-label="Copy meeting ID">Copy</button><span class="mh-badge">Recurring</span><span class="mh-badge mh-badge-danger">Live now</span></span>
+            </div>
+          </div>
+          <div class="mh-meeting-role"><span class="mh-badge mh-badge-success">Organizer</span></div>
+          <div class="mh-meeting-actions">
+            <a class="mh-btn mh-btn-sm" href="join.html">Join</a>
+            <a class="mh-btn mh-btn-sm mh-btn-secondary" href="#">View</a>
+            <form method="post" data-mh-confirm="Archive this meeting? It moves to the Archived tab."><button class="mh-btn mh-btn-sm mh-btn-secondary">Archive</button></form>
+            <form method="post" data-mh-confirm="Delete this meeting? This can't be undone."><button class="mh-btn mh-btn-sm mh-btn-danger-outline">Delete</button></form>
+          </div>
+        </div>
+        <div class="mh-meeting-row">
+          <div class="mh-when"><span class="mh-when-day">Wed, 24 Dec</span><span class="mh-when-time">10:00 AM · 30 min</span></div>
+          <div class="mh-meeting-main">
+            <span class="mh-meeting-initials" aria-hidden="true">PR</span>
+            <div class="mh-meeting-text">
+              <a class="mh-meeting-title" href="#">Partner review with Acme</a>
+              <span class="mh-meeting-meta"><span class="mh-mono">MHR2612214055</span><button type="button" class="mh-link-btn" data-mh-copy="MHR2612214055" aria-label="Copy meeting ID">Copy</button></span>
+            </div>
+          </div>
+          <div class="mh-meeting-role"><span class="mh-badge mh-badge-violet">Invited</span></div>
+          <div class="mh-meeting-actions">
+            <a class="mh-btn mh-btn-sm" href="join.html">Join</a>
+            <a class="mh-btn mh-btn-sm mh-btn-secondary" href="#">View</a>
+            <form method="post" data-mh-confirm="Decline this meeting? The organizer is told."><button class="mh-btn mh-btn-sm mh-btn-danger-outline">Decline</button></form>
+          </div>
+        </div>
+        <div class="mh-meeting-row">
+          <div class="mh-when"><span class="mh-when-day">Mon, 29 Dec</span><span class="mh-when-time">4:00 PM · 1 h 30 min</span></div>
+          <div class="mh-meeting-main">
+            <span class="mh-meeting-initials" aria-hidden="true">CO</span>
+            <div class="mh-meeting-text">
+              <a class="mh-meeting-title" href="#">Customer onboarding</a>
+              <span class="mh-meeting-meta"><span class="mh-mono">MHR2612216129</span><button type="button" class="mh-link-btn" data-mh-copy="MHR2612216129" aria-label="Copy meeting ID">Copy</button></span>
+            </div>
+          </div>
+          <div class="mh-meeting-role"><span class="mh-badge mh-badge-success">Organizer</span></div>
+          <div class="mh-meeting-actions">
+            <a class="mh-btn mh-btn-sm" href="join.html">Join</a>
+            <a class="mh-btn mh-btn-sm mh-btn-secondary" href="#">View</a>
+            <form method="post" data-mh-confirm="Archive this meeting? It moves to the Archived tab."><button class="mh-btn mh-btn-sm mh-btn-secondary">Archive</button></form>
+            <form method="post" data-mh-confirm="Delete this meeting? This can't be undone."><button class="mh-btn mh-btn-sm mh-btn-danger-outline">Delete</button></form>
+          </div>
+        </div>
+          </div>
+          <div class="mh-pagination"><span>1–10 of 14</span><span class="mh-btn-group"><button class="mh-btn mh-btn-sm mh-btn-secondary" disabled>Previous</button><button class="mh-btn mh-btn-sm mh-btn-secondary">Next</button></span></div>
+        </div>
+        <div id="tab-completed" class="mh-hidden"><div class="mh-empty"><h3>No completed meetings yet</h3><p>Meetings you've held appear here.</p></div></div>
+        <div id="tab-missed" class="mh-hidden"><div class="mh-empty"><h3>Nothing missed</h3></div></div>
+        <div id="tab-archived" class="mh-hidden"><div class="mh-empty"><h3>No archived meetings</h3></div></div>
+      </section>
+
+      <section class="mh-card">
+        <div class="mh-card-header"><h2>Other components</h2><span class="mh-muted">Alerts, badges, details list, table.</span></div>
+        <div class="mh-alert mh-alert-danger" role="alert"><strong>The meeting could not be scheduled</strong>The passcode must be at least 6 characters.</div>
+        <div class="mh-alert mh-alert-warning"><strong>Webinars aren't on your plan</strong>Upgrade to the Webinar plan to schedule webinars. <a href="https://portal.meethour.io" target="_blank" rel="noopener">See plans</a></div>
+        <div class="mh-alert mh-alert-info">Participants endpoints aren't deployed on this server yet.</div>
+        <div class="mh-alert mh-alert-success"><strong>Meeting scheduled</strong>Share the link or choose how to join.</div>
+        <p class="mh-row">
+          <span class="mh-badge">Default</span><span class="mh-badge mh-badge-primary">Primary</span><span class="mh-badge mh-badge-success">Organizer</span>
+          <span class="mh-badge mh-badge-violet">Invited</span><span class="mh-badge mh-badge-warning">Plan limit</span><span class="mh-badge mh-badge-danger">Live now</span><span class="mh-badge mh-badge-muted">Archived</span>
+        </p>
+        <dl class="mh-kv">
+          <dt>Meeting name</dt><dd>Weekly sync</dd>
+          <dt>Meeting ID</dt><dd class="mh-mono">MH1234567890 <button class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="MH1234567890">Copy</button></dd>
+          <dt>Passcode</dt><dd class="mh-mono">123456</dd>
+          <dt>Join link</dt><dd><a href="#">https://meethour.io/MH1234567890?pcode=…</a></dd>
+        </dl>
+        <div class="mh-table-wrap mh-mt">
+          <table class="mh-table">
+            <thead><tr><th>Name</th><th>E-mail</th><th></th></tr></thead>
+            <tbody><tr><td>Priya Shah</td><td>priya@example.com</td><td class="mh-actions"><button class="mh-btn mh-btn-sm mh-btn-secondary">Edit</button></td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <details class="mh-card">
+        <summary>API calls on this page</summary>
+        <p class="mh-muted mh-mt"><code>meetings.upcomingMeetings({ limit: 10, page: 1 })</code></p>
+        <pre class="mh-code" id="last-response">{
+  "success": true,
+  "meetings": [ … ]
+}</pre>
+      </details>
+    </main>
+  </div>
+</div>
+</body>
+</html>

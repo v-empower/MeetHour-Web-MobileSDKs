@@ -38,3 +38,9 @@ app.*.symbols
 
 # Exceptions to above rules.
 !/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages
+
+# Local settings, never committed
+pubspec_overrides.yaml
+config.json
+# Resolved per Flutter version (3.22 and stable pick different package versions)
+pubspec.lock

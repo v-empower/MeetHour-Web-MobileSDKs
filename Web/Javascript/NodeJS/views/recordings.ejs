@@ -1,0 +1,53 @@
+<%- include('partials/top') %>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Default storage</h2><span class="mh-muted">Where new recordings are saved.</span></div>
+  <form class="mh-row" method="post" action="/recordings">
+    <input type="hidden" name="op" value="storage">
+    <label for="r-storage" class="mh-sr-only">Default storage</label>
+    <select class="mh-select" id="r-storage" name="default_recording_storage">
+      <option value="Local">Meet Hour cloud</option><option value="Dropbox">Dropbox</option><option value="OneDrive">OneDrive</option><option value="Custom">Custom storage</option>
+    </select>
+    <button class="mh-btn mh-btn-secondary"<%= connected ? '' : ' disabled' %>>Save</button>
+  </form>
+</section>
+<% if (playing) { %>
+<section class="mh-card">
+  <div class="mh-card-header"><h2><%= playing.name %></h2><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/recordings">Close</a></div>
+  <% if (playing.url) { %>
+  <video controls preload="metadata" style="width:100%;max-height:60vh;border-radius:12px;background:#000" src="<%= playing.url %>"></video>
+  <div class="mh-form-actions mh-mt"><a class="mh-btn" href="<%= playing.download || playing.url %>" download target="_blank" rel="noopener">Download</a></div>
+  <% } else { %><p class="mh-muted">This recording has no playable URL yet.</p><% } %>
+</section>
+<% } %>
+<section class="mh-card">
+  <% if (!connected) { %><%- include('partials/empty', { heading: 'Connect to see your recordings' }) %>
+  <% } else if (!rows.length) { %><%- include('partials/empty', { heading: 'No recordings yet', text: 'Record a meeting and it appears here.' }) %>
+  <% } else { %>
+  <div class="mh-table-wrap"><table class="mh-table">
+    <thead><tr><th>Meeting</th><th>Date</th><th>Size</th><th>Duration</th><th>Storage</th><th><span class="mh-sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    <% rows.forEach(function (r) { %>
+      <tr>
+        <td><strong><%= r.name %></strong><br><span class="mh-muted mh-mono"><%= r.meetingId %></span></td>
+        <td><%= r.date %></td><td><%= r.size %></td><td><%= r.duration %></td><td><span class="mh-badge mh-badge-muted"><%= r.storage %></span></td>
+        <td class="mh-actions">
+          <a class="mh-btn mh-btn-sm" href="/recordings?recording_id=<%= r.id %>">Play</a>
+          <% if (r.url) { %><a class="mh-btn mh-btn-sm mh-btn-secondary" href="<%= r.url %>" download target="_blank" rel="noopener">Download</a><% } %>
+          <form method="post" action="/recordings" data-mh-confirm="Delete the recording “<%= r.name %>”? This cannot be undone." style="display:inline">
+            <input type="hidden" name="op" value="delete"><input type="hidden" name="recording_id" value="<%= r.id %>">
+            <button class="mh-btn mh-btn-sm mh-btn-ghost">Delete</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <div class="mh-pagination"><span>Page <%= pageNo %></span>
+    <span class="mh-btn-group">
+      <% if (pageNo > 1) { %><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/recordings?page=<%= pageNo - 1 %>">Previous</a><% } %>
+      <% if (rows.length >= 20) { %><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/recordings?page=<%= pageNo + 1 %>">Next</a><% } %>
+    </span>
+  </div>
+  <% } %>
+</section>
+<%- include('partials/bottom') %>

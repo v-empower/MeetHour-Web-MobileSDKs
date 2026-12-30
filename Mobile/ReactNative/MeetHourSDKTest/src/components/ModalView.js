@@ -1,108 +1,109 @@
-import {View, Text, StyleSheet, Pressable, Alert, Modal} from 'react-native';
 import React from 'react';
+import {Modal, StyleSheet, Text, View} from 'react-native';
+import ButtonComponent from './ButtonComponent';
+import {colors} from '../styles/styles';
 
-const ModalView = (props) => {
+function Detail({label, value}) {
+  if (!value) {
+    return null;
+  }
+
   return (
-    <View style={styles.centeredView}>
-      <Modal
-        animationType="slide"
-        transparent={true}
-        visible={props.open}
-        onRequestClose={() => {
-          Alert.alert('Modal has been closed.');
-          props.setOpen(!Open);
-        }}>
-        <View style={styles.centeredView}>
-          <View style={styles.modalView}>
-            <Pressable
-              style={[styles.button, styles.buttonClose]}
-              onPress={() => props.setOpen(!props.open)}>
-              <Text style={styles.textStyle}>X</Text>
-            </Pressable>
-            
-            <View>
-              <View>
-                <Text style={{color: "green", fontSize: 20, fontWeight: "700"}}>Your meeting has been created successfully!</Text>
-              </View>
-              <View>
-                <Text selectable={true}>Meeting id: {props?.popupFields?.meeting_id}</Text>
-              </View>
-              <View>
-                <Text selectable={true}>Meeting passcode: {props.popupFields?.passcode}</Text>
-              </View>
-              <View>
-                <Text selectable={true}>Meeting URL: {props.popupFields?.joinURL}</Text>
-              </View>
-              <View>
-              <Pressable onPress={() => props.setSelectedScreen("JoinMeeting")}
-              style={[
-                { marginTop: 5,
-                  backgroundColor: '#F194FF',
-                  paddingHorizontal: 25,
-                  paddingVertical: 7,
-                  borderRadius: 10,
-                },
-              ]}>
-              <Text style={{color: 'white', fontWeight: 'bold'}}>
-                Start Meeting
-              </Text>
-            </Pressable>
-              </View>
-            </View>
-          </View>
-        </View>
-      </Modal>
+    <View style={styles.detail}>
+      <Text style={styles.detailLabel}>{label}</Text>
+      <Text style={styles.detailValue} selectable>
+        {value}
+      </Text>
     </View>
+  );
+}
+
+/** Shown after a meeting was created. */
+const ModalView = ({open, setOpen, popupFields, setSelectedScreen}) => {
+  const close = () => setOpen(false);
+
+  return (
+    <Modal
+      animationType="fade"
+      transparent
+      statusBarTranslucent
+      navigationBarTranslucent
+      visible={open}
+      onRequestClose={close}>
+      <View style={styles.backdrop}>
+        <View style={styles.sheet}>
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>✓</Text>
+          </View>
+          <Text style={styles.title}>Meeting created</Text>
+
+          <Detail label="Meeting ID" value={popupFields?.meeting_id} />
+          <Detail label="Passcode" value={popupFields?.passcode} />
+          <Detail label="Join link" value={popupFields?.joinURL} />
+
+          <ButtonComponent
+            title="Choose how to join"
+            onPress={() => {
+              close();
+              setSelectedScreen('JoinMeeting');
+            }}
+          />
+          <ButtonComponent title="Close" variant="ghost" onPress={close} />
+        </View>
+      </View>
+    </Modal>
   );
 };
 
 export default ModalView;
 
 const styles = StyleSheet.create({
-  centeredView: {
-    position: 'relative',
+  backdrop: {
     flex: 1,
     justifyContent: 'center',
+    padding: 24,
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+  },
+  sheet: {
+    borderRadius: 16,
+    padding: 20,
+    backgroundColor: colors.card,
+  },
+  badge: {
+    alignSelf: 'center',
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
-    marginTop: 22
+    justifyContent: 'center',
+    backgroundColor: colors.successSoft,
   },
-  modalView: {
-    margin: 20,
-    backgroundColor: 'white',
-    borderRadius: 20,
-    padding: 35,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
+  badgeText: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: colors.success,
   },
-  button: {
-    position: 'absolute',
-    top: 3,
-    right: 5,
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    elevation: 2,
-  },
-  buttonOpen: {
-    backgroundColor: '#F194FF',
-  },
-  buttonClose: {
-    backgroundColor: 'white',
-  },
-  textStyle: {
-    color: '#2196F3',
-    fontWeight: 'bold',
+  title: {
     textAlign: 'center',
     fontSize: 20,
+    fontWeight: '700',
+    color: colors.text,
+    marginTop: 12,
+    marginBottom: 8,
   },
-  modalText: {
-    marginBottom: 15,
-    textAlign: 'center',
+  detail: {
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  detailLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.muted,
+  },
+  detailValue: {
+    fontSize: 16,
+    color: colors.text,
+    marginTop: 2,
   },
 });

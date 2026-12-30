@@ -43,7 +43,7 @@ To get started:
       builder.prejoinPageEnabled = true //  Set it to false to Disable prejoin dynamically.
       builder.disableInviteFunctions   = true //  To disable Invite options in SDK. 
       builder.serverURL = URL(string: "https://meethour.io")
-      builder.room = “MeetHourSDKiOS”
+      builder.room = "MeetHourSDKiOS"
       builder.setFeatureFlag("ios.recording.enabled", withBoolean: true)
     }
     MHView.join(options)
@@ -57,7 +57,7 @@ To get started:
     let options = MeetHourConferenceOptions.fromBuilder { (builder) in
       builder.welcomePageEnabled = false
       builder.serverURL = URL(string: "https://meethour.io")
-      builder.room = “MeetHourSDKiOS”
+      builder.room = "MeetHourSDKiOS"
       builder.setFeatureFlag("ios.recording.enabled", withBoolean: true)
     }
     MHView.join(options)
@@ -72,6 +72,26 @@ To get started:
     MHView.alpha = 0
     pipViewCoordinator?.show()
 ```
+
+### MeetHourConferenceOptionsBuilder properties
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `serverURL` | `NSURL` / `URL` | Meet Hour server, `https://meethour.io`. |
+| `room` | `NSString` / `String` | Meeting ID. |
+| `subject` | `NSString` / `String` | Meeting title shown in the conference. |
+| `token` | `NSString` / `String` | JWT from the Generate JWT API, to join as moderator. |
+| `pcode` | `NSString` / `String` | Encrypted meeting password, passed as is (no `@` or other prefix). |
+| `userInfo` | `MeetHourUserInfo` | `displayName`, `email`, `avatar` (`NSURL`). |
+| `audioOnly`, `audioMuted`, `videoMuted` | `BOOL` / `Bool` | Join without video, muted, or with the camera off. |
+| `prejoinPageEnabled` | `BOOL` / `Bool` | Show the pre-join screen. |
+| `welcomePageEnabled` | `BOOL` / `Bool` | Show the welcome page (keep `NO` in embedded apps). |
+| `disableInviteFunctions` | `BOOL` / `Bool` | Hide invite options. |
+| `brandedURLForInvite` | `NSString` / `String` | Your own URL in invite links. |
+| `colorScheme` | `NSDictionary` | Colour overrides. |
+| `callHandle`, `callUUID` | `NSString`, `NSUUID` | CallKit integration. |
+
+Feature flags are set with `setFeatureFlag(_:withBoolean:)` or `setFeatureFlag(_:withValue:)`, e.g. `builder.setFeatureFlag("pip.enabled", withBoolean: true)`.
 
 ### MeetHourView class
 
@@ -95,7 +115,7 @@ Joins the conference specified by the given options.
       builder.videoMuted = NO;
       builder.welcomePageEnabled = NO;
       builder.prejoinPageEnabled = true; //  Set it to false to Disable prejoin dynamically.
-      builder.disableInviteFunctions = false //  To disable Invite options in SDK. 
+      builder.disableInviteFunctions = NO; //  Set it to YES to disable Invite options in SDK.
   }];
 
   [MH join:options];
@@ -186,6 +206,8 @@ Called before a conference is joined.
 The `data` dictionary contains a "url" key with the conference URL.
 
 #### enterPictureInPicture
+
+Objective-C: `- (void)enterPictureInPicture:(NSDictionary *)data`. Swift: `func enterPicture(inPicture data: [AnyHashable : Any]!)` (Swift imports the selector under that name; a method spelled `enterPictureInPicture()` does not satisfy the delegate and Picture-in-Picture stays off).
 
 Called when entering Picture-in-Picture is requested by the user. The app should
 now activate its Picture-in-Picture implementation (and resize the associated

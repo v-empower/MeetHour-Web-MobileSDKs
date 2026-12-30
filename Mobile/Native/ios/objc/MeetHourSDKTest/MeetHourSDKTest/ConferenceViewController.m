@@ -24,11 +24,10 @@
         return;
     }
 
-    // Initialize MeetHourView and attach this controller as the delegate.
-    self.MHView = [[MeetHourView alloc] initWithFrame:self.view.bounds];
+    // The storyboard root view is already a MeetHourView.
+    self.MHView = (MeetHourView *)self.view;
     self.MHView.delegate = self;
     self.MHView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    [self.view addSubview:self.MHView];
 
     MeetHourUserInfo *info = [[MeetHourUserInfo alloc] init];
     info.displayName = self.displayName;
@@ -42,9 +41,14 @@
             builder.subject = self.subject;
             builder.userInfo = info;
             builder.room = self.room;
-            builder.pcode = self.pcode;
-            builder.prejoinPageEnabled = YES; // Set to NO if you want to skip prejoin
-            builder.disableInviteFunctions = YES;
+            builder.token = self.jwtToken; // nil: join as a guest
+            if (self.pcode.length > 0) {
+                builder.pcode = self.pcode;
+            }
+            builder.welcomePageEnabled = NO;
+            builder.prejoinPageEnabled = self.prejoinPageEnabled;
+            builder.disableInviteFunctions = self.disableInviteFunctions;
+            builder.audioOnly = self.audioOnly;
             
             // Settings for audio and video
             builder.audioMuted = self.isAudioMuted;

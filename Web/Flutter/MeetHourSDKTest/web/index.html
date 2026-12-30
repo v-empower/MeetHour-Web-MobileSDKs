@@ -1,36 +1,36 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" data-theme="light">
 <head>
+  <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Example of Meet Hour Flutter Web SDK">
-
-  <!-- iOS meta tags & icons -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Meet Hour Flutter web SDK example">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="meet_hour_example">
-  <link rel="apple-touch-icon" href="/icons/Icon-192.png">
-
-  <!-- Favicon -->
-  <link rel="shortcut icon" type="image/png" href="/favicon.png"/>
-
-  <title>Meet Hour Flutter Web SDK Example</title>
-  <link rel="manifest" href="/manifest.json">
+  <meta name="apple-mobile-web-app-title" content="Meet Hour · Flutter web">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="assets/meethour-ui.css">
+  <title>Meet Hour · Flutter web</title>
 </head>
 <body>
-  <!-- This script installs service_worker.js to provide PWA functionality to
-       application. For more information, see:
-       https://developers.google.com/web/fundamentals/primers/service-workers -->
+  <!-- Shown until Flutter paints its first frame. Styles from the shared kit (Web/_shared). -->
+  <div id="mh-splash" class="mh-muted" style="min-height:100vh;display:flex;gap:.75rem;align-items:center;justify-content:center">
+    <span class="mh-spinner" aria-hidden="true"></span> Loading Meet Hour example…
+  </div>
+  <script src="meethour-config.js"></script>
   <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('/flutter_service_worker.js');
-      });
-    }
+    // Loads the Meet Hour conference script with the API key from meethour-config.js. document.write keeps it
+    // synchronous: the meet_hour plugin needs MeetHourExternalAPI as soon as the app starts.
+    document.write('<script src="https://api.meethour.io/libs/v2.4.6/external_api.min.js?apiKey=' +
+      encodeURIComponent((window.MEETHOUR_CONFIG && window.MEETHOUR_CONFIG.apiKey) || '') + '"><\/script>');
   </script>
-  <script src="https://api.meethour.io/libs/v2.4.6/external_api.min.js?apiKey=${API_KEY}" type="application/javascript"></script>
-  
-  <script src="flutter_bootstrap.js" defer></script>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var splash = document.getElementById('mh-splash');
+      if (splash) splash.remove();
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

@@ -143,6 +143,8 @@ dependencies {
     //     exclude group: 'com.facebook.react',module:'react-native-locale-detector'
     //     exclude group: 'com.facebook.react',module:'react-native-vector-icons'
     exclude group: 'com.facebook.react',module:'react-native-async-storage'
+    // This app uses react-native-safe-area-context itself (autolinked from node_modules).
+    exclude group: 'com.facebook.react',module:'react-native-safe-area-context'
     //     exclude group: 'com.facebook.react',module:'react-native-community_netinfo'
     //     exclude group: 'com.facebook.react',module:'react-native-svg'
     //     exclude group: 'com.facebook.react', module:'react-native-gesture-handler'

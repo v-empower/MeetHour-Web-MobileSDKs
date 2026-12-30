@@ -1,26 +1,12 @@
 <?php
 
+use App\Http\Controllers\MeetHourController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\MeetingController;
 
-/*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
-|
-*/
+// Meet Hour calls this from its servers: no session and no CSRF token (the signature is checked instead).
+Route::post('/webhooks/receive', [MeetHourController::class, 'webhook'])->name('meethour.webhook');
 
-Route::get('/', function () {
-    return view('welcome');
-});
-
-
-Route::post('/meetings/getaccesstoken', [MeetingController::class, 'getaccesstoken'])->name('meetings.getaccesstoken');
-Route::get('/schedule-meeting', [MeetingController::class, 'schedulepage'])->name('meetings.schedulepage');
-Route::get('/join-meeting', [MeetingController::class, 'joinmeetingpage'])->name('meetings.joinmeetingpage');
-Route::post('/join-meeting', [MeetingController::class, 'joinmeetingpage'])->name('meetings.joinmeetingpage');
-Route::post('meeitngs/create', [MeetingController::class, 'create'])->name('meetings.create');
+// Every page of the example (Home, Settings, Meetings, ...). The pages are in meethour/src/App.php.
+Route::match(['get', 'post'], '/{page?}', MeetHourController::class)
+    ->where('page', '[a-z][a-z-]*')
+    ->name('meethour.page');

@@ -1,0 +1,41 @@
+{
+    "name": "meethour/example-codeigniter",
+    "description": "Meet Hour CodeIgniter example: every page of the Meet Hour examples, built on the Meet Hour PHP SDK.",
+    "license": "Apache-2.0",
+    "type": "project",
+    "require": {
+        "php": "^8.2",
+        "codeigniter4/framework": "^4.7",
+        "meethour/php-sdk": "dev-feat/v1.2-full-coverage as 1.2.0"
+    },
+    "require-dev": {
+        "fakerphp/faker": "^1.9",
+        "phpunit/phpunit": "^10.5.16"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/",
+            "Config\\": "app/Config/",
+            "MeetHour\\Example\\": "meethour/src/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true
+    },
+    "scripts": {
+        "test": "phpunit",
+        "serve": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php spark serve"
+        ]
+    },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/v-empower/MeetHour-PHP-SDK.git",
+            "no-api": true
+        }
+    ]
+}

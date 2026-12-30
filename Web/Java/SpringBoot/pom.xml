@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>4.2.1</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>io.meethour.examples</groupId>
+  <artifactId>meethour-spring-boot-example</artifactId>
+  <version>2.0.0</version>
+  <name>Meet Hour Spring Boot example</name>
+  <description>Spring Boot and Thymeleaf on the Meet Hour Java SDK: every public API, one UI shared with the other examples.</description>
+
+  <properties>
+    <!-- Spring Boot 4 needs Java 17 or later. -->
+    <java.version>17</java.version>
+    <meethour.sdk.version>1.1.0</meethour.sdk.version>
+  </properties>
+
+  <repositories>
+    <!-- Meet Hour's Maven repository (released SDK versions). -->
+    <repository>
+      <id>meethour-repo</id>
+      <url>https://repo.meethour.io/maven/releases/</url>
+    </repository>
+  </repositories>
+
+  <dependencies>
+    <dependency>
+      <groupId>go.meethour.io.javasdk</groupId>
+      <artifactId>meethour_sdk</artifactId>
+      <version>${meethour.sdk.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-webmvc</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-thymeleaf</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <finalName>meethour-example</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>

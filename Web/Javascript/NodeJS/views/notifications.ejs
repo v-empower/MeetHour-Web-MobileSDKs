@@ -1,0 +1,31 @@
+<%- include('partials/top') %>
+<div class="mh-grid mh-grid-2">
+  <section class="mh-card">
+    <div class="mh-card-header"><h2>Inbox <% if (unread) { %><span class="mh-badge mh-badge-warning"><%= unread %> unread</span><% } %></h2>
+      <form method="post" action="/notifications"><input type="hidden" name="op" value="read"><button class="mh-btn mh-btn-sm mh-btn-secondary"<%= connected && unread ? '' : ' disabled' %>>Mark all read</button></form>
+    </div>
+    <% if (!connected) { %><%- include('partials/empty', { heading: 'Connect to see notifications' }) %>
+    <% } else if (!rows.length) { %><%- include('partials/empty', { heading: 'Nothing new', text: 'Meet Hour tells you here about meetings, recordings and billing.' }) %>
+    <% } else { rows.forEach(function (n) { %>
+    <div class="mh-card">
+      <div class="mh-row mh-between"><strong><%= n.title %></strong><% if (n.unread) { %><span class="mh-badge mh-badge-warning">Unread</span><% } %></div>
+      <% if (n.body) { %><p><%= n.body %></p><% } %>
+      <div class="mh-row mh-between"><span class="mh-muted"><%= n.at %></span>
+        <% if (n.unread) { %><form method="post" action="/notifications"><input type="hidden" name="op" value="read"><input type="hidden" name="ids" value="<%= n.id %>"><button class="mh-btn mh-btn-sm mh-btn-ghost">Mark read</button></form><% } %>
+      </div>
+    </div>
+    <% }) } %>
+  </section>
+  <section class="mh-card">
+    <div class="mh-card-header"><h2>Settings</h2></div>
+    <form class="mh-form" method="post" action="/notifications">
+      <input type="hidden" name="op" value="settings">
+      <label class="mh-check"><input type="checkbox" name="email_notification" value="1" checked> Email notifications</label>
+      <label class="mh-check"><input type="checkbox" name="push_notification" value="1" checked> Push notifications</label>
+      <label class="mh-check"><input type="checkbox" name="sms_notification" value="1"> SMS notifications</label>
+      <label class="mh-check"><input type="checkbox" name="participant_notify_email" value="1" checked> Email me when participants join</label>
+      <div class="mh-form-actions"><button class="mh-btn"<%= connected ? '' : ' disabled' %>>Save settings</button></div>
+    </form>
+  </section>
+</div>
+<%- include('partials/bottom') %>
