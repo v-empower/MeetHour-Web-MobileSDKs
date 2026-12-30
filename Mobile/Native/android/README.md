@@ -125,3 +125,35 @@ dependencies {
     implementation ('go.meethour.io.react:meet-hour-sdk:5.0.27') { transitive = true }
 }
 ```
+
+## Screen sharing on Android
+
+What you need to do depends on how your app opens the meeting:
+
+| How your app opens the meeting | What to do |
+| --- | --- |
+| `MeetHourActivity.launch(...)`, or an activity that extends `MeetHourActivity` | Nothing in your code. |
+| Your own activity that hosts a `MeetHourView` | Pass `onActivityResult` on to `MeetHourActivityDelegate`, as below. |
+
+```java
+@Override
+protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    super.onActivityResult(requestCode, resultCode, data);
+
+    MeetHourActivityDelegate.onActivityResult(this, requestCode, resultCode, data);
+}
+```
+
+If you override `onActivityResult` in an activity that extends `MeetHourActivity`,
+always call `super.onActivityResult(...)`.
+
+See [API.md](API.md) for a complete activity that hosts a `MeetHourView`.
+
+### Screen sharing does not start on some phones
+
+In SDK 5.0.27 and earlier, screen sharing can fail to start on some phones without
+showing any message. This is fixed in the next SDK release, after 5.0.27. Update the
+SDK and publish a new build of your app to get the fix.
+
+After the update, an activity that does not pass `onActivityResult` on still cannot
+share the screen, but the user now sees a message that screen sharing could not start.

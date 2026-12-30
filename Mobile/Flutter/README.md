@@ -553,6 +553,12 @@ but closes immediately. You will see one of the below errors in logcat.
 
 <a name="join-a-meeting"></a>
 
+#### Screen sharing on Android
+On some phones, screen sharing can fail to start with Meet Hour Android SDK 5.0.27 and earlier.
+This is fixed in the next SDK release. Update the `meet_hour` package once it is out and publish a
+new build of your app. No code change is needed: the plugin already passes the answer to Android's
+screen capture dialog on to the SDK.
+
 ## Join A Meeting
 
 ```dart
