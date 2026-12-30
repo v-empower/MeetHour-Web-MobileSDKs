@@ -1,16 +1,18 @@
 # Meet Hour examples: shared UI and page spec
 
 Every web example uses the same UI, so a developer can switch stacks and find the same screens. The mobile examples
-(Flutter, React Native, native Android/iOS) follow the same flows and labels with their own widgets. Colours come from
-`Mobile/Flutter/MeetHourSDKTest/lib/theme/app_theme.dart`.
+(Flutter, React Native, native Android/iOS) follow the same flows and labels with their own widgets. The look is the
+approved Meet Hour design: the dashboard's brand palette, the official logo, a blue sidebar and a rounded content panel.
+It matches the Flutter example (`Mobile/Flutter/MeetHourSDKTest/lib/theme/app_theme.dart`, `lib/app.dart`).
 
 ## Files
 
 | File | Use |
 |---|---|
-| `meethour-ui.css` | All styles: app shell, cards, buttons, forms, tables, badges, tabs, alerts, modal, toasts, conference embed, light/dark. |
-| `meethour-ui.js` | Theme toggle, mobile menu, tabs, copy, toasts, confirm dialog, JSON viewer. |
-| `layout.html` | Reference markup of the shell and of every component. Copy from it. |
+| `meethour-ui.css` | All styles: brand palette, logo and icons (inline, no image files), app shell, header cards, meetings rows, Schedule sections, Join stage, Home cards, buttons, forms, tables, badges, tabs, alerts, modal, toasts, light/dark. |
+| `meethour-ui.js` | Theme toggle, mobile menu, tabs, copy, toasts, confirm dialog, JSON viewer; `MH.when`, `MH.length`, `MH.initials` for meetings rows. |
+| `layout.html` | Reference markup of the shell, the Meetings page and the shared components. Copy from it. |
+| `home.html`, `schedule.html`, `join.html` | Reference markup of the Home, Schedule and Join pages. |
 
 Each example **copies** these two files into its own static folder (for example `public/meethour-ui.css`), so it
 runs alone after a clone. When the kit changes, re-copy it everywhere: `Web/_shared/sync.sh` does that.
@@ -19,19 +21,72 @@ once and use the same class names in their components.
 
 ## Shell
 
-- Sidebar (`.mh-sidebar`) with the Meet Hour logo and the example's stack name (`Meet Hour · Laravel`), with nav
-  sections **Start** (Home, Settings), **Meetings** (Meetings, Schedule, Join), **People** (Contacts, Hosts),
-  **Content** (Recordings, Transcriptions), **Insights** (Analytics), **Webinars**, **Account** (Subscription,
-  Notifications), **Developer** (Webhooks, API Explorer).
-- Top bar (`.mh-topbar`): page title, connection badge (`Connected as you@example.com` / `Not connected`),
-  theme toggle.
-- Every page starts with `.mh-page-header`: an `h1` and a one-line subtitle (same wording as the Flutter app where
-  the screen exists there).
+### Palette
+
+CSS variables in `:root` (dark values under `[data-theme="dark"]`). Use the variables, not hex values, in an example.
+
+| Variable | Light | Use |
+|---|---|---|
+| `--mh-primary` / `--mh-primary-dark` / `--mh-primary-soft` | #4B6790 / #3D5577 / #E6EDF7 | Sidebar, buttons, icon chips; hover; selected cards, info alerts |
+| `--mh-accent`, `--mh-link` / `--mh-deep` / `--mh-light` | #395EC1 / #15329A / #E6F3FF | Links; text and background of light chips and badges |
+| `--mh-bg` / `--mh-card` / `--mh-border` / `--mh-divider` | #F1F5F9 / #FFFFFF / #D8DEE8 / #E8EDF4 | Content panel, cards, inputs, row lines |
+| `--mh-text` / `--mh-muted` / `--mh-placeholder` | #1E293B / #5B6678 / #8391A5 | Text |
+| `--mh-success*`, `--mh-warning*`, `--mh-danger*`, `--mh-violet*` | #EEF7D9/#3F5C04, #FFEFD9/#8A4600, #FFE3E3/#A61B1B, #EFEAFB/#5B3DB0 | Badges, alerts, chips (background / text) |
+| `--mh-code-bg`, `--mh-stage` | #1F2A3D | Code blocks, the Join stage |
+
+Font: Roboto, then the system font (no web font is loaded).
+
+### Layout
+
+- **Sidebar** (`.mh-sidebar`, blue): the official logo in white, `<span class="mh-logo" role="img" aria-label="Meet Hour"></span>`
+  (a CSS mask, so no image file to copy; it takes the text colour), then `<small>SDK example · Laravel</small>`.
+  Nav sections in white at 80 % (`.mh-nav-section`): **Start** (Home, Settings), **Meetings** (Meetings, Schedule, Join),
+  **People** (Contacts, Hosts), **Content** (Recordings, Transcriptions), **Insights** (Analytics), **Webinars**,
+  **Account** (Subscription, Notifications), **Developer** (Webhooks, API Explorer). Each link has an icon,
+  `<i class="mh-ico mh-ico-meetings" aria-hidden="true"></i>`; the current page has `aria-current="page"` (or class
+  `active`) and shows as a white pill with blue text. Icons: home, settings, meetings, schedule, join, contacts, hosts,
+  recordings, transcriptions, analytics, webinars, subscription, notifications, webhooks, explorer, plus search, plus,
+  clock, menu, copy, whiteboard, sun, moon, contrast.
+- **Content panel** (`.mh-main`): rounded (24 px) `#F1F5F9` panel with a 12 px margin on the blue background.
+  Under 900 px the sidebar slides in from the menu button and the panel fills the screen.
+- **Top bar** (`.mh-topbar`): breadcrumb `<ol class="mh-breadcrumb"><li><a href="/">Meet Hour</a></li><li aria-current="page">Meetings</li></ol>`
+  (Schedule and Join: Meet Hour › Meetings › Schedule), connection badge (`.mh-badge-success` "Connected · you@example.com",
+  with a green dot / `.mh-badge-muted` "Not connected"), theme toggle `<button class="mh-icon-btn" data-mh-theme-toggle aria-label="Theme"></button>`
+  (the script draws its sun / moon / contrast icon and cycles light, dark, system).
+- **Header card**: every page starts with
+  `.mh-page-header` > `.mh-page-title` (`.mh-icon-chip` with the page's icon + `h1` + one-line `p`), and the page's
+  main actions on the right (same wording as the Flutter app where the screen exists there).
+- Cards (`.mh-card`, 16 px radius, no border) stack in `.mh-content` with a 16 px gap.
 - Errors from the API are shown in an `.mh-alert-danger` with the API's `message`, and field errors next to the
-  fields (`errors` in the response). Never show a stack trace.
-- Every page has an "API calls on this page" disclosure at the bottom (`<details>`) that lists the SDK methods it
-  uses and shows the last raw request and response in `.mh-code`. It's what makes the examples useful as a
+  fields (`errors` in the response). Plan limits use `.mh-alert-warning` with an upgrade link; notices use
+  `.mh-alert-info`. Never show a stack trace.
+- Every page has an "API calls on this page" disclosure at the bottom (`<details class="mh-card">`) that lists the SDK
+  methods it uses and shows the last raw request and response in `.mh-code`. It's what makes the examples useful as a
   reference.
+
+### Designed pages
+
+- **Home** (`home.html`): header card; `.mh-next-meeting` (blue card: "Next meeting", title, "Today · 6:30 PM · 1 h · ID",
+  **Join now** `.mh-btn-light` and **All meetings** `.mh-btn-secondary`; with nothing upcoming, "No upcoming meetings" and
+  "Schedule a meeting"); `.mh-quick-actions` of `.mh-quick` links (Schedule, Join, Contacts, Recordings, each with a
+  small coloured `.mh-icon-chip-sm`); stats in `.mh-grid-3`. When not connected, the next-meeting card is replaced by
+  the "Connect your account" card that links to Settings.
+- **Meetings** (`layout.html`): tabs (`.mh-tab-count` for counts when known); each list is `.mh-meetings` with an
+  `.mh-meeting-head` and one `.mh-meeting-row` per meeting:
+  `.mh-when` (`.mh-when-day` "Today" / "Tomorrow" / "Tue, 23 Dec", `.mh-when-time` "6:30 PM · 1 h 30 min", in the
+  meeting's time zone; `MH.when()` and `MH.length()` in the browser), `.mh-meeting-main` (`.mh-meeting-initials`,
+  title linking to View, meeting ID with a Copy `.mh-link-btn`, Recurring `.mh-badge`), `.mh-meeting-role`
+  (Organizer `.mh-badge-success` / Invited `.mh-badge-violet`) and `.mh-meeting-actions`: a visible **Join** button,
+  View, then Edit / Archive / Delete (`.mh-btn-danger-outline`) for organizers, or only **Decline** for invitees.
+  Past and archived lists may leave Join out.
+- **Schedule** (`schedule.html`): numbered sections, each a
+  `<fieldset class="mh-section"><legend class="mh-section-title"><span class="mh-step">1</span>Basics</legend>`:
+  1 Basics, 2 When (with the Repeat `.mh-fieldset`), 3 People, 4 Meeting tools. Steps are coloured light, warning,
+  success, violet in turn. Meeting tools are `.mh-tools` of `.mh-tool` cards (28 px `.mh-tool-mark` chip, name,
+  checkbox); the other options stay `.mh-check`. Optional summary aside in `.mh-schedule-layout`.
+- **Join** (`join.html`): `.mh-join-layout` with `.mh-join-side` (meeting summary `.mh-meeting-summary`, people to
+  join as as `.mh-person` radio cards with `.mh-avatar`, Join button) and the dark `.mh-stage`, which shows
+  `.mh-stage-empty` "Your meeting opens here" until the conference is embedded in it (`.mh-conference` inside the stage).
 
 ## Pages
 
@@ -39,7 +94,7 @@ once and use the same class names in their components.
 |---|---|---|---|
 | Home | Welcome / "Connect your Meet Hour developer account, then schedule your first meeting." | `account.getUserDetails`, `account.getDashboard` | Connection status, stats (upcoming meetings, contacts, recordings), next steps; "Next: schedule a meeting" button. |
 | Settings | Settings / "Your Meet Hour developer credentials. They stay on this server." | `login`, `refreshToken` | Client ID, client secret, username, password, API key (for the conference script); Save & connect; Disconnect. Read defaults from `.env`. |
-| Meetings | Meetings / "Upcoming, past, missed and archived meetings." | `meetings.upcomingMeetings`, `completedMeetings`, `missedMeetings`, `archivedMeetings`, `viewMeeting`, `deleteMeeting`, `archiveMeeting`, `deleteOccurrence`, `updateOccurrence`, `cancelMeeting` (invitees only) | Tabs per list; table (topic, date/time, duration, recurring badge, actions: View, Join, Edit, Archive, Delete for meetings you organize; **Decline** for meetings you were invited to). `cancelMeeting` is the invitee's decline: the API answers 403 when the organizer calls it, so never offer it on your own meetings. Organizers remove a meeting with Archive or Delete. Pagination. View opens the meeting details (`.mh-kv`, including Whiteboard, LivePad, Presentation mode, Share audio and Share video from `meeting.settings`), occurrences for recurring meetings with "Edit this occurrence" / "Delete this occurrence". |
+| Meetings | Meetings / "Upcoming, past, missed and archived meetings." | `meetings.upcomingMeetings`, `completedMeetings`, `missedMeetings`, `archivedMeetings`, `viewMeeting`, `deleteMeeting`, `archiveMeeting`, `deleteOccurrence`, `updateOccurrence`, `cancelMeeting` (invitees only) | Tabs per list; meetings rows (when, topic, duration, Organizer / Invited and recurring badges, actions: Join, View, Edit, Archive, Delete for meetings you organize; **Decline** for meetings you were invited to). `cancelMeeting` is the invitee's decline: the API answers 403 when the organizer calls it, so never offer it on your own meetings. Organizers remove a meeting with Archive or Delete. Pagination. View opens the meeting details (`.mh-kv`, including Whiteboard, LivePad, Presentation mode, Share audio and Share video from `meeting.settings`), occurrences for recurring meetings with "Edit this occurrence" / "Delete this occurrence". |
 | Schedule | Schedule / "Create a meeting now, or schedule one for later." | `utility.getTimezones`, `contacts.listContacts`, `meetings.scheduleMeeting`, `meetings.editMeeting` | Name, passcode, agenda, date, time, duration, time zone; participants and moderators (from contacts); recurrence (daily/weekly/monthly, interval, weekdays, end date or count); options (guest join, lobby, join anytime, Whiteboard, LivePad, Presentation mode, Share audio, Share video, recording storage; the last three are sent as `presentation_mode` / `share_audio` / `share_video` 1/0 and are checked by default; no visitors-mode option, which the API no longer offers on meetings, portal PR #1579 — webinars keep their audience setting); send calendar invite. On success: success card with Meeting name, Meeting ID, Passcode, Join link and "Choose how to join". Same form edits a meeting (`?meeting_id=`). |
 | Join | Join / "Choose a meeting and how you want to join." | `meetings.generateJwt`, `meetings.viewMeeting` | Meeting ID (prefilled from links), join as Moderator (JWT) / Participant (contact JWT) / Guest (no JWT); conference embedded with the JS SDK in `.mh-conference`; "Join another meeting". |
 | Contacts | Contacts / "People you can invite to meetings." | `contacts.listContacts`, `addContact`, `editContact`, `deleteContact`, `listGroups`, `addGroup`, `editGroup`, `deleteGroup`, `listGroupContacts`, `addContactsToGroup`, `removeContactsFromGroup`, `importGroupContacts`, `searchContacts` | Tabs Contacts / Groups; search; add/edit in a modal; bulk add to group; CSV import into a group. |
