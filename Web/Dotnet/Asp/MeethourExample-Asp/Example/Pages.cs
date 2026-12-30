@@ -41,7 +41,7 @@ public static class Pages
         p.Add(NextMeeting(J.List(upcoming, "meetings")));
         p.Add(QuickActions());
         p.Add(Ui.Stats()
-            .Add("items", Ui.Stat("Upcoming meetings", J.Str(dash, "data.upcoming_meetings", "data.total_upcoming_meetings",
+            .Add("items", Ui.Stat("Upcoming meetings", J.Str(dash, "data.total_upcoming_meeting", "data.upcoming_meetings", "data.total_upcoming_meetings",
                 "upcoming_meetings", "data.summary_report.upcoming_meetings", "data.summary_report.total_meetings")))
             .Add("items", Ui.Stat("Contacts", J.Str(dash, "data.total_user_contacts", "total_user_contacts", "data.contacts")))
             .Add("items", Ui.Stat("Recordings", J.Str(dash, "data.total_user_recordings", "total_user_recordings", "data.recordings"))));

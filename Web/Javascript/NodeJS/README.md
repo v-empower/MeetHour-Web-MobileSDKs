@@ -29,9 +29,11 @@ npm start              # http://localhost:3000
 
 `npm test` checks every page without credentials, the `/api` routes, CORS and the webhook signature check, and runs the Webinars page against a fake Meet Hour API (every tab renders, every form calls the right endpoint, the banner goes as multipart, in a second call when the save clears a list, the CSV export downloads as `registrants-<id>.csv`, and `/api` passes browser uploads and the CSV through).
 
-> **SDK version.** Until the v1.2 SDK release is on npm, `package.json` installs it from `vendor/meet-hour-react-web-sdk-2.1.0.tgz`, a pack of
-> the SDK's `feat/v1.2-full-coverage` branch (https://github.com/v-empower/meet-hour-react-web-sdk/pull/5, commit `1e9903c`). After the release, replace that line with
-> `"meet-hour-react-web-sdk": "^2.1.0"` and delete `vendor/`.
+> **SDK version.** Until 2.1.0 is on npm (npm still has 2.0.5), `package.json` installs the SDK from
+> `vendor/meet-hour-react-web-sdk-2.1.0.tgz`, a pack of its v1.2 work
+> (https://github.com/v-empower/meet-hour-react-web-sdk/pull/5, commit `1e9903c`, since merged into the SDK's `master`).
+> The pack predates the Full HD / Ultra HD meeting options that the SDK's `master` gained later (pull #7). After the
+> release, replace that line with `"meet-hour-react-web-sdk": "^2.1.0"` and delete `vendor/`.
 
 ## Configuration (`.env`)
 
@@ -95,6 +97,16 @@ developer's machine. In production, put your own user sign-in in front of these 
 - `lib/meethour.js`: the connection (SDK client, login, token refresh, request log for the API calls panel).
 - `lib/api-proxy.js`: the `/api` backend. `lib/webhooks.js`: receiver and event store. `lib/webinar.js`: webinar request bodies and answer parsing.
 - `views/`: EJS templates built from `Web/_shared/layout.html`.
+
+## Screenshots
+
+Connected to an account with sample data:
+
+| Home | Meetings |
+|---|---|
+| ![Home](screenshots/home.png) | ![Meetings](screenshots/meetings.png) |
+| **Schedule** | **Join** |
+| ![Schedule](screenshots/schedule.png) | ![Join](screenshots/join.png) |
 
 ## Rules this example follows
 

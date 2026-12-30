@@ -54,8 +54,23 @@ Every web example uses the same UI (`Web/_shared/`, see [the page spec](Web/_sha
 | | Android (Java, Kotlin) | [Mobile/Native/android](Mobile/Native/android) | [Maven](https://repo.meethour.io/maven/releases/) |
 | | iOS (Swift, Objective-C) | [Mobile/Native/ios](Mobile/Native/ios) | [CocoaPods](https://cocoapods.org/pods/MeetHourSDK) |
 
-Folders for the new stacks (Node.js, Sails.js, CodeIgniter, WordPress, FastAPI, Spring Boot) arrive in their own pull requests.
-   
+Every example installs its Meet Hour SDK from the SDK's `master` branch until the 1.2 releases are published; each
+example's README has its setup steps, `.env` keys and screenshots.
+
+## Screenshots
+
+The same screens in every web example (shown here: the Node.js example, with sample data).
+
+| Home | Meetings |
+|---|---|
+| ![Home](docs/screenshots/home.png) | ![Meetings](docs/screenshots/meetings.png) |
+| **Schedule** | **Join** |
+| ![Schedule](docs/screenshots/schedule.png) | ![Join](docs/screenshots/join.png) |
+| **Contacts** | **Recordings** |
+| ![Contacts](docs/screenshots/contacts.png) | ![Recordings](docs/screenshots/recordings.png) |
+| **Analytics** | **Webinars** |
+| ![Analytics](docs/screenshots/analytics.png) | ![Webinars](docs/screenshots/webinars.png) |
+
 # MeetHour API, SDK & Examples
 
 1. SDK Example Link - https://github.com/v-empower/MeetHour-Web-MobileSDKs
@@ -64,14 +79,17 @@ Folders for the new stacks (Node.js, Sails.js, CodeIgniter, WordPress, FastAPI, 
 
 # Libraries & SDK
 1. Android Maven - [https://repo.meethour.io/maven/releases/](https://repo.meethour.io/maven/releases/)
-2. iOS Cocoapods - [https://cocoapods.org/pods/MeetHourSDK](https://cocoapods.org/pods/MeetHourSDK)
-3. React Web NPM - [https://www.npmjs.com/package/meet-hour-react-web-sdk](https://www.npmjs.com/package/meet-hour-react-web-sdk)
-4. React Native NPM - [https://www.npmjs.com/package/react-native-meet-hour-sdk](https://www.npmjs.com/package/react-native-meet-hour-sdk)
-5. PHP SDK - [https://packagist.org/packages/meethour/php-sdk](https://packagist.org/packages/meethour/php-sdk)
-5. Flutter Pub Dev - [https://pub.dev/packages/meet_hour](https://pub.dev/packages/meet_hour)
-6. Python SDK - [https://pypi.org/project/pymeethour/](https://pypi.org/project/pymeethour/)
-7. DOT NET SDK - [https://www.nuget.org/packages/meethour](https://www.nuget.org/packages/meethour)
-8. Java SDK - [https://github.com/v-empower/MeetHour-Java-SDK](https://github.com/v-empower/MeetHour-Java-SDK)
+2. iOS CocoaPods - [https://cocoapods.org/pods/MeetHourSDK](https://cocoapods.org/pods/MeetHourSDK)
+3. iOS / macOS REST SDK (Swift) - [https://github.com/v-empower/MeetHour-Swift-SDK](https://github.com/v-empower/MeetHour-Swift-SDK)
+4. React Web NPM - [https://www.npmjs.com/package/meet-hour-react-web-sdk](https://www.npmjs.com/package/meet-hour-react-web-sdk)
+5. Angular SDK - [https://github.com/v-empower/MeetHour-Angular-SDK](https://github.com/v-empower/MeetHour-Angular-SDK)
+6. React Native NPM - [https://www.npmjs.com/package/react-native-meet-hour-sdk](https://www.npmjs.com/package/react-native-meet-hour-sdk)
+7. Flutter Pub Dev - [https://pub.dev/packages/meet_hour](https://pub.dev/packages/meet_hour)
+8. PHP SDK - [https://packagist.org/packages/meethour/php-sdk](https://packagist.org/packages/meethour/php-sdk)
+9. WordPress plugin - [https://github.com/v-empower/MeetHour-WordPress-Plugin](https://github.com/v-empower/MeetHour-WordPress-Plugin)
+10. Python SDK - [https://pypi.org/project/pymeethour/](https://pypi.org/project/pymeethour/)
+11. DOT NET SDK - [https://www.nuget.org/packages/meethour](https://www.nuget.org/packages/meethour)
+12. Java SDK - [https://github.com/v-empower/MeetHour-Java-SDK](https://github.com/v-empower/MeetHour-Java-SDK)
 
 For any issues or queries raise a issue in Github or send us an email to hello@meethour.io or have Live Chat with our technical team at - https://bit.ly/35fVHZO
 

@@ -87,6 +87,17 @@ SDK comes from Packagist (`^1.2`). To fetch the plugin again: `docker compose ru
   with connection badge and theme toggle) around WordPress content. `theme/assets` holds the shared UI kit, copied by
   `Web/_shared/sync.sh`. No CSS framework.
 
+## Screenshots
+
+Taken with sample data, signed in as a sample account. The Meeting and Webinar pages embed the live Meet Hour
+conference in an iframe, so they are not shown here.
+
+| Home | Settings & token (wp-admin) |
+|---|---|
+| ![Home](screenshots/home.png) | ![Settings and access token](screenshots/settings.png) |
+| **Meetings (wp-admin)** | **Schedule Meeting (wp-admin)** |
+| ![Meetings](screenshots/meetings.png) | ![Schedule Meeting](screenshots/schedule.png) |
+
 ## Links
 
 - Plugin: <https://github.com/v-empower/MeetHour-WordPress-Plugin>

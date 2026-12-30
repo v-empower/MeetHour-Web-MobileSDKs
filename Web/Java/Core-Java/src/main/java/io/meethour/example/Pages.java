@@ -53,7 +53,7 @@ public final class Pages {
         p.add(nextMeeting(J.list(upcoming, "meetings")));
         p.add(quickActions());
         p.add(Ui.stats()
-                .add("items", Ui.stat("Upcoming meetings", J.str(dash, "data.upcoming_meetings", "data.total_upcoming_meetings",
+                .add("items", Ui.stat("Upcoming meetings", J.str(dash, "data.total_upcoming_meeting", "data.upcoming_meetings", "data.total_upcoming_meetings",
                         "upcoming_meetings", "data.summary_report.upcoming_meetings", "data.summary_report.total_meetings")))
                 .add("items", Ui.stat("Contacts", J.str(dash, "data.total_user_contacts", "total_user_contacts", "data.contacts")))
                 .add("items", Ui.stat("Recordings", J.str(dash, "data.total_user_recordings", "total_user_recordings", "data.recordings"))));
