@@ -42,7 +42,7 @@ Stop: `docker compose down` (add `-v` to delete the site and database).
 
 The `plugin` service clones the plugin from its pull request branch (`PLUGIN_REF`, default `feat/php-sdk-1.2`, plugin
 1.1.0) and installs its Composer packages. Until `meethour/php-sdk` 1.2.0 is on Packagist, it installs the SDK from the
-SDK's `feat/v1.2-full-coverage` branch (`SDK_REF`), resolving from the plugin's `composer.json` (its `composer.lock`
+SDK's `master` branch (`SDK_REF`, where 1.2 is merged), resolving from the plugin's `composer.json` (its `composer.lock`
 predates SDK 1.2). After both releases, `PLUGIN_REF` becomes the release tag and the
 SDK comes from Packagist (`^1.2`). To fetch the plugin again: `docker compose run --rm -e REFRESH=1 plugin`.
 

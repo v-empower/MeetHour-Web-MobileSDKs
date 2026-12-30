@@ -15,8 +15,8 @@ The [Flutter web example](../../Web/Flutter) runs this same app.
 | Android | 7.0 (API 24) | API 36 |
 | iOS | 15.1 | Xcode 27 |
 
-`meet_hour` 5.1.0 adds `MeetHourClient`. Until it is on pub.dev, `pubspec.yaml` takes it from the SDK's pull
-request branch (`feat/v1.2-full-coverage`); then replace that block with `meet_hour: ^5.1.0`.
+`meet_hour` 5.1.0 adds `MeetHourClient`. Until it is on pub.dev, `pubspec.yaml` takes it from the SDK's
+`master` branch (5.1.0 is merged there); then replace that block with `meet_hour: ^5.1.0`.
 
 ## Setup
 
