@@ -23,7 +23,6 @@ public static class Pages
     public static async Task<Page> Home(Ctx ctx)
     {
         var p = new Page("home", "Welcome", "Connect your Meet Hour developer account, then schedule your first meeting.");
-        p.Action(Ui.Link("Next: schedule a meeting", "schedule"));
         var c = await Client(ctx);
         var status = Ui.Card("Connection", "");
         var kv = Ui.Kv();
@@ -33,10 +32,14 @@ public static class Pages
             kv.Add("items", Ui.Item("Status", "Not connected"));
             kv.Add("items", Ui.Item("Next step", "Add your client ID, client secret, username and password in Settings."));
             status.Child(Ui.Buttons().Add("items", Ui.Link("Open Settings", "settings")));
-            return p.Add(Ui.NotConnected()).Add(status).Add(NextSteps());
+            return p.Add(Ui.NotConnected()).Add(QuickActions()).Add(status);
         }
         var me = await ctx.Call("account.getUserDetails", new { }, () => c.Account.GetUserDetailsAsync());
         var dash = await ctx.Call("account.getDashboard", new { }, () => c.Account.GetDashboardAsync());
+        var uq = D("limit", PageSize, "page", 1);
+        var upcoming = await ctx.Call("meetings.upcomingMeetings", uq, () => c.Meetings.UpcomingMeetingsAsync(uq));
+        p.Add(NextMeeting(J.List(upcoming, "meetings")));
+        p.Add(QuickActions());
         p.Add(Ui.Stats()
             .Add("items", Ui.Stat("Upcoming meetings", J.Str(dash, "data.upcoming_meetings", "data.total_upcoming_meetings",
                 "upcoming_meetings", "data.summary_report.upcoming_meetings", "data.summary_report.total_meetings")))
@@ -47,15 +50,34 @@ public static class Pages
         kv.Add("items", Ui.Item("E-mail", ctx.Conn.Email));
         kv.Add("items", Ui.Item("Plan", J.Str(me, "data.subscription_name", "subscription_name")));
         kv.Add("items", Ui.Item("Time zone", J.Str(me, "data.timezone", "timezone")));
-        return p.Add(status).Add(NextSteps());
+        return p.Add(status);
     }
 
-    private static Ui.C NextSteps() => Ui.Card("Next steps", "").Child(Ui.Buttons()
-        .Add("items", Ui.Link("Schedule a meeting", "schedule"))
-        .Add("items", Ui.Link("Join a meeting", "join").Set("style", "secondary"))
-        .Add("items", Ui.Link("Add contacts", "contacts").Set("style", "secondary"))
-        .Add("items", Ui.Link("Set up webhooks", "webhooks").Set("style", "secondary"))
-        .Add("items", Ui.Link("Try the API Explorer", "explorer").Set("style", "secondary")));
+    /// <summary>The earliest upcoming meeting as the blue card, or "No upcoming meetings".</summary>
+    private static Ui.C NextMeeting(List<JsonElement> upcoming)
+    {
+        JsonElement? next = null;
+        foreach (var mt in upcoming)
+        {
+            var st = J.Str(mt, "start_time");
+            if (next == null || (st != "" && string.CompareOrdinal(st, J.Str(next, "start_time")) < 0)) next = mt;
+        }
+        if (next == null)
+            return Ui.NextMeeting("Next meeting", "No upcoming meetings", "Schedule one and it shows up here.")
+                .Add("actions", Ui.Link("Schedule a meeting", "schedule").Set("style", "light").Set("icon", "plus"));
+        var id = J.Str(next, "meeting_id");
+        var w = WhenParts(next.Value);
+        var meta = w[0] + (w[1] == "" ? "" : " · " + w[1]) + " · " + id;
+        return Ui.NextMeeting("Next meeting", J.Str(next, "topic", "meeting_name"), meta)
+            .Add("actions", Ui.Link("Join now", "join?meeting_id=" + Enc(id) + PcodeParam(next.Value)).Set("style", "light").Set("icon", "join"))
+            .Add("actions", Ui.Link("All meetings", "meetings").Set("style", "secondary"));
+    }
+
+    private static Ui.C QuickActions() => Ui.QuickActions()
+        .Add("items", Ui.Quick("Schedule a meeting", "Now or for later", "schedule", "schedule", "light"))
+        .Add("items", Ui.Quick("Join a meeting", "By meeting ID", "join", "join", "warning"))
+        .Add("items", Ui.Quick("Contacts", "People you invite", "contacts", "contacts", "success"))
+        .Add("items", Ui.Quick("Recordings", "Cloud recordings", "recordings", "recordings", "violet"));
 
     // ==================================================================================================== Settings
 
@@ -165,16 +187,14 @@ public static class Pages
                 "archived" => c.Meetings.ArchivedMeetingsAsync(q),
                 _ => c.Meetings.UpcomingMeetingsAsync(q),
             });
-            var table = Ui.Table("Topic", "Starts", "Duration", "Type", "");
+            var table = Ui.Meetings().Set("note", "Times are in each meeting's time zone.");
             foreach (var mt in J.List(res, "meetings"))
             {
                 var id = J.Str(mt, "meeting_id");
-                var row = Ui.Row();
-                row.Add("cells", Ui.Cell(J.Str(mt, "topic", "meeting_name")).Set("sub", id).Set("subMono", true));
-                row.Add("cells", Ui.Cell(When(J.Str(mt, "start_time", "meeting_date"))).Set("sub", J.Str(mt, "timezone")));
-                row.Add("cells", Ui.Cell(Duration(mt)));
-                row.Add("cells", Ui.Cell("").Set("badge", Recurring(mt)));
                 var mine = IsOrganizer(ctx, mt);
+                var w = WhenParts(mt);
+                var row = Ui.MeetingRow(w[0], w[1], J.Str(mt, "topic", "meeting_name"), "meetings?view=" + Enc(id), id,
+                    J.Truthy(J.At(mt, "is_recurring")), mine);
                 if (l[0] != "completed" && l[0] != "archived")
                     row.Add("actions", Ui.Link("Join", "join?meeting_id=" + Enc(id) + PcodeParam(mt)).Set("sm", true));
                 row.Add("actions", Ui.Link("View", "meetings?view=" + Enc(id)).Set("style", "secondary").Set("sm", true));
@@ -185,13 +205,13 @@ public static class Pages
                         row.Add("actions", Ui.Link("Edit", "schedule?meeting_id=" + Enc(id)).Set("style", "secondary").Set("sm", true));
                     if (l[0] != "archived")
                         row.Add("actions", Ui.Post("Archive", "meetings", H("op", "archive", "id", J.Str(mt, "id"), "tab", l[0]),
-                            "Archive this meeting?").Set("style", "ghost").Set("sm", true));
+                            "Archive this meeting?").Set("style", "secondary").Set("sm", true));
                     row.Add("actions", Ui.Post("Delete", "meetings", H("op", "delete", "meeting_id", id, "tab", l[0]),
-                        "Delete this meeting? This can't be undone.").Set("style", "ghost").Set("sm", true));
+                        "Delete this meeting? This can't be undone.").Set("style", "danger-outline").Set("sm", true));
                 }
                 else if (l[0] == "upcoming")
                     row.Add("actions", Ui.Post("Decline", "meetings", H("op", "decline", "meeting_id", id, "tab", l[0]),
-                        "Decline this invitation? The organizer is told.").Set("style", "ghost").Set("sm", true));
+                        "Decline this invitation? The organizer is told.").Set("style", "danger-outline").Set("sm", true));
                 table.Add("rows", row);
             }
             table.Set("emptyState", Ui.Empty(l[3], l[4]));
@@ -283,10 +303,10 @@ public static class Pages
             .Add("items", Ui.Link("Analytics", "analytics?meeting_id=" + Enc(meetingId)).Set("style", "secondary"));
         if (IsOrganizer(ctx, mt))
             buttons.Add("items", Ui.Link("Edit", "schedule?meeting_id=" + Enc(meetingId)).Set("style", "secondary"))
-                .Add("items", Ui.Post("Archive", "meetings", H("op", "archive", "id", J.Str(mt, "id")), "Archive this meeting?").Set("style", "ghost"))
-                .Add("items", Ui.Post("Delete", "meetings", H("op", "delete", "meeting_id", meetingId), "Delete this meeting? This can't be undone.").Set("style", "ghost"));
+                .Add("items", Ui.Post("Archive", "meetings", H("op", "archive", "id", J.Str(mt, "id")), "Archive this meeting?").Set("style", "secondary"))
+                .Add("items", Ui.Post("Delete", "meetings", H("op", "delete", "meeting_id", meetingId), "Delete this meeting? This can't be undone.").Set("style", "danger-outline"));
         else
-            buttons.Add("items", Ui.Post("Decline", "meetings", H("op", "decline", "meeting_id", meetingId), "Decline this invitation? The organizer is told.").Set("style", "ghost"));
+            buttons.Add("items", Ui.Post("Decline", "meetings", H("op", "decline", "meeting_id", meetingId), "Decline this invitation? The organizer is told.").Set("style", "danger-outline"));
         card.Child(buttons);
         p.Add(card);
 
@@ -405,7 +425,7 @@ public static class Pages
         var settings = J.Obj(null);
         if (editing)
         {
-            p.Set("subtitle", "Edit the meeting and save it.");
+            p.Set("subtitle", "Edit meeting " + meetingId + " and save it.");
             var q = D("meeting_id", meetingId);
             var res = await ctx.Call("meetings.viewMeeting", q, () => c.Meetings.ViewMeetingAsync(q));
             var mt = J.Obj(res, "meeting", "data.meeting", "data");
@@ -443,20 +463,44 @@ public static class Pages
         var contacts = await ctx.Call("contacts.listContacts", cq, () => c.Contacts.ListContactsAsync(cq));
 
         var f = Ui.Form(editing ? "schedule?meeting_id=" + Enc(meetingId) : "schedule", "post", editing ? "Save meeting" : "Schedule a meeting");
-        f.Set("cancel", "meetings");
-        f.Add("items", Ui.FormRow()
+        f.Set("cancel", "meetings").Set("cls", "mh-schedule-main");
+        var basics = Ui.Section(1, "Basics");
+        basics.Add("items", Ui.FormRow()
             .Add("items", Ui.Field("text", "meeting_name", "Meeting name", v["meeting_name"]).Set("required", true).Set("placeholder", "Weekly sync"))
             .Add("items", Ui.Field("text", "passcode", "Passcode", v["passcode"]).Set("required", !editing).Set("minlength", 6)));
-        f.Add("items", Ui.Field("textarea", "agenda", "Agenda", v["agenda"]));
+        basics.Add("items", Ui.Field("textarea", "agenda", "Agenda", v["agenda"]));
+        f.Add("items", basics);
+
         var hours = Enumerable.Range(0, 13).Select(h => Ui.Option(h.ToString(CultureInfo.InvariantCulture), h + " h")).ToList();
-        f.Add("items", Ui.FormRow()
+        var when = Ui.Section(2, "When");
+        when.Add("items", Ui.FormRow()
             .Add("items", Ui.Field("date", "date", "Date", v["date"]).Set("required", true))
             .Add("items", Ui.Field("time", "time", "Time", v["time"]).Set("required", true))
             .Add("items", Ui.Select("duration_hr", "Hours", v["duration_hr"], hours))
             .Add("items", Ui.Select("duration_min", "Minutes", v["duration_min"], Ui.Options("0", "0 min", "15", "15 min", "30", "30 min", "45", "45 min")))
             .Add("items", Ui.Select("timezone", "Time zone", v["timezone"], tzOptions)));
 
-        var people = Ui.Fieldset("Participants and moderators");
+        var rep = Ui.Fieldset("Repeat");
+        rep.Add("items", Ui.FormRow()
+            .Add("items", Ui.Select("recurring_type", "Repeats", v["recurring_type"],
+                Ui.Options("", "Does not repeat", "daily", "Daily", "weekly", "Weekly", "monthly", "Monthly")))
+            .Add("items", Ui.Field("number", "repeat_interval", "Every", v["repeat_interval"]).Set("min", 1).Set("max", 15))
+            .Add("items", Ui.Select("endBy", "Ends", v["endBy"],
+                Ui.Options("END_DATETIME", "On a date", "END_TIMES", "After a number of times")))
+            .Add("items", Ui.Field("date", "end_date_time", "End date", v["end_date_time"]))
+            .Add("items", Ui.Field("number", "end_times", "Times", v["end_times"]).Set("min", 1)));
+        var days = Ui.Checks().Set("label", "Weekdays (weekly)");
+        string[] names = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+        for (var i = 0; i < 7; i++)
+            days.Add("items", Ui.Check("weeklyWeekDays", (i + 1).ToString(CultureInfo.InvariantCulture), names[i], chosenDays.Contains((i + 1).ToString(CultureInfo.InvariantCulture))));
+        rep.Add("items", days);
+        rep.Add("items", Ui.FormRow()
+            .Add("items", Ui.Field("number", "monthlyByDay", "Day of month (monthly)", v["monthlyByDay"]).Set("min", 1).Set("max", 31)));
+        rep.Set("hint", "Weekly needs at least one weekday. An end date can be at most 3 months ahead.");
+        when.Add("items", rep);
+        f.Add("items", when);
+
+        var people = Ui.Section(3, "People");
         var cl = J.List(contacts, "contacts");
         if (cl.Count == 0) people.Set("hint", "No contacts yet. Add some on the Contacts page to invite them.");
         else
@@ -477,48 +521,26 @@ public static class Pages
         }
         f.Add("items", people);
 
-        var rep = Ui.Fieldset("Repeat");
-        rep.Add("items", Ui.FormRow()
-            .Add("items", Ui.Select("recurring_type", "Repeats", v["recurring_type"],
-                Ui.Options("", "Does not repeat", "daily", "Daily", "weekly", "Weekly", "monthly", "Monthly")))
-            .Add("items", Ui.Field("number", "repeat_interval", "Every", v["repeat_interval"]).Set("min", 1).Set("max", 15))
-            .Add("items", Ui.Select("endBy", "Ends", v["endBy"],
-                Ui.Options("END_DATETIME", "On a date", "END_TIMES", "After a number of times")))
-            .Add("items", Ui.Field("date", "end_date_time", "End date", v["end_date_time"]))
-            .Add("items", Ui.Field("number", "end_times", "Times", v["end_times"]).Set("min", 1)));
-        var days = Ui.Checks().Set("label", "Weekdays (weekly)");
-        string[] names = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
-        for (var i = 0; i < 7; i++)
-            days.Add("items", Ui.Check("weeklyWeekDays", (i + 1).ToString(CultureInfo.InvariantCulture), names[i], chosenDays.Contains((i + 1).ToString(CultureInfo.InvariantCulture))));
-        rep.Add("items", days);
-        rep.Add("items", Ui.FormRow()
-            .Add("items", Ui.Field("number", "monthlyByDay", "Day of month (monthly)", v["monthlyByDay"]).Set("min", 1).Set("max", 31)));
-        rep.Set("hint", "Weekly needs at least one weekday. An end date can be at most 3 months ahead.");
-        f.Add("items", rep);
-
         var post = ctx.IsPost;
         var opts = ctx.Params("options");
         bool On(string key) => J.Truthy(J.At(settings, key));
-        var o = Ui.Fieldset("Options");
-        o.Add("items", Ui.Checks()
+        var tools = Ui.Section(4, "Meeting tools");
+        tools.Add("items", Ui.Tools()
+            .Add("items", Ui.Tool("options", "WHITE_BOARD", "Whiteboard", post ? opts.Contains("WHITE_BOARD") : !editing || On("WHITE_BOARD"), "W", ""))
+            .Add("items", Ui.Tool("options", "LIVEPAD", "LivePad", post ? opts.Contains("LIVEPAD") : !editing || On("LIVEPAD"), "L", "warning"))
+            .Add("items", Ui.Tool("presentation_mode", "1", "Presentation mode", post ? ctx.Param("presentation_mode") != "" : !editing || OnOff(settings, "PRESENTATION_MODE") == "On", "P", "success"))
+            .Add("items", Ui.Tool("share_audio", "1", "Share audio", post ? ctx.Param("share_audio") != "" : !editing || OnOff(settings, "SHARE_AUDIO") == "On", "A", "violet"))
+            .Add("items", Ui.Tool("share_video", "1", "Share video", post ? ctx.Param("share_video") != "" : !editing || OnOff(settings, "SHARE_VIDEO") == "On", "V", "")));
+        tools.Add("items", Ui.Checks()
             .Add("items", Ui.Check("options", "ALLOW_GUEST", "Guest join", post ? opts.Contains("ALLOW_GUEST") : !editing || On("ALLOW_GUEST")))
             .Add("items", Ui.Check("options", "ENABLE_LOBBY", "Lobby", post ? opts.Contains("ENABLE_LOBBY") : On("ENABLE_LOBBY")))
             .Add("items", Ui.Check("options", "JOIN_ANYTIME", "Join anytime", post ? opts.Contains("JOIN_ANYTIME") : !editing || On("JOIN_ANYTIME")))
             .Add("items", Ui.Check("send_calendar_invite", "1", "Send calendar invite", !post || ctx.Param("send_calendar_invite") != "")));
-        o.Add("items", Ui.FormRow().Add("items", Ui.Select("default_recording_storage", "Recording storage",
+        tools.Add("items", Ui.FormRow().Add("items", Ui.Select("default_recording_storage", "Recording storage",
             ctx.Param("default_recording_storage", "Local"), Ui.Options("Local", "Meet Hour cloud", "Dropbox", "Dropbox", "OneDrive", "OneDrive", "Custom", "Custom (S3)"))));
-        f.Add("items", o);
-
-        var tools = Ui.Fieldset("Meeting tools");
-        tools.Add("items", Ui.Checks()
-            .Add("items", Ui.Check("options", "WHITE_BOARD", "Whiteboard", post ? opts.Contains("WHITE_BOARD") : !editing || On("WHITE_BOARD")))
-            .Add("items", Ui.Check("options", "LIVEPAD", "LivePad", post ? opts.Contains("LIVEPAD") : !editing || On("LIVEPAD")))
-            .Add("items", Ui.Check("presentation_mode", "1", "Presentation mode", post ? ctx.Param("presentation_mode") != "" : !editing || OnOff(settings, "PRESENTATION_MODE") == "On"))
-            .Add("items", Ui.Check("share_audio", "1", "Share audio", post ? ctx.Param("share_audio") != "" : !editing || OnOff(settings, "SHARE_AUDIO") == "On"))
-            .Add("items", Ui.Check("share_video", "1", "Share video", post ? ctx.Param("share_video") != "" : !editing || OnOff(settings, "SHARE_VIDEO") == "On")));
         tools.Set("hint", "Unchecked tools are sent as 0. Moderators always have Presentation mode, Share audio and Share video in the meeting.");
         f.Add("items", tools);
-        return p.Add(Ui.Card(editing ? "Edit meeting " + meetingId : "New meeting", "").Child(f));
+        return p.Add(f);
     }
 
     /// <summary>The scheduleMeeting / editMeeting body from the form.</summary>
@@ -564,15 +586,18 @@ public static class Pages
         }
         var asRole = ctx.Param("as");
         var c = await Client(ctx);
+        var layout = Ui.JoinLayout();
         if (meetingId != "" && asRole != "")
         {
             var jwt = "";
             var pcode = ctx.Param("pcode");
+            JsonElement? viewed = null;
             if (c != null && pcode == "")
             {
                 var q = D("meeting_id", meetingId);
                 var view = await ctx.Call("meetings.viewMeeting", q, () => c.Meetings.ViewMeetingAsync(q));
                 pcode = J.Str(view, "meeting.pcode", "data.meeting.pcode", "meeting.encrypted_passcode");
+                viewed = J.Obj(view, "meeting", "data.meeting");
             }
             if (asRole != "guest")
             {
@@ -587,18 +612,35 @@ public static class Pages
             }
             if (ctx.Conn.ApiKey == "")
                 p.Add(Ui.Alert("warning", "No API key", "Set MEETHOUR_API_KEY (or the API key in Settings) to load the conference script."));
+            var topic = viewed == null ? "" : J.Str(viewed, "topic", "meeting_name");
+            var meta = meetingId;
+            if (viewed != null && J.Str(viewed, "start_time") != "")
+            {
+                var w = WhenParts(viewed.Value);
+                meta = w[0] + (w[1] == "" ? "" : " · " + w[1]) + " · " + meetingId;
+            }
+            layout.Add("side", Ui.Summary("Meeting", topic == "" ? meetingId : topic, meta).Set("href", "join").Set("linkLabel", "Join another meeting"));
+            var asLabel = asRole == "guest" ? "Guest (no JWT)" : asRole == "participant" ? "Participant (contact JWT)" : "Moderator (JWT for your account)";
+            layout.Add("side", Ui.Kv().Add("items", Ui.Item("Joined as", asLabel)));
             if (asRole == "guest" || jwt != "")
             {
-                p.Add(Ui.Make("conference").Set("domain", ConferenceDomain).Set("room", meetingId).Set("jwt", jwt)
+                layout.Add("stage", Ui.Make("conference").Set("domain", ConferenceDomain).Set("room", meetingId).Set("jwt", jwt)
                     .Set("pcode", pcode).Set("apiKey", ctx.Conn.ApiKey).Set("script", ConferenceScript + "?apiKey=" + Enc(ctx.Conn.ApiKey)));
             }
-            return p.Add(Ui.Buttons().Add("items", Ui.Link("Join another meeting", "join").Set("style", "secondary")));
+            else
+            {
+                layout.Set("emptyTitle", "The meeting could not be opened").Set("emptyText", "No token came back for this choice. See the API calls below, then try again.");
+            }
+            return p.Add(layout);
         }
-        var f = Ui.Form("join", "get", "Join");
+        var f = Ui.Form("join", "get", "Join").Set("submitCls", "mh-btn-lg mh-btn-block");
         f.Add("items", Ui.Field("text", "meeting_id", "Meeting ID or join link", meetingId).Set("required", true).Set("placeholder", "MH1234567890"));
         if (ctx.Param("pcode") != "") f.Add("items", Ui.Field("hidden", "pcode", "", ctx.Param("pcode")));
-        f.Add("items", Ui.Select("as", "Join as", "moderator",
-            Ui.Options("moderator", "Moderator (JWT for your account)", "participant", "Participant (JWT for a contact)", "guest", "Guest (no JWT)")));
+        var initials = Ui.Initials(Regex.Replace(ctx.Conn.Email, "[@._-]+", " "));
+        f.Add("items", Ui.People("Join as")
+            .Add("items", Ui.Person("as", "moderator", "You (moderator)", "JWT for your account from meetings.generateJwt", initials, "", true))
+            .Add("items", Ui.Person("as", "participant", "A contact (participant)", "JWT for the contact you choose below", "PA", "success", false))
+            .Add("items", Ui.Person("as", "guest", "Guest", "No JWT · name asked in the meeting", "G", "warning", false)));
         var contactOptions = new List<Ui.C> { Ui.Option("", "Choose a contact") };
         if (c != null)
         {
@@ -611,7 +653,10 @@ public static class Pages
         if (c == null)
             p.Add(Ui.Alert("warning", "Not connected", "You can still join as a guest. Connect in Settings to join as moderator or participant.")
                 .Set("href", "settings").Set("linkLabel", "Open Settings"));
-        return p.Add(Ui.Card("Meeting", "").Child(f));
+        layout.Add("side", Ui.Summary("Meeting", meetingId == "" ? "Choose a meeting" : meetingId,
+            meetingId == "" ? "Enter a meeting ID or paste a join link." : "Pick who you join as, then Join."));
+        layout.Add("side", f);
+        return p.Add(layout);
     }
 
     // ==================================================================================================== Contacts
@@ -1528,6 +1573,28 @@ public static class Pages
             : DateTime.TryParseExact(apiDateTime.Trim(), new[] { "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)
             ? t.ToString("d MMM yyyy, hh:mm tt", CultureInfo.InvariantCulture)
             : apiDateTime;
+
+    /// <summary>
+    /// The When column: ["Today" / "Tomorrow" / "Tue, 23 Dec", "6:30 PM · 1 h 30 min"] in the meeting's time zone.
+    /// The API's start_time ("Y-m-d H:i:s") is UTC.
+    /// </summary>
+    public static string[] WhenParts(JsonElement mt) =>
+        WhenParts(J.Str(mt, "start_time"), J.Str(mt, "timezone"), Duration(mt), DateTimeOffset.UtcNow);
+
+    public static string[] WhenParts(string utcStart, string timezone, string length, DateTimeOffset now)
+    {
+        if (timezone == "" || !TimeZoneInfo.TryFindSystemTimeZoneById(timezone, out var zone)) zone = TimeZoneInfo.Utc;
+        if (!DateTime.TryParseExact(utcStart.Trim(), new[] { "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm" }, CultureInfo.InvariantCulture,
+                DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var utc))
+            return new[] { utcStart == "" ? "—" : utcStart, length };
+        var t = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone);
+        var today = TimeZoneInfo.ConvertTimeFromUtc(now.UtcDateTime, zone).Date;
+        var day = t.Date == today ? "Today"
+            : t.Date == today.AddDays(1) ? "Tomorrow"
+            : t.ToString(t.Year == today.Year ? "ddd, d MMM" : "ddd, d MMM yyyy", CultureInfo.InvariantCulture);
+        var time = t.ToString("h:mm tt", CultureInfo.InvariantCulture);
+        return new[] { day, length == "" ? time : time + " · " + length };
+    }
 
     /// <summary>"2026-12-24" -> "24-12-2026" (the API accepts d-m-Y).</summary>
     public static string Dmy(string isoDate) =>

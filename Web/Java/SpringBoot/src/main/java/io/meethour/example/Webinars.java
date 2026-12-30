@@ -66,34 +66,36 @@ public final class Webinars {
         }
         t.set("emptyState", Ui.empty("No webinars yet", "Schedule one below."));
         p.add(Ui.card("Webinars", "").child(t));
-        p.add(Ui.card("Schedule a webinar", "").child(scheduleForm(ctx)));
+        p.add(Ui.text("Schedule a webinar").set("heading", true));
+        p.add(scheduleForm(ctx));
         return p;
     }
 
     static Ui.C scheduleForm(Ctx ctx) {
         java.time.LocalDateTime start = java.time.LocalDateTime.now().plusDays(1).withMinute(0).withSecond(0).withNano(0);
-        Ui.C f = Ui.form("webinars", "post", "Schedule webinar");
+        Ui.C f = Ui.form("webinars", "post", "Schedule webinar").set("cls", "mh-schedule-main");
         f.add("items", Ui.field("hidden", "op", "", "schedule"));
-        f.add("items", Ui.formRow()
+        f.add("items", Ui.section(1, "Basics")
                 .add("items", Ui.field("text", "title", "Title", "").set("required", true))
-                .add("items", Ui.field("text", "timezone", "Time zone", "UTC").set("required", true)));
-        f.add("items", Ui.formRow()
-                .add("items", Ui.field("datetime-local", "startAt", "Starts", start.toString().substring(0, 16)).set("required", true))
-                .add("items", Ui.field("datetime-local", "endAt", "Ends", start.plusHours(1).toString().substring(0, 16)).set("required", true)));
-        f.add("items", Ui.field("textarea", "people", "People (one per line: name, e-mail, role)", "")
-                .set("placeholder", "Anna Lee, anna@example.com, panelist\nRaj Kumar, raj@example.com, presenter")
-                .set("hint", "Roles: moderator, panelist, presenter, participant, visitor."));
-        f.add("items", Ui.field("url", "videoUrl", "Video URL (optional)", "").set("hint", "A pre-recorded video to play instead of a live stage."));
-        Ui.C reg = Ui.fieldset("Registration");
-        reg.add("items", Ui.formRow()
-                .add("items", Ui.select("registration_mode", "Registration", "none",
-                        Ui.options("none", "No registration", "page", "Meet Hour registration page", "external", "External registration")))
-                .add("items", Ui.field("number", "registration_capacity", "Capacity", "").set("min", 1).set("hint", "Leave empty for no limit."))
-                .add("items", Ui.field("url", "registration_external_url", "External registration URL", "")));
-        f.add("items", reg);
-        f.add("items", Ui.checks()
-                .add("items", Ui.check("visitors", "1", "Audience (visitors: watch without joining the stage)", true))
-                .add("items", Ui.check("notify", "1", "Notify people (e-mail their role links)", false)));
+                .add("items", Ui.field("url", "videoUrl", "Video URL (optional)", "").set("hint", "A pre-recorded video to play instead of a live stage.")));
+        f.add("items", Ui.section(2, "When")
+                .add("items", Ui.formRow()
+                        .add("items", Ui.field("datetime-local", "startAt", "Starts", start.toString().substring(0, 16)).set("required", true))
+                        .add("items", Ui.field("datetime-local", "endAt", "Ends", start.plusHours(1).toString().substring(0, 16)).set("required", true))
+                        .add("items", Ui.field("text", "timezone", "Time zone", "UTC").set("required", true))));
+        f.add("items", Ui.section(3, "People")
+                .add("items", Ui.field("textarea", "people", "People (one per line: name, e-mail, role)", "")
+                        .set("placeholder", "Anna Lee, anna@example.com, panelist\nRaj Kumar, raj@example.com, presenter")
+                        .set("hint", "Roles: moderator, panelist, presenter, participant, visitor."))
+                .add("items", Ui.checks()
+                        .add("items", Ui.check("visitors", "1", "Audience (visitors: watch without joining the stage)", true))
+                        .add("items", Ui.check("notify", "1", "Notify people (e-mail their role links)", false))));
+        f.add("items", Ui.section(4, "Registration")
+                .add("items", Ui.formRow()
+                        .add("items", Ui.select("registration_mode", "Registration", "none",
+                                Ui.options("none", "No registration", "page", "Meet Hour registration page", "external", "External registration")))
+                        .add("items", Ui.field("number", "registration_capacity", "Capacity", "").set("min", 1).set("hint", "Leave empty for no limit."))
+                        .add("items", Ui.field("url", "registration_external_url", "External registration URL", ""))));
         return f;
     }
 

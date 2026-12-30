@@ -15,8 +15,8 @@
 <div class="mh-app">
   <aside class="mh-sidebar" aria-label="Main navigation">
     <div class="mh-brand">
-      <img src="https://meethour.io/images/logo.SVG" alt="Meet Hour">
-      <small>Meet Hour · <c:out value="${p.stack}"/></small>
+      <span class="mh-logo" role="img" aria-label="Meet Hour"></span>
+      <small>SDK example · <c:out value="${p.stack}"/></small>
     </div>
     <nav class="mh-nav">
       <div class="mh-nav-section">Start</div>
@@ -48,23 +48,27 @@
   <div class="mh-main">
     <header class="mh-topbar">
       <div class="mh-row">
-        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu">&#9776;</button>
-        <span class="mh-title"><c:out value="${p.title}"/></span>
+        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu"><i class="mh-ico mh-ico-menu" aria-hidden="true"></i></button>
+        <ol class="mh-breadcrumb" aria-label="Breadcrumb">
+          <li><a href="./">Meet Hour</a></li>
+          <c:if test="${p.crumbParent}"><li><a href="meetings">Meetings</a></li></c:if>
+          <li aria-current="page"><c:out value="${p.crumb}"/></li>
+        </ol>
       </div>
       <div class="mh-topbar-actions">
         <c:choose>
-          <c:when test="${p.connected}"><span class="mh-badge mh-badge-success">Connected as <c:out value="${p.connectedAs}"/></span></c:when>
+          <c:when test="${p.connected}"><span class="mh-badge mh-badge-success">Connected · <c:out value="${p.connectedAs}"/></span></c:when>
           <c:otherwise><a class="mh-badge mh-badge-muted" href="settings">Not connected</a></c:otherwise>
         </c:choose>
-        <button type="button" class="mh-btn mh-btn-ghost" data-mh-theme-toggle aria-label="Theme">&#9728;</button>
+        <button type="button" class="mh-icon-btn" data-mh-theme-toggle aria-label="Theme"></button>
       </div>
     </header>
 
     <main class="mh-content">
       <div class="mh-page-header">
-        <div>
-          <h1><c:out value="${p.title}"/></h1>
-          <p><c:out value="${p.subtitle}"/></p>
+        <div class="mh-page-title">
+          <span class="mh-icon-chip"><i class="mh-ico mh-ico-${p.nav}" aria-hidden="true"></i></span>
+          <div><h1><c:out value="${p.title}"/></h1><p><c:out value="${p.subtitle}"/></p></div>
         </div>
         <c:if test="${not empty p.headerActions}">
           <div class="mh-btn-group"><c:forEach var="a" items="${p.headerActions}"><mh:action a="${a}"/></c:forEach></div>

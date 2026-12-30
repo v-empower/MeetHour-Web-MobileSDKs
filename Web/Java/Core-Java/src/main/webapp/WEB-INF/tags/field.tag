@@ -10,6 +10,19 @@
       <c:if test="${not empty f.hint}"><p class="mh-hint mh-mt"><c:out value="${f.hint}"/></p></c:if>
     </fieldset>
   </c:when>
+  <c:when test="${f.kind == 'section'}">
+    <fieldset class="mh-section"><legend class="mh-section-title"><span class="mh-step">${f.step}</span><c:out value="${f.legend}"/></legend>
+      <c:forEach var="i" items="${f.items}"><mh:field f="${i}"/></c:forEach>
+      <c:if test="${not empty f.hint}"><p class="mh-hint"><c:out value="${f.hint}"/></p></c:if>
+    </fieldset>
+  </c:when>
+  <c:when test="${f.kind == 'tools'}">
+    <div class="mh-tools"><c:forEach var="t" items="${f.items}"><label class="mh-tool"><span class="mh-tool-mark<c:if test="${not empty t.tone}"> mh-tool-mark-${t.tone}</c:if>"><c:out value="${t.mark}"/></span><span><c:out value="${t.label}"/></span><input type="checkbox" name="<c:out value='${t.name}'/>" value="<c:out value='${t.value}'/>"${t.checked ? ' checked' : ''}></label></c:forEach></div>
+  </c:when>
+  <c:when test="${f.kind == 'people'}">
+    <h2><c:out value="${f.label}"/></h2>
+    <div class="mh-people" role="radiogroup" aria-label="<c:out value='${f.label}'/>"><c:forEach var="o" items="${f.items}"><label class="mh-person"><input type="radio" name="<c:out value='${o.name}'/>" value="<c:out value='${o.value}'/>"${o.checked ? ' checked' : ''}><span class="mh-avatar<c:if test="${not empty o.tone}"> mh-avatar-${o.tone}</c:if>" aria-hidden="true"><c:out value="${o.initials}"/></span><span class="mh-person-text"><span class="mh-person-name"><c:out value="${o.title}"/></span><span class="mh-person-role"><c:out value="${o.role}"/></span></span></label></c:forEach></div>
+  </c:when>
   <c:when test="${f.kind == 'checks'}">
     <c:if test="${not empty f.label}"><p class="mh-muted mh-mt"><c:out value="${f.label}"/></p></c:if>
     <div class="mh-checks"><c:forEach var="i" items="${f.items}"><mh:field f="${i}"/></c:forEach></div>

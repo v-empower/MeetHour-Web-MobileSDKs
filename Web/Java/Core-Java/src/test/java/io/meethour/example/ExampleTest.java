@@ -30,6 +30,19 @@ class ExampleTest {
     }
 
     @Test
+    void formatsTheWhenColumnInTheMeetingsTimeZone() {
+        java.time.Instant now = java.time.Instant.parse("2026-12-23T10:00:00Z");
+        // 13:00 UTC is 6:30 PM in Kolkata, the same day there.
+        assertArrayEquals(new String[] {"Today", "6:30 PM · 1 h 30 min"}, Pages.whenParts("2026-12-23 13:00:00", "Asia/Kolkata", "1 h 30 min", now));
+        // 20:00 UTC on the 23rd is already the 24th in Kolkata.
+        assertArrayEquals(new String[] {"Tomorrow", "1:30 AM"}, Pages.whenParts("2026-12-23 20:00:00", "Asia/Kolkata", "", now));
+        assertArrayEquals(new String[] {"Tue, 29 Dec", "4:00 PM · 30 min"}, Pages.whenParts("2026-12-29 16:00:00", "Not/AZone", "30 min", now));
+        assertArrayEquals(new String[] {"Fri, 1 Jan 2027", "9:00 AM"}, Pages.whenParts("2027-01-01 09:00:00", "UTC", "", now));
+        assertEquals("WP", Ui.initials("Weekly product sync"));
+        assertEquals("M", Ui.initials("  "));
+    }
+
+    @Test
     void readsMeetingDuration() {
         assertEquals("1 h 30 min", Pages.duration(JsonParser.parseString("{\"duration_hr\":1,\"duration_min\":30}").getAsJsonObject()));
         assertEquals("45 min", Pages.duration(JsonParser.parseString("{\"duration\":\"00:45\"}").getAsJsonObject()));

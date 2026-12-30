@@ -26,6 +26,20 @@ public class ExampleTests
     }
 
     [Fact]
+    public void FormatsTheWhenColumnInTheMeetingsTimeZone()
+    {
+        var now = DateTimeOffset.Parse("2026-12-23T10:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
+        // 13:00 UTC is 6:30 PM in Kolkata, the same day there.
+        Assert.Equal(new[] { "Today", "6:30 PM · 1 h 30 min" }, Pages.WhenParts("2026-12-23 13:00:00", "Asia/Kolkata", "1 h 30 min", now));
+        // 20:00 UTC on the 23rd is already the 24th in Kolkata.
+        Assert.Equal(new[] { "Tomorrow", "1:30 AM" }, Pages.WhenParts("2026-12-23 20:00:00", "Asia/Kolkata", "", now));
+        Assert.Equal(new[] { "Tue, 29 Dec", "4:00 PM · 30 min" }, Pages.WhenParts("2026-12-29 16:00:00", "Not/AZone", "30 min", now));
+        Assert.Equal(new[] { "Fri, 1 Jan 2027", "9:00 AM" }, Pages.WhenParts("2027-01-01 09:00:00", "UTC", "", now));
+        Assert.Equal("WP", Ui.Initials("Weekly product sync"));
+        Assert.Equal("M", Ui.Initials("  "));
+    }
+
+    [Fact]
     public void ReadsMeetingDuration()
     {
         Assert.Equal("1 h 30 min", Pages.Duration(Parse("{\"duration_hr\":1,\"duration_min\":30}")));
