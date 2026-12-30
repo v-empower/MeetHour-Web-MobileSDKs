@@ -1,4 +1,4 @@
-package go.meethour.io.android.sdktest;
+package go.meethour.io.android.sdktest.core;
 
 import java.net.URI;
 

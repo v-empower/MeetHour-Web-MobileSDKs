@@ -1,7 +1,14 @@
 # Meet Hour Android examples (Java, Kotlin)
 
-Two apps, [java](java/MeetHourSDKTest) and [kotlin](kotlin/MeetHourSDKTest), with the same join screen for the
-Meet Hour Android SDK (`go.meethour.io.react:meet-hour-sdk:5.0.27` from `https://repo.meethour.io/maven/releases/`).
+Two apps, [java](java/MeetHourSDKTest) and [kotlin](kotlin/MeetHourSDKTest), with the same pages and layouts as the
+web examples, in the Meet Hour design:
+
+- the REST API (meetings, contacts, webinars, …) through the **Meet Hour Java SDK** (`go.meethour.io.javasdk:meethour_sdk`),
+  with an access token from your token backend;
+- joining through the **Meet Hour Android SDK** (`go.meethour.io.react:meet-hour-sdk:5.0.27` from
+  `https://repo.meethour.io/maven/releases/`), with a meeting JWT from the same backend.
+
+No client secret or password is in the apps.
 
 ## Requirements
 
@@ -13,9 +20,15 @@ Meet Hour Android SDK (`go.meethour.io.react:meet-hour-sdk:5.0.27` from `https:/
 
 ## Setup
 
+The Java SDK release with the Android transport (HttpURLConnection instead of `java.net.http`, which Android lacks) is
+not published yet. Until it is, install it into your local Maven repository; `settings.gradle` reads only the
+`go.meethour.io.javasdk` group from `mavenLocal()`. This step goes away once the release is on repo.meethour.io.
+
 ```bash
-cd Mobile/Native/android/kotlin/MeetHourSDKTest   # or java/MeetHourSDKTest
-./gradlew testDebugUnitTest assembleDebug
+git clone -b feat/android-transport https://github.com/v-empower/MeetHour-Java-SDK.git
+(cd MeetHour-Java-SDK && ./mvnw -B -ntp install -DskipTests)   # puts meethour_sdk 1.1.0 in ~/.m2
+cd Mobile/Native/android/kotlin/MeetHourSDKTest                # or java/MeetHourSDKTest
+./gradlew assembleDebug testDebugUnitTest
 ./gradlew installDebug -PMEETHOUR_BACKEND_URL=http://10.0.2.2:3000/api
 ```
 
@@ -23,25 +36,52 @@ cd Mobile/Native/android/kotlin/MeetHourSDKTest   # or java/MeetHourSDKTest
 
 | Name | Default | Use |
 |---|---|---|
-| `MEETHOUR_BACKEND_URL` | `http://10.0.2.2:3000/api` | Token backend (editable in the app) |
+| `MEETHOUR_BACKEND_URL` | `http://10.0.2.2:3000/api` | Token backend (editable in Settings) |
+| `MEETHOUR_API_URL` | `https://api.meethour.io` | Meet Hour API base URL for the Java SDK (editable in Settings) |
 | `MEETHOUR_SERVER_URL` | `https://meethour.io` | Conference server |
+| `MEETHOUR_JAVA_SDK_VERSION` | `1.1.0` | Java SDK version to resolve |
 
 Cleartext HTTP is allowed only for `10.0.2.2`, `localhost` and `127.0.0.1` (`res/xml/network_security_config.xml`).
 Debug builds use your local debug key; sign release builds with your own key (none is in the repo).
 
 ## Token backend
 
-The native SDKs have no REST client, so these apps only join. They ask your backend for a meeting JWT:
-`POST {backend}/jwt` with `{"meeting_id": "..."}` answers `{"jwt": "...", "pcode": "..."}`. The backend holds your
-Meet Hour client ID, client secret and password; none are in the app. The Node.js example's `/api` implements it
-(contract in [Web/_shared/PAGES.md](../../../Web/_shared/PAGES.md#token-backend-spa-and-mobile-examples)). To try
-without a backend, join as a guest. Scheduling and the other API screens are in the Flutter and React Native examples.
+Contract in [Web/_shared/PAGES.md](../../../Web/_shared/PAGES.md#token-backend-spa-and-mobile-examples); the Node.js
+example's `/api` implements it:
 
-## Screen
+- `POST {backend}/token` → `{"access_token": "..."}`: the apps call `MeetHourClient.builder().baseUrl(api).accessToken(token)`;
+- `POST {backend}/jwt` with `{"meeting_id": "..."}` → `{"jwt": "...", "pcode": "..."}`: Join as Moderator;
+- `GET {backend}/webhooks/events` → `{"events": [...]}`: the Webhooks page. The backend receives the webhooks at
+  `{origin}/webhooks/meethour` (the backend URL without `/api`).
 
-**Join** — "Choose a meeting and how you want to join.": meeting ID or link, your name, join as Moderator (JWT
-from the backend) or Guest (no JWT), conference options (microphone off, camera off, audio only, pre-join page,
-hide invite functions), token backend URL. Shared design colours.
+Without a backend you can still join as a guest.
+
+## Pages
+
+Bottom tabs **Home**, **Meetings**, **Schedule**, **Join**, **More**; every page starts with a header card and ends
+with "API calls on this page" (SDK methods, last raw request and response).
+
+| Page | What it shows | SDK calls |
+|---|---|---|
+| Home | Connection, next meeting (Join now, All meetings), quick actions, stats | `account.getUserDetails`, `getDashboard`, `meetings.upcomingMeetings` |
+| Meetings | Upcoming / Past / Missed / Archived tabs; rows with day and time, length, Organizer / Invited and Recurring badges, Join; Edit, Archive, Delete for organizers, Decline for invitees; paging | `meetings.upcomingMeetings`, `completedMeetings`, `missedMeetings`, `archivedMeetings`, `archiveMeeting`, `deleteMeeting`, `cancelMeeting` |
+| Meeting details | Details and meeting tools, invitees, occurrences (edit / delete one, or decline one) | `meetings.viewMeeting`, `updateOccurrence`, `deleteOccurrence`, … |
+| Schedule | 1 Basics, 2 When (date, time, duration, time zone, repeat), 3 People (participants, moderators, options), 4 Meeting tools; success card; also edits a meeting | `utility.getTimezones`, `contacts.listContacts`, `meetings.scheduleMeeting`, `editMeeting` |
+| Join | Meeting ID or link, name, Moderator / Guest, conference options; Join pinned at the bottom | conference SDK `MeetHourActivity.launch` |
+| Contacts | Contacts / Groups tabs, search, add / edit, bulk add to a group, group members, CSV import | `contacts.*` |
+| Hosts | Hosts, add from contacts, change contact, remove, permissions checklist | `hosts.*` |
+| Recordings | List, play (VideoView) or download, delete, default storage | `recordings.listRecordings`, `getRecording`, `deleteRecording`, `storage.saveDefaultStorage` |
+| Transcriptions | Quota, list, transcript viewer | `recordings.getTranscriptionQuota`, `listTranscriptions`, `viewTranscription` |
+| Analytics | Date range, stats, per-meeting analytics with details, feedback | `analytics.*` |
+| Webinars | List, schedule form (people, video, registration mode, capacity, audience, notify); plan limits as a warning | `webinars.listWebinars`, `scheduleWebinar`, `deleteWebinar` |
+| Webinar | Overview (details, role links, join as a role), Registration (fields, questions, page, banner upload, price, reminders), Registrants (add, import paste / CSV / group, resend, delete, export CSV), Payments, People (404 → info notice) | `webinars.*` |
+| Subscription | Plan, features, subscriptions, billing actions, each behind a confirm | `subscriptions.*`, `account.getCurrentSubscriptionFeatures` |
+| Notifications | List with unread badges, mark all read, settings | `notifications.*` |
+| Webhooks | Receiver URL, signature header, events received by the backend, payload | token backend |
+| API Explorer | Any endpoint from the SDK's endpoint table, JSON body, raw response | `client.call` / `callText` |
+| Settings | Token backend and API URLs, connect, new token, disconnect | `POST {backend}/token` |
+
+API docs: https://docs.v-empower.com/docs/MeetHour-API/
 
 ---
 

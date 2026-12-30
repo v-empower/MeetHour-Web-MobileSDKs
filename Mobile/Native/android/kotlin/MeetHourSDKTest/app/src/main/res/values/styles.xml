@@ -4,9 +4,18 @@
         <item name="colorPrimary">@color/mh_primary</item>
         <item name="colorOnPrimary">@android:color/white</item>
         <item name="colorPrimaryContainer">@color/mh_primary_soft</item>
+        <item name="colorOnPrimaryContainer">@color/mh_primary_dark</item>
+        <item name="colorSecondaryContainer">@color/mh_primary_soft</item>
+        <item name="colorOnSecondaryContainer">@color/mh_primary_dark</item>
         <item name="colorSurface">@color/mh_card</item>
+        <item name="colorSurfaceContainer">@color/mh_card</item>
+        <item name="colorSurfaceContainerLow">@color/mh_card</item>
+        <item name="colorSurfaceContainerHigh">@color/mh_card</item>
         <item name="colorOnSurface">@color/mh_text</item>
+        <item name="colorOnSurfaceVariant">@color/mh_muted</item>
         <item name="colorOutline">@color/mh_border</item>
+        <item name="colorOutlineVariant">@color/mh_divider</item>
+        <item name="colorError">@color/mh_danger</item>
         <item name="android:colorBackground">@color/mh_background</item>
         <item name="android:windowBackground">@color/mh_background</item>
         <!-- White status bar icons over the blue header. -->
@@ -14,6 +23,24 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:navigationBarColor">@color/mh_card</item>
         <item name="android:windowLightNavigationBar">true</item>
+        <item name="materialButtonStyle">@style/MhButton</item>
+        <item name="materialButtonOutlinedStyle">@style/MhButton.Outlined</item>
+    </style>
+
+    <style name="MhButton" parent="Widget.Material3.Button">
+        <item name="cornerRadius">10dp</item>
+        <item name="android:minHeight">44dp</item>
+    </style>
+
+    <style name="MhButton.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="cornerRadius">10dp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="strokeColor">@color/mh_border</item>
+        <item name="android:textColor">@color/mh_primary</item>
+    </style>
+
+    <style name="MhNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/mh_primary_soft</item>
     </style>
 
     <style name="MhCard" parent="Widget.Material3.CardView.Outlined">
@@ -32,6 +59,15 @@
     </style>
 
     <style name="MhInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">10dp</item>
+        <item name="boxCornerRadiusTopEnd">10dp</item>
+        <item name="boxCornerRadiusBottomStart">10dp</item>
+        <item name="boxCornerRadiusBottomEnd">10dp</item>
+        <item name="boxStrokeColor">@color/mh_primary</item>
+        <item name="android:layout_marginTop">8dp</item>
+    </style>
+
+    <style name="MhDropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
         <item name="boxCornerRadiusTopStart">10dp</item>
         <item name="boxCornerRadiusTopEnd">10dp</item>
         <item name="boxCornerRadiusBottomStart">10dp</item>

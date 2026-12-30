@@ -9,6 +9,11 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // The Meet Hour Java SDK (REST API), until a release with the Android transport is published: install it
+        // into ~/.m2 with `./mvnw install` in MeetHour-Java-SDK (see the README). Only that group comes from here.
+        mavenLocal {
+            content { includeGroup 'go.meethour.io.javasdk' }
+        }
         // The Meet Hour Android SDK and the React Native modules it bundles.
         maven { url = uri("https://repo.meethour.io/maven/releases/") }
         google()

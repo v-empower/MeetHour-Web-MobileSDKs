@@ -1,191 +1,297 @@
+// The Meet Hour Android SDK sends its conference events through LocalBroadcastManager, so the app listens there.
+@file:Suppress("DEPRECATION")
+
 package go.meethour.io.sdktest
 
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.util.Log
 import android.view.View
-import android.widget.Button
-import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
-import com.google.android.material.button.MaterialButtonToggleGroup
-import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import go.meethour.io.MeetHourSDK.android.BroadcastEvent
 import go.meethour.io.MeetHourSDK.android.BroadcastIntentHelper
 import go.meethour.io.MeetHourSDK.android.MeetHour
-import go.meethour.io.MeetHourSDK.android.MeetHourActivity
 import go.meethour.io.MeetHourSDK.android.MeetHourConferenceOptions
-import go.meethour.io.MeetHourSDK.android.MeetHourUserInfo
+import go.meethour.io.sdktest.core.Session
+import go.meethour.io.sdktest.pages.HomePage
+import go.meethour.io.sdktest.pages.JoinPage
+import go.meethour.io.sdktest.pages.MeetingsPage
+import go.meethour.io.sdktest.pages.MorePage
+import go.meethour.io.sdktest.pages.SchedulePage
+import go.meethour.io.sdktest.ui.Page
+import go.meethour.io.sdktest.ui.Ui
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.net.MalformedURLException
 import java.net.URL
-import java.util.concurrent.Executors
+import kotlin.math.roundToInt
 
 /**
- * Join screen: a meeting ID, a JWT from your token backend (or none, as a guest) and the conference options.
- * The native SDK has no REST client; scheduling and the other API screens are in the Flutter and React Native
- * examples.
+ * The app shell: blue header with the Meet Hour logo, the current page, and the bottom tabs Home, Meetings, Schedule,
+ * Join and More. Pages opened from a tab (More's pages, meeting details) stack above it; Back closes them.
+ *
+ * REST calls go through the Meet Hour Java SDK with an access token from your token backend; joining uses the Meet
+ * Hour Android SDK (meet-hour-sdk) with a meeting JWT from the same backend. No client secret is in the app.
  */
 class MainActivity : AppCompatActivity() {
-    private val executor = Executors.newSingleThreadExecutor()
+    private val stack = ArrayDeque<Page>()
+    private val session = Session
+    private lateinit var content: FrameLayout
+    private lateinit var nav: BottomNavigationView
+    private lateinit var back: View
+    private var switchingTab = false
 
-    private lateinit var meetingId: EditText
-    private lateinit var displayName: EditText
-    private lateinit var backendUrl: EditText
-    private lateinit var joinAs: MaterialButtonToggleGroup
-    private lateinit var audioMuted: MaterialSwitch
-    private lateinit var videoMuted: MaterialSwitch
-    private lateinit var audioOnly: MaterialSwitch
-    private lateinit var prejoin: MaterialSwitch
-    private lateinit var hideInvite: MaterialSwitch
-    private lateinit var status: TextView
-    private lateinit var joinButton: Button
-    private lateinit var progress: View
+    private lateinit var openDocument: ActivityResultLauncher<Array<String>>
+    private var onDocumentOpened: ((Uri) -> Unit)? = null
+    private lateinit var createDocument: ActivityResultLauncher<String>
+    private var onDocumentCreated: ((Uri) -> Unit)? = null
+
+    private val sessionListener: () -> Unit = { onSessionChanged() }
 
     private val broadcastReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) = onBroadcastReceived(intent)
-    }
-
-    /**
-     * Edge to edge (always on from Android 15): the blue header runs under the status bar, and the bar with the Join
-     * button stays above the navigation bar and the keyboard.
-     */
-    private fun applyWindowInsets() {
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        val header = findViewById<View>(R.id.header)
-        val bottomBar = findViewById<View>(R.id.bottomBar)
-        val density = resources.displayMetrics.density
-        val side = Math.round(16 * density)
-        val gap = Math.round(12 * density)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { _, windowInsets ->
-            val bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
-            header.setPadding(side + bars.left, gap + bars.top, side + bars.right, gap)
-            bottomBar.setPadding(side + bars.left, gap, side + bars.right, gap + maxOf(bars.bottom, ime.bottom))
-            WindowInsetsCompat.CONSUMED
+        override fun onReceive(context: Context, intent: Intent?) {
+            onBroadcastReceived(intent)
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        session.init(this)
         setContentView(R.layout.activity_main)
+        content = findViewById(R.id.content)
+        nav = findViewById(R.id.bottomNav)
+        back = findViewById(R.id.back)
+        findViewById<TextView>(R.id.stackLabel).text = "SDK example · Android Kotlin"
         applyWindowInsets()
 
-        findViewById<TextView>(R.id.stackLabel).text = "SDK example · Android Kotlin"
-        meetingId = findViewById(R.id.meetingId)
-        displayName = findViewById(R.id.displayName)
-        backendUrl = findViewById(R.id.backendUrl)
-        joinAs = findViewById(R.id.joinAs)
-        audioMuted = findViewById(R.id.audioMuted)
-        videoMuted = findViewById(R.id.videoMuted)
-        audioOnly = findViewById(R.id.audioOnly)
-        prejoin = findViewById(R.id.prejoin)
-        hideInvite = findViewById(R.id.hideInvite)
-        status = findViewById(R.id.status)
-        joinButton = findViewById(R.id.joinButton)
-        progress = findViewById(R.id.progress)
-
-        val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
-        backendUrl.setText(prefs.getString("backend_url", BuildConfig.MEETHOUR_BACKEND_URL))
-        displayName.setText(prefs.getString("display_name", ""))
-        meetingId.setText(prefs.getString("meeting_id", ""))
+        openDocument = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                onDocumentOpened?.invoke(uri)
+            }
+        }
+        createDocument = registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+            if (uri != null) {
+                onDocumentCreated?.invoke(uri)
+            }
+        }
 
         // Defaults merged into every join.
+        val serverUrl = try {
+            URL(BuildConfig.MEETHOUR_SERVER_URL)
+        } catch (e: MalformedURLException) {
+            throw IllegalStateException("MEETHOUR_SERVER_URL is not a URL", e)
+        }
         MeetHour.setDefaultConferenceOptions(
             MeetHourConferenceOptions.Builder()
-                .setServerURL(URL(BuildConfig.MEETHOUR_SERVER_URL))
+                .setServerURL(serverUrl)
                 .setWelcomePageEnabled(false)
                 .setFeatureFlag("recording.enabled", true)
                 .build()
         )
-
-        joinButton.setOnClickListener { onJoin() }
         registerForBroadcastMessages()
+
+        nav.setOnItemSelectedListener { item ->
+            showTab(item.itemId)
+            true
+        }
+        nav.setOnItemReselectedListener { item ->
+            if (stack.size > 1) {
+                showTab(item.itemId)
+            }
+        }
+        back.setOnClickListener { goBack() }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                when {
+                    stack.size > 1 -> goBack()
+                    nav.selectedItemId != R.id.tab_home -> nav.selectedItemId = R.id.tab_home
+                    else -> finish()
+                }
+            }
+        })
+        session.addListener(sessionListener)
+        showTab(R.id.tab_home)
+        if (!session.isConnected && !session.isConnecting && session.backendUrl.isNotEmpty()) {
+            session.connect()
+        }
     }
 
     override fun onDestroy() {
+        session.removeListener(sessionListener)
+        stack.forEach { it.destroy() }
         LocalBroadcastManager.getInstance(this).unregisterReceiver(broadcastReceiver)
-        executor.shutdownNow()
         super.onDestroy()
     }
 
-    private fun onJoin() {
-        val room = MeetingIds.fromInput(meetingId.text.toString())
-        val backend = backendUrl.text.toString().trim()
-        val asModerator = joinAs.checkedButtonId == R.id.asModerator
-        when {
-            room.isEmpty() -> return showError(getString(R.string.error_meeting_id))
-            asModerator && backend.isEmpty() -> return showError(getString(R.string.error_backend))
+    /**
+     * Edge to edge (always on from Android 15): the blue header runs under the status bar, the bottom tabs pad
+     * themselves for the navigation bar, and the keyboard pushes the page up (the tabs hide while it is open).
+     */
+    private fun applyWindowInsets() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val header = findViewById<View>(R.id.header)
+        val side = (16 * resources.displayMetrics.density).roundToInt()
+        val gap = (12 * resources.displayMetrics.density).roundToInt()
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            header.setPadding(side + bars.left, gap + bars.top, side + bars.right, gap)
+            val keyboard = insets.isVisible(WindowInsetsCompat.Type.ime())
+            nav.visibility = if (keyboard) View.GONE else View.VISIBLE
+            content.setPadding(bars.left, 0, bars.right, if (keyboard) ime.bottom else 0)
+            insets
         }
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-            .putString("backend_url", backend)
-            .putString("display_name", displayName.text.toString().trim())
-            .putString("meeting_id", room)
-            .apply()
+    }
 
-        if (!asModerator) return launch(room, jwt = null, pcode = null)
+    // ---- navigation ----
 
-        setBusy(true)
-        executor.execute {
-            val result = runCatching { TokenBackend(backend).fetchMeetingJwt(room) }
-            runOnUiThread {
-                setBusy(false)
-                result.fold(
-                    onSuccess = { launch(room, it.jwt, it.pcode) },
-                    onFailure = { showError(it.message ?: it.toString()) },
-                )
+    private fun rootFor(tabId: Int): Page = when (tabId) {
+        R.id.tab_meetings -> MeetingsPage(this)
+        R.id.tab_schedule -> SchedulePage(this, null)
+        R.id.tab_join -> JoinPage(this)
+        R.id.tab_more -> MorePage(this)
+        else -> HomePage(this)
+    }
+
+    private fun showTab(tabId: Int) {
+        while (stack.isNotEmpty()) {
+            stack.removeLast().destroy()
+        }
+        stack.addLast(rootFor(tabId))
+        display()
+    }
+
+    /** Selects a bottom tab (and shows its root page). */
+    fun selectTab(tabId: Int) {
+        if (nav.selectedItemId == tabId) {
+            showTab(tabId)
+        } else {
+            nav.selectedItemId = tabId
+        }
+    }
+
+    /** Opens a page above the current one. */
+    fun open(page: Page) {
+        stack.addLast(page)
+        display()
+    }
+
+    /** Closes the top page. */
+    fun goBack() {
+        if (stack.size > 1) {
+            stack.removeLast().destroy()
+            display()
+            stack.last().onReturn()
+        }
+    }
+
+    private fun display() {
+        val top = stack.last()
+        content.removeAllViews()
+        val v = top.view()
+        (v.parent as? FrameLayout)?.removeView(v)
+        content.addView(v, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        back.visibility = if (stack.size > 1) View.VISIBLE else View.GONE
+        title = top.title
+    }
+
+    /** Another page asked to join a meeting: show the Join tab, which reads the request. */
+    private fun onSessionChanged() {
+        if (session.hasPendingJoin() && !switchingTab) {
+            switchingTab = true
+            selectTab(R.id.tab_join)
+            switchingTab = false
+        }
+    }
+
+    // ---- files and links ----
+
+    /** Lets the user pick a file (CSV import, banner image). */
+    fun pickFile(mimeTypes: Array<String>, onPicked: (Uri) -> Unit) {
+        onDocumentOpened = onPicked
+        openDocument.launch(mimeTypes)
+    }
+
+    /** Lets the user choose where to save a CSV file. */
+    fun saveFile(suggestedName: String, onChosen: (Uri) -> Unit) {
+        onDocumentCreated = onChosen
+        createDocument.launch(suggestedName)
+    }
+
+    @Throws(IOException::class)
+    fun readBytes(uri: Uri): ByteArray {
+        val input = contentResolver.openInputStream(uri) ?: throw IOException("Could not open the file.")
+        return input.use { stream ->
+            ByteArrayOutputStream().use { out ->
+                stream.copyTo(out, 8192)
+                out.toByteArray()
             }
         }
     }
 
-    /** Opens the conference in the SDK's own activity. A null token joins as a guest. */
-    private fun launch(room: String, jwt: String?, pcode: String?) {
-        status.visibility = View.GONE
-        val builder = MeetHourConferenceOptions.Builder()
-            .setRoom(room)
-            .setAudioMuted(audioMuted.isChecked)
-            .setVideoMuted(videoMuted.isChecked)
-            .setAudioOnly(audioOnly.isChecked)
-            .setPrejoinPageEnabled(prejoin.isChecked)
-            .setDisableInviteFunctions(hideInvite.isChecked)
-        if (!jwt.isNullOrEmpty()) builder.setToken(jwt)
-        if (!pcode.isNullOrEmpty()) builder.setPcode(pcode)
-        val name = displayName.text.toString().trim()
-        if (name.isNotEmpty()) {
-            builder.setUserInfo(MeetHourUserInfo(Bundle().apply { putString("displayName", name) }))
+    @Throws(IOException::class)
+    fun writeText(uri: Uri, text: String) {
+        val out = contentResolver.openOutputStream(uri) ?: throw IOException("Could not write the file.")
+        out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+    }
+
+    /** The file name a document picker returned, for uploads. */
+    fun displayName(uri: Uri): String {
+        try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) {
+                    return c.getString(0)
+                }
+            }
+        } catch (_: RuntimeException) {
+            // fall through
         }
-        MeetHourActivity.launch(this, builder.build())
+        return uri.lastPathSegment ?: "file"
     }
 
-    private fun setBusy(busy: Boolean) {
-        joinButton.isEnabled = !busy
-        joinButton.setText(if (busy) R.string.getting_jwt else R.string.join)
-        progress.visibility = if (busy) View.VISIBLE else View.GONE
+    fun openUrl(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: RuntimeException) {
+            Ui(this).toast("No app can open $url")
+        }
     }
 
-    private fun showError(message: String) {
-        status.text = message
-        status.visibility = View.VISIBLE
-    }
+    // ---- conference events ----
 
     private fun registerForBroadcastMessages() {
+        val intentFilter = IntentFilter()
         // Every event the SDK sends. Add only the ones you need, e.g. BroadcastEvent.Type.CONFERENCE_TERMINATED.
-        val filter = IntentFilter()
-        BroadcastEvent.Type.values().forEach { filter.addAction(it.action) }
-        LocalBroadcastManager.getInstance(this).registerReceiver(broadcastReceiver, filter)
+        for (type in BroadcastEvent.Type.entries) {
+            intentFilter.addAction(type.action)
+        }
+        LocalBroadcastManager.getInstance(this).registerReceiver(broadcastReceiver, intentFilter)
     }
 
     private fun onBroadcastReceived(intent: Intent?) {
-        val event = BroadcastEvent(intent ?: return)
+        if (intent == null) {
+            return
+        }
+        val event = BroadcastEvent(intent)
         when (event.type) {
-            BroadcastEvent.Type.CONFERENCE_JOINED -> Log.i(TAG, "Conference joined: ${event.data["url"]}")
-            BroadcastEvent.Type.CONFERENCE_TERMINATED -> Log.i(TAG, "Conference ended: ${event.data["url"]}")
-            BroadcastEvent.Type.PARTICIPANT_JOINED -> Log.i(TAG, "Participant joined: ${event.data["name"]}")
+            BroadcastEvent.Type.CONFERENCE_JOINED -> Log.i(TAG, "Conference joined: " + event.data["url"])
+            BroadcastEvent.Type.CONFERENCE_TERMINATED -> Log.i(TAG, "Conference ended: " + event.data["url"])
+            BroadcastEvent.Type.PARTICIPANT_JOINED -> Log.i(TAG, "Participant joined: " + event.data["name"])
             else -> Unit
         }
     }
@@ -193,11 +299,11 @@ class MainActivity : AppCompatActivity() {
     /** Example of sending an action to the SDK: hangs up the current meeting. */
     @Suppress("unused")
     private fun hangUp() {
-        LocalBroadcastManager.getInstance(applicationContext).sendBroadcast(BroadcastIntentHelper.buildHangUpIntent())
+        val hangUp = BroadcastIntentHelper.buildHangUpIntent()
+        LocalBroadcastManager.getInstance(applicationContext).sendBroadcast(hangUp)
     }
 
     private companion object {
         const val TAG = "MeetHourExample"
-        const val PREFS = "meethour_example"
     }
 }

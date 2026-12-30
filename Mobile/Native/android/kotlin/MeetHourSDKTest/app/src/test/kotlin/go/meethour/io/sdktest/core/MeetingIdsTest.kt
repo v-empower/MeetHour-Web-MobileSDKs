@@ -1,11 +1,13 @@
-package go.meethour.io.sdktest
+package go.meethour.io.sdktest.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class MeetingIdsTest {
     @Test
-    fun plainIdIsKept() = assertEquals("MHR123456", MeetingIds.fromInput("  MHR123456 "))
+    fun plainIdIsKept() {
+        assertEquals("MHR123456", MeetingIds.fromInput("  MHR123456 "))
+    }
 
     @Test
     fun linkGivesTheLastPathSegment() {
@@ -14,5 +16,7 @@ class MeetingIdsTest {
     }
 
     @Test
-    fun emptyStaysEmpty() = assertEquals("", MeetingIds.fromInput(null))
+    fun emptyStaysEmpty() {
+        assertEquals("", MeetingIds.fromInput(null))
+    }
 }

@@ -4,13 +4,25 @@
     <color name="mh_primary">#4B6790</color>
     <color name="mh_primary_dark">#3D5577</color>
     <color name="mh_primary_soft">#E6EDF7</color>
+    <color name="mh_accent">#395EC1</color>
+    <color name="mh_deep">#15329A</color>
+    <color name="mh_light">#E6F3FF</color>
     <color name="mh_on_primary_muted">#CCFFFFFF</color>
     <color name="mh_background">#F1F5F9</color>
     <color name="mh_card">#FFFFFF</color>
     <color name="mh_border">#D8DEE8</color>
+    <color name="mh_divider">#E8EDF4</color>
     <color name="mh_text">#1E293B</color>
     <color name="mh_muted">#5B6678</color>
+    <color name="mh_placeholder">#8391A5</color>
+    <color name="mh_code_background">#1F2A3D</color>
+    <color name="mh_code_text">#E2E8F0</color>
+    <color name="mh_success">#3F5C04</color>
+    <color name="mh_success_soft">#EEF7D9</color>
+    <color name="mh_warning">#8A4600</color>
+    <color name="mh_warning_soft">#FFEFD9</color>
     <color name="mh_danger">#A61B1B</color>
     <color name="mh_danger_soft">#FFE3E3</color>
-    <color name="mh_success">#3F5C04</color>
+    <color name="mh_violet">#5B3DB0</color>
+    <color name="mh_violet_soft">#EFEAFB</color>
 </resources>

@@ -1,4 +1,4 @@
-package go.meethour.io.sdktest
+package go.meethour.io.sdktest.core
 
 import java.net.URI
 
@@ -7,8 +7,11 @@ object MeetingIds {
     fun fromInput(input: String?): String {
         val value = input?.trim().orEmpty()
         if (value.startsWith("http://") || value.startsWith("https://")) {
-            val path = runCatching { URI(value).path }.getOrNull()
-            path?.split("/")?.lastOrNull { it.isNotEmpty() }?.let { return it }
+            try {
+                URI(value).path?.split("/")?.lastOrNull { it.isNotEmpty() }?.let { return it }
+            } catch (_: Exception) {
+                // Not a valid link: use the text as it is.
+            }
         }
         return value
     }
