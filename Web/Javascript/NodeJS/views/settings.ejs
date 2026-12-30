@@ -1,0 +1,32 @@
+<%- include('partials/top') %>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Developer credentials</h2>
+    <% if (connection.connected) { %><span class="mh-badge mh-badge-success">Connected as <%= connection.email %></span><% } else { %><span class="mh-badge mh-badge-muted">Not connected</span><% } %>
+  </div>
+  <p class="mh-muted">Defaults come from <code>.env</code>. Changes here last until the server restarts. Secret fields are never sent back to the browser: leave them empty to keep the stored value.</p>
+  <form class="mh-form" method="post" action="/settings">
+    <input type="hidden" name="op" value="connect">
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="client_id">Client ID</label><input class="mh-input" id="client_id" name="client_id" value="<%= values.clientId %>" autocomplete="off"></div>
+      <div class="mh-field"><label for="client_secret">Client secret</label><input class="mh-input" id="client_secret" name="client_secret" type="password" autocomplete="off" placeholder="<%= values.hasClientSecret ? 'Stored on the server' : '' %>"></div>
+    </div>
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="username">Username (email)</label><input class="mh-input" id="username" name="username" type="email" value="<%= values.username %>" autocomplete="username"></div>
+      <div class="mh-field"><label for="password">Password</label><input class="mh-input" id="password" name="password" type="password" autocomplete="current-password" placeholder="<%= values.hasPassword ? 'Stored on the server' : '' %>"></div>
+    </div>
+    <div class="mh-form-row">
+      <div class="mh-field"><label for="api_key">API key</label><input class="mh-input" id="api_key" name="api_key" value="<%= values.apiKey %>"><span class="mh-hint">Loads the conference script on the Join page.</span></div>
+      <div class="mh-field"><label for="base_url">API base URL</label><input class="mh-input" id="base_url" name="base_url" type="url" value="<%= values.baseUrl %>"></div>
+    </div>
+    <div class="mh-form-actions">
+      <button type="submit" class="mh-btn">Save &amp; connect</button>
+    </div>
+  </form>
+  <% if (connection.connected) { %>
+  <form method="post" action="/settings" class="mh-mt">
+    <input type="hidden" name="op" value="disconnect">
+    <button type="submit" class="mh-btn mh-btn-secondary">Disconnect</button>
+  </form>
+  <% } %>
+</section>
+<%- include('partials/bottom') %>

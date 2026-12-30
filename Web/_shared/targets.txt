@@ -6,7 +6,7 @@ Web/Python/CorePython|static
 Web/Python/Django|meethour/static
 Web/Python/FastAPI|static
 Web/Javascript/NodeJS|public/assets
-Web/Javascript/SailsJS|assets/styles
+Web/Javascript/SailsJS|assets
 Web/Javascript/JQuery|assets
 Web/Javascript/Generic-Javascript|assets
 Web/Javascript/React|src/assets

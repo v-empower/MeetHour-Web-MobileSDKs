@@ -1,0 +1,17 @@
+      <details class="mh-card">
+        <summary><strong>API calls on this page</strong></summary>
+        <p class="mh-muted mh-mt">SDK methods: <% methods.forEach(function (m, i) { %><code><%= m %></code><%= i < methods.length - 1 ? ', ' : '' %><% }) %></p>
+        <% if (!calls.length) { %>
+        <p class="mh-muted">No request was sent to Meet Hour for this view.</p>
+        <% } %>
+        <% calls.forEach(function (c) { %>
+        <p class="mh-mt"><span class="mh-badge <%= c.status >= 400 || c.status === 0 ? 'mh-badge-danger' : 'mh-badge-success' %>"><%= c.status || 'no answer' %></span>
+          <code><%= c.method %> <%= c.url %></code> <span class="mh-muted"><%= c.ms %> ms</span></p>
+        <pre class="mh-code"><%= JSON.stringify({ request: c.body || {}, response: c.response }, null, 2) %></pre>
+        <% }) %>
+      </details>
+    </main>
+  </div>
+</div>
+</body>
+</html>
