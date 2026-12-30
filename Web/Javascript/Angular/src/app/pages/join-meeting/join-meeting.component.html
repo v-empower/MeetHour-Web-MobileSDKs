@@ -43,8 +43,8 @@
             [release]="API_RELEASE"
             [jwt]="meetingJwtToken"
             [pcode]="pcode"
-            (readyToClose)="handleReadyToClose()"
-            (iframeRef)="handleMeetHourIFrameRef1($event)"
+            [onReadyToClose]="handleReadyToClose"
+            [getIFrameRef]="handleMeetHourIFrameRef1"
             [interfaceConfigOverwrite]="{
               applyMeetingSettings: true,
               disablePrejoinHeader: true,

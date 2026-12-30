@@ -1,0 +1,17 @@
+Web/PHP/CorePHP|assets
+Web/PHP/Laravel|public/assets
+Web/PHP/CodeIgniter|public/assets
+Web/PHP/WordPress|theme/assets
+Web/Python/CorePython|static
+Web/Python/Django|meethour/static
+Web/Python/FastAPI|static
+Web/Javascript/NodeJS|public/assets
+Web/Javascript/SailsJS|assets/styles
+Web/Javascript/JQuery|assets
+Web/Javascript/Generic-Javascript|assets
+Web/Javascript/React|src/assets
+Web/Javascript/Angular|src/assets
+Web/Java/Core-Java|css
+Web/Java/SpringBoot|src/main/resources/static
+Web/Dotnet/Asp/MeethourExample-Asp|wwwroot
+Web/Flutter/MeetHourSDKTest|web/assets

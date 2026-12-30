@@ -5,7 +5,7 @@
 
 # Steps to Integrate:
 
-1. Signup for Meet Hour (https://meethour.io) and signup for Developer or Higher plan. Currently we offer 28 days free trial.
+1. Signup for Meet Hour (https://meethour.io) and signup for Developer or Higher plan. The free trial is 2 days without a card, or 5 days if you add a card.
 2. Once you signup for developer plan, and go to our Dashboard - (https://portal.meethour.io) and tap on "Developers" menu.
 3. Now copy and Client ID & Client Secret and keep it handy with you.
 4. Go to our API documentation and hit Login API to get oAuth Access Token - (https://bit.ly/3E2hKU7)

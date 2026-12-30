@@ -34,8 +34,8 @@ export default function Description({ isHomepage }: { isHomepage?: boolean; }) {
                                     >
                     meethour.io
                                     </a>{' '}
-                  and signup for Developer or Higher plan. Currently we offer 28
-                  days free trial.
+                  and signup for Developer or Higher plan. The free trial is 2 days without a card, or 5
+                  days if you add a card.
                                 </>
                             ) : (
                                 <>

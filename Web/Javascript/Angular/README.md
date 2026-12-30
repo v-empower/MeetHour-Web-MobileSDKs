@@ -28,7 +28,7 @@ Meet Hour is HD Quality Video conference solution with End to End Encrypted and 
 2. API Documentation Link - https://docs.v-empower.com/docs/MeetHour-API/
 
 ### Pre-requisites
-1. Go to meethour.io and signup for Developer or Higher plan. Currently we offer 28 days free trial.
+1. Go to meethour.io and signup for Developer or Higher plan. The free trial is 2 days without a card, or 5 days if you add a card.
 2. Later go to Developer menu and be ready to use the credentials in this SDK below.
 
 ## NPM Package

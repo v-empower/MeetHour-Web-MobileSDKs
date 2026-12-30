@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meetings · Meet Hour example</title>
+  <link rel="stylesheet" href="meethour-ui.css">
+  <script src="meethour-ui.js" defer></script>
+</head>
+<body>
+<!--
+  Reference markup of the Meet Hour examples UI kit. Every web example builds its pages from these pieces.
+  Open this file in a browser to see all components (it needs meethour-ui.css and meethour-ui.js next to it).
+-->
+<div class="mh-app">
+  <aside class="mh-sidebar" aria-label="Main navigation">
+    <div class="mh-brand">
+      <img src="https://meethour.io/images/logo.SVG" alt="Meet Hour">
+      <small>Example · Stack name</small>
+    </div>
+    <nav class="mh-nav">
+      <div class="mh-nav-section">Start</div>
+      <a href="#">Home</a>
+      <a href="#">Settings</a>
+      <div class="mh-nav-section">Meetings</div>
+      <a href="#" aria-current="page">Meetings</a>
+      <a href="#">Schedule</a>
+      <a href="#">Join</a>
+      <div class="mh-nav-section">People</div>
+      <a href="#">Contacts</a>
+      <a href="#">Hosts</a>
+      <div class="mh-nav-section">Content</div>
+      <a href="#">Recordings</a>
+      <a href="#">Transcriptions</a>
+      <div class="mh-nav-section">Insights</div>
+      <a href="#">Analytics</a>
+      <div class="mh-nav-section">Webinars</div>
+      <a href="#">Webinars</a>
+      <div class="mh-nav-section">Account</div>
+      <a href="#">Subscription</a>
+      <a href="#">Notifications</a>
+      <div class="mh-nav-section">Developer</div>
+      <a href="#">Webhooks</a>
+      <a href="#">API Explorer</a>
+    </nav>
+  </aside>
+
+  <div class="mh-main">
+    <header class="mh-topbar">
+      <div class="mh-row">
+        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu">&#9776;</button>
+        <span class="mh-title">Meetings</span>
+      </div>
+      <div class="mh-topbar-actions">
+        <span class="mh-badge mh-badge-success">Connected as you@example.com</span>
+        <button type="button" class="mh-btn mh-btn-ghost" data-mh-theme-toggle aria-label="Theme">&#9728;</button>
+      </div>
+    </header>
+
+    <main class="mh-content">
+      <div class="mh-page-header">
+        <div>
+          <h1>Meetings</h1>
+          <p>Upcoming, past, missed and archived meetings.</p>
+        </div>
+        <a class="mh-btn" href="#">Schedule a meeting</a>
+      </div>
+
+      <div class="mh-grid mh-grid-3 mh-mb">
+        <div class="mh-card mh-stat"><span class="mh-stat-label">Upcoming meetings</span><span class="mh-stat-value">12</span></div>
+        <div class="mh-card mh-stat"><span class="mh-stat-label">Contacts</span><span class="mh-stat-value">48</span></div>
+        <div class="mh-card mh-stat"><span class="mh-stat-label">Recordings</span><span class="mh-stat-value">7</span></div>
+      </div>
+
+      <section class="mh-card">
+        <div class="mh-tabs" role="tablist">
+          <button type="button" role="tab" data-mh-tab="tab-upcoming" aria-selected="true">Upcoming</button>
+          <button type="button" role="tab" data-mh-tab="tab-completed" aria-selected="false">Completed</button>
+          <button type="button" role="tab" data-mh-tab="tab-missed" aria-selected="false">Missed</button>
+          <button type="button" role="tab" data-mh-tab="tab-archived" aria-selected="false">Archived</button>
+        </div>
+        <div id="tab-upcoming">
+          <div class="mh-table-wrap">
+            <table class="mh-table">
+              <thead><tr><th>Topic</th><th>Starts</th><th>Duration</th><th>Type</th><th></th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><strong>Weekly sync</strong><br><span class="mh-muted mh-mono">MH1234567890</span></td>
+                  <td>24 Dec 2026, 10:00 AM<br><span class="mh-muted">Asia/Kolkata</span></td>
+                  <td>1 h</td>
+                  <td><span class="mh-badge">Weekly</span></td>
+                  <td class="mh-actions">
+                    <a class="mh-btn mh-btn-sm" href="#">Join</a>
+                    <a class="mh-btn mh-btn-sm mh-btn-secondary" href="#">View</a>
+                    <form method="post" data-mh-confirm="Archive this meeting? It moves to the Archived tab." style="display:inline">
+                      <button class="mh-btn mh-btn-sm mh-btn-ghost">Archive</button>
+                    </form>
+                    <form method="post" data-mh-confirm="Delete this meeting? This can't be undone." style="display:inline">
+                      <button class="mh-btn mh-btn-sm mh-btn-ghost">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mh-pagination"><span>1–10 of 12</span><span class="mh-btn-group"><button class="mh-btn mh-btn-sm mh-btn-secondary" disabled>Previous</button><button class="mh-btn mh-btn-sm mh-btn-secondary">Next</button></span></div>
+        </div>
+        <div id="tab-completed" class="mh-hidden">
+          <div class="mh-empty"><h3>No completed meetings yet</h3><p>Meetings you've held appear here.</p></div>
+        </div>
+        <div id="tab-missed" class="mh-hidden"><div class="mh-empty"><h3>Nothing missed</h3></div></div>
+        <div id="tab-archived" class="mh-hidden"><div class="mh-empty"><h3>No archived meetings</h3></div></div>
+      </section>
+
+      <section class="mh-card">
+        <div class="mh-card-header"><h2>Schedule</h2><span class="mh-muted">Create a meeting now, or schedule one for later.</span></div>
+        <div class="mh-alert mh-alert-danger" role="alert"><strong>The meeting could not be scheduled</strong>The passcode must be at least 6 characters.</div>
+        <form class="mh-form">
+          <div class="mh-form-row">
+            <div class="mh-field"><label for="f-name">Meeting name</label><input class="mh-input" id="f-name" name="meeting_name" required placeholder="Weekly sync"></div>
+            <div class="mh-field"><label for="f-pass">Passcode</label><input class="mh-input" id="f-pass" name="passcode" minlength="6" aria-invalid="true" value="123"><span class="mh-error-text">At least 6 characters.</span></div>
+          </div>
+          <div class="mh-form-row">
+            <div class="mh-field"><label for="f-date">Date</label><input class="mh-input" id="f-date" type="date"></div>
+            <div class="mh-field"><label for="f-time">Time</label><input class="mh-input" id="f-time" type="time"></div>
+            <div class="mh-field"><label for="f-dur">Duration</label><select class="mh-select" id="f-dur"><option>30 min</option><option selected>1 h</option></select></div>
+            <div class="mh-field"><label for="f-tz">Time zone</label><select class="mh-select" id="f-tz"><option>Asia/Kolkata</option></select></div>
+          </div>
+          <fieldset class="mh-fieldset">
+            <legend>Repeat</legend>
+            <div class="mh-form-row">
+              <div class="mh-field"><label for="f-rep">Repeats</label><select class="mh-select" id="f-rep"><option>Does not repeat</option><option>Daily</option><option selected>Weekly</option><option>Monthly</option></select></div>
+              <div class="mh-field"><label for="f-int">Every</label><input class="mh-input" id="f-int" type="number" min="1" max="15" value="1"></div>
+              <div class="mh-field"><label for="f-end">Ends on</label><input class="mh-input" id="f-end" type="date"></div>
+            </div>
+            <div class="mh-checks mh-mt">
+              <label class="mh-check"><input type="checkbox"> Sun</label><label class="mh-check"><input type="checkbox" checked> Mon</label>
+              <label class="mh-check"><input type="checkbox"> Tue</label><label class="mh-check"><input type="checkbox" checked> Wed</label>
+              <label class="mh-check"><input type="checkbox"> Thu</label><label class="mh-check"><input type="checkbox"> Fri</label><label class="mh-check"><input type="checkbox"> Sat</label>
+            </div>
+          </fieldset>
+          <fieldset class="mh-fieldset">
+            <legend>Meeting tools</legend>
+            <div class="mh-checks">
+              <label class="mh-check"><input type="checkbox" name="options[]" value="WHITE_BOARD" checked> Whiteboard</label>
+              <label class="mh-check"><input type="checkbox" name="options[]" value="LIVEPAD" checked> LivePad</label>
+              <label class="mh-check"><input type="checkbox" name="presentation_mode" value="1" checked> Presentation mode</label>
+              <label class="mh-check"><input type="checkbox" name="share_audio" value="1" checked> Share audio</label>
+              <label class="mh-check"><input type="checkbox" name="share_video" value="1" checked> Share video</label>
+            </div>
+            <p class="mh-hint mh-mt">Unchecked tools are sent as 0. Moderators always have Presentation mode, Share audio and Share video in the meeting.</p>
+          </fieldset>
+          <div class="mh-form-actions">
+            <button type="button" class="mh-btn mh-btn-secondary">Cancel</button>
+            <button type="submit" class="mh-btn">Schedule a meeting</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="mh-card">
+        <div class="mh-alert mh-alert-success"><strong>Meeting scheduled</strong>Share the link or choose how to join.</div>
+        <dl class="mh-kv">
+          <dt>Meeting name</dt><dd>Weekly sync</dd>
+          <dt>Meeting ID</dt><dd class="mh-mono">MH1234567890 <button class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="MH1234567890">Copy</button></dd>
+          <dt>Passcode</dt><dd class="mh-mono">123456</dd>
+          <dt>Join link</dt><dd><a href="#">https://meethour.io/MH1234567890?pcode=…</a></dd>
+        </dl>
+        <div class="mh-form-actions mh-mt"><a class="mh-btn" href="#">Choose how to join</a></div>
+      </section>
+
+      <details class="mh-card">
+        <summary><strong>API calls on this page</strong></summary>
+        <p class="mh-muted mh-mt"><code>meetings.upcomingMeetings({ limit: 10, page: 1 })</code></p>
+        <pre class="mh-code" id="last-response">{
+  "success": true,
+  "meetings": [ … ]
+}</pre>
+      </details>
+    </main>
+  </div>
+</div>
+</body>
+</html>
