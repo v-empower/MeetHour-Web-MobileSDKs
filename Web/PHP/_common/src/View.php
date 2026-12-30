@@ -202,6 +202,63 @@ final class View
     }
 
     /**
+     * Day and time of a meeting for the "When" column, in the meeting's time zone: ['Today', '6:30 PM · 1 h 30 min'].
+     * The day is "Today", "Tomorrow" or "Tue, 23 Dec". The API's 'Y-m-d H:i:s' start_time / meeting_at are UTC.
+     *
+     * @param array<string, mixed> $meeting
+     * @return array{0: string, 1: string}
+     */
+    public function when(array $meeting): array
+    {
+        $raw = $this->pick($meeting, ['start_time', 'meeting_at'], '');
+        $length = $this->duration(isset($meeting['duration']) ? $meeting['duration'] : '');
+        $length = $length === '—' ? '' : $length;
+        try {
+            $zone = new \DateTimeZone($this->pick($meeting, ['timezone'], 'UTC'));
+        } catch (\Exception $e) {
+            $zone = new \DateTimeZone('UTC');
+        }
+        if (!preg_match('/^\d{4}-\d\d-\d\d[ T]\d/', $raw)) {
+            $date = $this->pick($meeting, ['meeting_date'], $raw !== '' ? $raw : '—');
+
+            return [$date, $length];
+        }
+        try {
+            $at = (new \DateTimeImmutable($raw, new \DateTimeZone('UTC')))->setTimezone($zone);
+        } catch (\Exception $e) {
+            return [$raw, $length];
+        }
+        $today = new \DateTimeImmutable('now', $zone);
+        $ymd = $at->format('Y-m-d');
+        if ($ymd === $today->format('Y-m-d')) {
+            $day = 'Today';
+        } elseif ($ymd === $today->modify('+1 day')->format('Y-m-d')) {
+            $day = 'Tomorrow';
+        } else {
+            $day = $at->format('D, j M') . ($at->format('Y') !== $today->format('Y') ? ' ' . $at->format('Y') : '');
+        }
+
+        return [$day, $at->format('g:i A') . ($length !== '' ? ' · ' . $length : '')];
+    }
+
+    /** "WP" for "Weekly product sync": the initials chip of a meeting row or a person. */
+    public function initials(string $text): string
+    {
+        $words = array_values(array_filter(preg_split('/\s+/', trim($text)) ?: [], function ($w) {
+            return preg_match('/[A-Za-z0-9]/', $w) === 1;
+        }));
+        if ($words === []) {
+            return '?';
+        }
+        $first = function (string $w): string {
+            return preg_match('/[\p{L}\p{N}]/u', $w, $m) ? $m[0] : substr($w, 0, 1);
+        };
+        $out = $first($words[0]) . (isset($words[1]) ? $first($words[1]) : '');
+
+        return function_exists('mb_strtoupper') ? mb_strtoupper($out, 'UTF-8') : strtoupper($out);
+    }
+
+    /**
      * @param mixed $bytes
      */
     public function size($bytes): string

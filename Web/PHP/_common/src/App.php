@@ -94,7 +94,7 @@ final class App
         }
         $method = 'page' . str_replace(' ', '', ucwords(str_replace(['-', '/'], ' ', $page)));
         if (!isset(self::PAGES[$page]) && !isset(self::SUBPAGES[$page])) {
-            return $this->layout('home', 'Page not found', 'There is no page at this address.', $this->view->render('not-found'), 404);
+            return $this->layout('home', 'Page not found', 'There is no page at this address.', $this->view->render('not-found'), 404, '', ['Page not found']);
         }
 
         $this->api->autoConnect();
@@ -112,21 +112,36 @@ final class App
         list($template, $vars) = $out;
         if (isset(self::SUBPAGES[$page])) {
             list($nav, $title, $subtitle) = self::SUBPAGES[$page];
+            $crumb = $title;
         } else {
             $nav = $page;
             $title = self::PAGES[$page][1];
             $subtitle = self::PAGES[$page][2];
+            $crumb = self::PAGES[$page][0];
         }
         if (isset($vars['title'])) {
-            $title = $vars['title'];
+            $title = $crumb = (string) $vars['title'];
         }
+        // Breadcrumb: Meet Hour > Page; pages under Meetings (Schedule, Join, a meeting) and Webinars add that level.
+        $crumbs = [];
+        if ($nav !== $page || in_array($page, ['schedule', 'join'], true)) {
+            $parent = $nav !== $page ? $nav : 'meetings';
+            $crumbs[] = [self::PAGES[$parent][0], ($this->urlFor)($parent, [])];
+        } elseif ($crumb !== self::PAGES[$page][0] && $crumb !== self::PAGES[$page][1]) {
+            // One item of a list page, such as a webinar on the Webinars page.
+            $crumbs[] = [self::PAGES[$page][0], ($this->urlFor)($page, [])];
+        }
+        $crumbs[] = $crumb;
         $vars += ['connected' => $this->api->isConnected(), 'api' => $this->api];
         $content = $this->view->render($template, $vars);
 
-        return $this->layout($nav, $title, $subtitle, $content, 200, isset($vars['actions']) ? $vars['actions'] : '');
+        return $this->layout($nav, $title, $subtitle, $content, 200, isset($vars['actions']) ? $vars['actions'] : '', $crumbs);
     }
 
-    private function layout(string $nav, string $title, string $subtitle, string $content, int $status = 200, string $actions = ''): Response
+    /**
+     * @param array<int, string|array{0: string, 1: string}> $crumbs breadcrumb after "Meet Hour": label, or [label, URL]
+     */
+    private function layout(string $nav, string $title, string $subtitle, string $content, int $status = 200, string $actions = '', array $crumbs = []): Response
     {
         $flash = (array) $this->store->get('flash', []);
         $this->store->forget('flash');
@@ -135,6 +150,7 @@ final class App
         return new Response($this->view->render('layout', [
             'pages' => self::PAGES,
             'nav' => $nav,
+            'crumbs' => $crumbs,
             'title' => $title,
             'subtitle' => $subtitle,
             'content' => $content,
@@ -233,15 +249,20 @@ final class App
     {
         $user = null;
         $dashboard = null;
+        $upcoming = null;
         if ($this->api->isConnected()) {
             $user = $this->api->call('account.getUserDetails');
             $dashboard = $this->api->call('account.getDashboard');
+            $upcoming = $this->api->call('meetings.upcomingMeetings', ['limit' => 1, 'page' => 1]);
         }
+        $next = $upcoming !== null ? $upcoming->rows(['meetings', 'data.meetings', 'data']) : [];
         $summary = $dashboard !== null ? $dashboard->get('data.summary_report.0', $dashboard->get('data.summary_report', [])) : [];
 
         return ['home', [
             'user' => $user,
             'dashboard' => $dashboard,
+            'upcoming' => $upcoming,
+            'next' => $next !== [] ? $next[0] : null,
             'stats' => [
                 'Upcoming meetings' => is_array($summary) && isset($summary['total_upcoming_meeting']) ? $summary['total_upcoming_meeting'] : ($dashboard ? $dashboard->get('data.total_upcoming_meeting', '0') : '—'),
                 'Contacts' => $dashboard ? $dashboard->get('data.total_user_contacts', '0') : '—',
@@ -342,7 +363,7 @@ final class App
             'rows' => $result->rows(['meetings', 'data.meetings', 'data']),
             'totalPages' => $this->totalPages($result),
             'userId' => $result->ok() ? $this->api->userId() : 0,
-            'actions' => '<a class="mh-btn" href="' . $this->view->e($this->view->url('schedule')) . '">Schedule a meeting</a>',
+            'actions' => '<a class="mh-btn" href="' . $this->view->e($this->view->url('schedule')) . '"><i class="mh-ico mh-ico-plus" aria-hidden="true"></i>Schedule a meeting</a>',
         ]];
     }
 
@@ -599,6 +620,11 @@ final class App
         if ($r->isPost() && $meetingId !== '') {
             $mode = $r->str('mode');
             $contactId = $r->int('contact_id');
+            // The "Join as" radio cards send both in one value: "moderator:0", "participant:12", "guest:0".
+            if (preg_match('/^(moderator|participant|guest):(\d+)$/', $r->str('join_as'), $m)) {
+                $mode = $m[1];
+                $contactId = (int) $m[2];
+            }
             if ($mode === 'guest') {
                 $as = 'Guest';
             } else {
@@ -621,9 +647,11 @@ final class App
 
         $details = null;
         $people = [];
+        $meeting = [];
         if ($meetingId !== '' && $as === null) {
             $details = $this->api->call('meetings.viewMeeting', ['meeting_id' => $meetingId]);
             if ($details->ok()) {
+                $meeting = (array) $details->get('meeting', []);
                 if ($pcode === '') {
                     $pcode = (string) $details->get('meeting.pcode', $details->get('meeting.passcode', ''));
                 }
@@ -650,6 +678,7 @@ final class App
             'meetingId' => $meetingId,
             'pcode' => $pcode,
             'details' => $details,
+            'meeting' => $meeting,
             'people' => $people,
             'jwt' => $jwt,
             'as' => $as,

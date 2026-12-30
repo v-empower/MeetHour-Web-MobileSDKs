@@ -11,29 +11,32 @@
 <div class="mh-app">
   <aside class="mh-sidebar" aria-label="Main navigation">
     <div class="mh-brand">
-      <img src="https://meethour.io/images/logo.SVG" alt="Meet Hour">
-      <small>Meet Hour · WordPress</small>
+      <span class="mh-logo" role="img" aria-label="Meet Hour"></span>
+      <small>SDK example · WordPress</small>
     </div>
     <nav class="mh-nav">
-      <?php $section = null; foreach (meethour_example_nav() as $item): list($s, $label, $url, $current) = $item; ?>
+      <?php $section = null; foreach (meethour_example_nav() as $item): list($s, $label, $url, $current, $icon) = $item; ?>
         <?php if ($s !== $section): $section = $s; ?><div class="mh-nav-section"><?php echo esc_html($s); ?></div><?php endif; ?>
-        <a href="<?php echo esc_url($url); ?>"<?php echo $current ? ' aria-current="page"' : ''; ?>><?php echo esc_html($label); ?></a>
+        <a href="<?php echo esc_url($url); ?>"<?php echo $current ? ' aria-current="page"' : ''; ?>><i class="mh-ico mh-ico-<?php echo esc_attr($icon); ?>" aria-hidden="true"></i><?php echo esc_html($label); ?></a>
       <?php endforeach; ?>
     </nav>
   </aside>
   <div class="mh-main">
     <header class="mh-topbar">
       <div class="mh-row">
-        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu">&#9776;</button>
-        <span class="mh-title"><?php echo esc_html(is_front_page() ? 'Welcome' : wp_get_document_title()); ?></span>
+        <button type="button" class="mh-btn mh-btn-ghost mh-menu-toggle" data-mh-menu-toggle aria-label="Menu"><i class="mh-ico mh-ico-menu" aria-hidden="true"></i></button>
+        <ol class="mh-breadcrumb" aria-label="Breadcrumb">
+          <li><a href="<?php echo esc_url(home_url('/')); ?>">Meet Hour</a></li>
+          <li aria-current="page"><?php echo esc_html(is_front_page() ? 'Home' : (is_singular() ? (string) single_post_title('', false) : wp_get_document_title())); ?></li>
+        </ol>
       </div>
       <div class="mh-topbar-actions">
         <?php if (meethour_example_connected()): ?>
-          <span class="mh-badge mh-badge-success">Connected<?php echo get_option('meethour_username') ? ' as ' . esc_html(get_option('meethour_username')) : ''; ?></span>
+          <span class="mh-badge mh-badge-success">Connected<?php echo get_option('meethour_username') ? ' · ' . esc_html(get_option('meethour_username')) : ''; ?></span>
         <?php else: ?>
           <a class="mh-badge mh-badge-muted" href="<?php echo esc_url(admin_url('admin.php?page=meethour-settings')); ?>">Not connected</a>
         <?php endif; ?>
-        <button type="button" class="mh-btn mh-btn-ghost" data-mh-theme-toggle aria-label="Theme">&#9728;</button>
+        <button type="button" class="mh-icon-btn" data-mh-theme-toggle aria-label="Theme"></button>
       </div>
     </header>
     <main class="mh-content">
