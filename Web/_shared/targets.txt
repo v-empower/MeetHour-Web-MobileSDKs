@@ -11,7 +11,7 @@ Web/Javascript/JQuery|assets
 Web/Javascript/Generic-Javascript|assets
 Web/Javascript/React|src/assets
 Web/Javascript/Angular|src/assets
-Web/Java/Core-Java|css
-Web/Java/SpringBoot|src/main/resources/static
-Web/Dotnet/Asp/MeethourExample-Asp|wwwroot
+Web/Java/Core-Java|src/main/webapp/assets
+Web/Java/SpringBoot|src/main/resources/static/assets
+Web/Dotnet/Asp/MeethourExample-Asp|wwwroot/assets
 Web/Flutter/MeetHourSDKTest|web/assets
