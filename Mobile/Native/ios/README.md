@@ -79,6 +79,16 @@ Tabs **Home**, **Meetings**, **Schedule**, **Join**, **More**; each page starts 
 Plan limits (for example webinars without the Webinar plan) show the API's message as a warning with an upgrade
 link; other API errors show the API's message.
 
+## Screenshots
+
+The Swift app on the iPhone 17 simulator (iOS 26.5), connected to an account with sample data:
+
+| Home | Meetings |
+|---|---|
+| ![Home](screenshots/home.png) | ![Meetings](screenshots/meetings.png) |
+| **Schedule** | **Join** |
+| ![Schedule](screenshots/schedule.png) | ![Join](screenshots/join.png) |
+
 ---
 
 # SDK reference

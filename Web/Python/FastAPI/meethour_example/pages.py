@@ -344,7 +344,7 @@ def home(page: Page) -> Response:
         return len(value) if isinstance(value, list) else (value if value is not None else "–")
 
     stats = {
-        "upcoming": count("upcoming_meetings_count", "total_upcoming_meetings", "upcoming_meetings", "upcoming"),
+        "upcoming": count("total_upcoming_meeting", "upcoming_meetings_count", "total_upcoming_meetings", "upcoming_meetings", "upcoming"),
         "contacts": count("total_user_contacts", "total_contacts", "contacts_count"),
         "recordings": count("total_user_recordings", "total_recordings", "recordings_count"),
     }

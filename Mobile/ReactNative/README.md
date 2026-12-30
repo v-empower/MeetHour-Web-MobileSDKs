@@ -93,6 +93,16 @@ for iOS and Android, New Architecture support, React Native 0.79 or later, no st
 
 Every screen ends with **API calls on this screen**: the SDK methods it uses and the last raw request and response.
 
+## Screenshots
+
+On an Android 15 emulator, connected to an account with sample data:
+
+| Home | Meetings |
+|---|---|
+| ![Home](screenshots/home.png) | ![Meetings](screenshots/meetings.png) |
+| **Schedule** | **Join** |
+| ![Schedule](screenshots/schedule.png) | ![Join](screenshots/join.png) |
+
 ---
 
 # SDK reference

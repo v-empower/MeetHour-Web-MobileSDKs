@@ -95,7 +95,15 @@ and that each form calls the right SDK method with the right fields. `tests/test
   with `verify_signature`, then `parse_event` decodes it. To receive real events on your machine, expose the port
   with a tunnel and paste the public URL in the portal.
 
-Screenshots: see the [examples repository](https://github.com/v-empower/MeetHour-Web-MobileSDKs).
+## Screenshots
+
+Connected to an account with sample data:
+
+| Home | Meetings |
+|---|---|
+| ![Home](screenshots/home.png) | ![Meetings](screenshots/meetings.png) |
+| **Schedule** | **Join** |
+| ![Schedule](screenshots/schedule.png) | ![Join](screenshots/join.png) |
 
 ## Links
 

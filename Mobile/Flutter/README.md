@@ -73,14 +73,24 @@ is `localhost`.
 
 Every screen ends with **API calls on this screen**: the SDK methods it uses and the last raw request and response.
 
-API docs: <https://docs.v-empower.com/docs/MeetHour-API/>. Screenshots are linked from the pull request, not committed.
+API docs: <https://docs.v-empower.com/docs/MeetHour-API/>.
+
+## Screenshots
+
+Connected to an account with sample data (phone size, 390 x 844):
+
+| Home | Meetings |
+|---|---|
+| ![Home](screenshots/home.png) | ![Meetings](screenshots/meetings.png) |
+| **Schedule** | **Join** |
+| ![Schedule](screenshots/schedule.png) | ![Join](screenshots/join.png) |
 
 ---
 
 # SDK reference
 
 ## Table of Contents
-  - [API End Points Supported](#api)
+  - [REST API](#api)
   - [Configuration](#configuration)
     - [WEB](#web)
     - [IOS](#ios)
@@ -103,251 +113,13 @@ API docs: <https://docs.v-empower.com/docs/MeetHour-API/>. Screenshots are linke
 
 <a name="api"></a>
 
-### API End Points Supported
+### REST API
 
-1. To Get Access Token Endpoint : => https://docs.v-empower.com/docs/MeetHour-API/a44a7d7669f91-user-login-get-access-token
-
-   ```
-      LoginType LoginObject = LoginType(
-        client_id: '',
-        client_secret: '',
-        grant_type: 'password',
-        password: '',
-        username: ''
-        );
-
-       Map<String, dynamic> response - await ApiServices.login(LoginObject);
-   ```
-
-   => You have to pass respective values in the argument section. Hence, to get desired response.
-
-2. To schedule a meeting: => https://docs.v-empower.com/docs/MeetHour-API/2de4b757a6312-meeting-schedule-meeting
-
-   ```
-    ScheduleMeetingType ScheduleObject = ScheduleMeetingType(
-      meetingName : 'Test',
-      agenda: '',
-      passcode: '',
-      meetingDate: '',
-      meetingTime: '',
-      meetingMeridiem: '',
-      durationhr: '',
-      durationmin: '',
-      timezone: '',
-      isrecurring: '',
-      recurringtype: '',
-      repeat_interval: '',
-      endBy: '',
-      enddatetime: '',
-      instructions: '',
-      is_show_portal: '',
-      enablepreregistration: '',
-      meetingtopic: '',
-      meetingagenda: '',
-      options: '',
-      attend: '',
-      groups: '',
-      hostusers: ''
-    );
-
-    Map<String, dynamic> response = await ApiServices.scheduleMeeting(token, ScheduleObject);
-
-   ```
-
-3. To Generate JWT Token Endpoint => https://docs.v-empower.com/docs/MeetHour-API/b7e3d0ab3906f-generate-jwt
-
-   ```
-      GenerateJwtType JWTObject = GenerateJwtType(
-        config: '',
-        contactid,
-        meetingid,
-        uiconfig
-
-      Map<String, dynamic> response =  await ApiServices.generateJwt(token, JWTObject);
-
-      );
-   ```
-
-4. To fetch User Details: => https://docs.v-empower.com/docs/MeetHour-API/ff9d0e37d9191-user-details
-
-   ```
-       Map<String, dynamic> response =  await ApiServices.userDetails(token);
-   ```
-
-5. To fetch access Token using Refresh Token: => https://docs.v-empower.com/docs/MeetHour-API/d851be1af9804-get-access-token-using-refresh-token
-
-   ```
-      RefreshTokenType RefreshTokenObject = RefreshTokenType(
-               client_id: '';
-               client_secret: '';
-               grant_type: '';
-               refresh_token: '';
-      )
-      Map<String, dynamic> response =  await ApiServices.getRefreshToken(token, RefreshTokenObject);
-   ```
-
-6. To add a contact in Meet Hour database: => https://docs.v-empower.com/docs/MeetHour-API/bd1e416413e8c-add-contact
-
-   ```
-       AddContactType AddContactObject = AddContactType(
-            countrycode: '',
-            email: '',
-            firstname: '',
-            image: '',
-            is_show_portal: '',
-            lastname: '',
-            phone: ''
-       );
-      Map<String, dynamic> response =  await ApiServices.addContact(token AddContactObject);
-   ```
-
-7. To get Timezones of various countries: => https://docs.v-empower.com/docs/MeetHour-API/c688c29bce9b9-timezone-list
-
-   ```
-       Map<String, dynamic> response =  await ApiServices.timezone(token)
-
-   ```
-
-8. To get list of all the contacts in your Meet Hour account: => https://api.meethour.io/api/{version}/customer/contacts
-
-   ```
-
-      ContactsType AddContactObject = ContactsType(
-        exclude_hosts: 1100,
-        limit: 10,
-        page: 1
-      );
-      
-      Map<String, dynamic> response =  await ApiServices.contactsList(token, AddContactObject);
-
-   ```
-
-9. To make changes in the existing contact details: => https://docs.v-empower.com/docs/MeetHour-API/28cae9187d215-edit-contact
-
-   ```
-
-    EditContactType EditContactObject =  EditContactType(
-      contactid: 1150;
-      countrycode: '',
-      email: '',
-      firstname: '',
-      image: '',
-      is_show_portal: '',
-      lastname: '',
-      phone: ''
-    );
-
-  Map<String, dynamic> response = ApiServices.editContact(token, EditContactObject);
-
-   ```
-
-10. To get Upcoming Meetings: => https://docs.v-empower.com/docs/MeetHour-API/31df88388416d-upcoming-meetings
-
-   ```
-    UpcomingMeetingType UpcomingMeetingObject =  UpcomingMeetingType(
-      page: 10,
-      limit: 10,
-      show_all: 1
-    );
-    
-     Map<String, dynamic> response = ApiServices.upcomingMeetings(token, UpcomingMeetingObject
-
-  ```
-
-11. To archive a meeting: => https://docs.v-empower.com/docs/MeetHour-API/1dd64523cc6bf-archive-meeting
-
-    ```
-    ArchiveMeetingType ArchiveMeetingObject =  ArchiveMeetingType(
-      id: 10
-    );
-    
-     Map<String, dynamic> response = ApiServices.archiveMeeting(token, ArchiveMeetingObject);
-
-    ```
-
-12. To get the details of a missed meeting: => https://docs.v-empower.com/docs/MeetHour-API/92998e2dda102-missed-meetings
-
-    ```
-    MissedMeetingType MissedMeetingObject =  MissedMeetingType(
-      limit: 10,
-      page: number,
-      show_all: 1
-    );
-    
-     Map<String, dynamic> response = ApiServices.missedMeetings(token, MissedMeetingObject);
-    ```
-
-13. To get completed meetings: => https://docs.v-empower.com/docs/MeetHour-API/aa9ef6a678250-completed-meetings
-
-    ```
-    CompletedMeetingType CompletedMeetingObject =  CompletedMeetingType(
-      limit: 10,
-      page: number,
-      show_all: 1
-    );
-    
-     Map<String, dynamic> response = ApiServices.completedMeetings(token, CompletedMeetingObject);
-    ```
-
-14. To edit an existing meeting: => https://docs.v-empower.com/docs/MeetHour-API/5dedde36380b4-meeting-edit-meeting
-
-    ```
-
-    EditMeetingType EdiMeetingObject = EditMeetingType(
-      meeting_id: ''
-      meetingName : 'Test',
-      agenda: '',
-      passcode: '',
-      meetingDate: '',
-      meetingTime: '',
-      meetingMeridiem: '',
-      durationhr: '',
-      durationmin: '',
-      timezone: '',
-      isrecurring: '',
-      recurringtype: '',
-      repeat_interval: '',
-      endBy: '',
-      enddatetime: '',
-      instructions: '',
-      is_show_portal: '',
-      enablepreregistration: '',
-      meetingtopic: '',
-      meetingagenda: '',
-      old_attend: []
-      options: '',
-      attend: '',
-      groups: '',
-      hostusers: ''
-    );
-    Map<String, dynamic> response = await ApiServices.editMeeting(token, EdiMeetingObject);
-
-
-    ```
-
-15. To view a meeting: => https://docs.v-empower.com/docs/MeetHour-API/7e9a0a1e0da7f-meeting-view-meeting
-
-    ```
-
-    ViewMeetingType ViewMeetingObject =  ViewMeetingType(
-      meeting_id: ''
-    );
-    
-     Map<String, dynamic> response = ApiServices.viewMeeting(token, ViewMeetingObject);
-    ```
-
-16. To get all the recordings list: => https://docs.v-empower.com/docs/MeetHour-API/ce7c4fd8cae7e-recording-list
-
-    ```
-    RecordingsListType RecordingMeetingObject =  RecordingsListType(
-      filter_by: '';
-      limit: '';
-      page: '';
-    );
-    
-     Map<String, dynamic> response = ApiServices.recordingsList(token, RecordingMeetingObject);
-  ````
-
+The example calls the API through `MeetHourClient` (every public v1.2 endpoint, grouped as `client.meetings`,
+`client.contacts`, `client.webinars`, …) with the access token from the token backend. The method list, error types
+and upload handling are in the SDK's README:
+<https://github.com/v-empower/meet_hour_flutter_sdk#readme>. The older static `ApiServices` calls still work but are
+deprecated.
 
 ### Configuration for Web
 <a name="configuration-web"></a>
@@ -387,7 +159,7 @@ Example:
 
 <a name="ios"></a>
 ### IOS
-* Note: Example compilable with XCode 12.2 & Flutter 1.22.4.
+* Note: the example builds with Xcode 16 or newer and Flutter 3.22 or newer.
 
 #### Podfile
 Ensure in your Podfile you have an entry like below declaring platform of 11.0 or above and disable BITCODE.
@@ -511,7 +283,7 @@ and `tools:replace="android:label"` to the application tag.
 ```
 
 #### Minimum SDK Version 24
-Update your minimum sdk version to 23 in android/app/build.gradle
+Update your minimum sdk version to 24 in android/app/build.gradle
 ```groovy
 defaultConfig {
     applicationId "go.meethour.io.flutter.sdk_example"

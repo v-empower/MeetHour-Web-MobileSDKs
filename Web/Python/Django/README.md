@@ -46,6 +46,7 @@ release `requirements.txt` switches to `pymeethour>=1.1,<2`.
 | `DJANGO_DEBUG` | no | `1` (default) or `0` |
 | `DJANGO_ALLOWED_HOSTS` | no | Default `localhost,127.0.0.1,[::1]` |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | behind a tunnel | e.g. `https://your-tunnel.example` |
+
 \* Or type them on the Settings page. They are kept in the server's memory only and never sent back to the browser.
 
 ## Pages
@@ -101,7 +102,15 @@ and that each form calls the right SDK method with the right fields. `tests/test
   with `verify_signature`, then `parse_event` decodes it. To receive real events on your machine, expose the port
   with a tunnel and paste the public URL in the portal.
 
-Screenshots: see the [examples repository](https://github.com/v-empower/MeetHour-Web-MobileSDKs).
+## Screenshots
+
+Connected to an account with sample data:
+
+| Home | Meetings |
+|---|---|
+| ![Home](screenshots/home.png) | ![Meetings](screenshots/meetings.png) |
+| **Schedule** | **Join** |
+| ![Schedule](screenshots/schedule.png) | ![Join](screenshots/join.png) |
 
 ## Links
 

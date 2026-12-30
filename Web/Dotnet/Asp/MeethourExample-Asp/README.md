@@ -32,14 +32,15 @@ docker build -t meethour-aspnet . && docker run --rm -p 8080:8080 --env-file .en
 ### Meet Hour .NET SDK 1.1.0 (before it is released)
 
 The project references the `meethour` package 1.1.0 (v1.2 API). Until it is on nuget.org, `nuget.config` also reads
-packages from `./local-packages`. Build the package from the SDK's pull request branch into that folder:
+packages from `./local-packages`. Build the package from the SDK's master branch into that folder:
 
 ```bash
 git clone -b master https://github.com/v-empower/MeetHour-DOTNET-SDK.git
 dotnet pack MeetHour-DOTNET-SDK/meethour/meethour.csproj -c Release -o local-packages
 ```
 
-Building the SDK needs the .NET 11 SDK (it targets net11.0, net10.0 and netstandard2.0). Once 1.1.0 is on nuget.org,
+The SDK targets net11.0, net10.0 and netstandard2.0, so a plain `dotnet pack` needs the .NET 11 SDK. With only the
+.NET 10 SDK, add `-p:TargetFrameworks=net10.0` to the `dotnet pack` command. Once 1.1.0 is on nuget.org,
 delete the `local-packages` source (and its mapping) from `nuget.config`; nothing else changes.
 
 ## How it is built
@@ -52,6 +53,7 @@ delete the `local-packages` source (and its mapping) from `nuget.config`; nothin
   the server.
 - `Views/Shared/Page.cshtml` and the `_Component`, `_Field` and `_Action` partials render the page model with the
   shared UI kit (`wwwroot/assets/meethour-ui.css` and `.js`, copied by `Web/_shared/sync.sh`).
+
 ## Pages
 
 Every page follows [`Web/_shared/PAGES.md`](../../../_shared/PAGES.md) and uses the shared UI kit, so this example looks
@@ -81,6 +83,16 @@ so instead of failing.
 
 Without credentials every page opens and shows **Not connected** with a link to Settings. Subscription actions change
 real billing, so each asks for confirmation first.
+
+## Screenshots
+
+Taken against a local mock of the Meet Hour API with sample data.
+
+| Home | Meetings |
+|---|---|
+| ![Home](screenshots/home.png) | ![Meetings](screenshots/meetings.png) |
+| **Schedule** | **Join** |
+| ![Schedule](screenshots/schedule.png) | ![Join](screenshots/join.png) |
 
 ## Configuration
 

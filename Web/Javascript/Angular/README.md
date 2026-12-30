@@ -29,9 +29,11 @@ npm start              # http://localhost:4200
 
 `npm run build` builds to `dist/` with strict template checks. `npm test` checks the webinar request bodies, answer parsing and banner-save requests (`src/app/webinar.ts`) and that the Webinars page calls every webinar SDK method.
 
-> **SDK version.** Until the v1.2 SDK release is on npm, `package.json` installs it from `vendor/angular-meethour-1.1.0.tgz`, a pack of
-> the SDK's `feat/v1.2-full-coverage` branch (https://github.com/v-empower/MeetHour-Angular-SDK/pull/1, commit `7729c43`). After the release, replace that line with
-> `"angular-meethour": "^1.1.0"` and delete `vendor/`.
+> **SDK version.** Until 1.1.0 is on npm (npm still has 1.0.2), `package.json` installs the SDK from
+> `vendor/angular-meethour-1.1.0.tgz`, a pack of its v1.2 work
+> (https://github.com/v-empower/MeetHour-Angular-SDK/pull/1, commit `7729c43`, since merged into the SDK's `master`).
+> The pack predates the Full HD / Ultra HD meeting options that the SDK's `master` gained later (pull #3). After the
+> release, replace that line with `"angular-meethour": "^1.1.0"` and delete `vendor/`.
 
 ## Configuration
 
@@ -73,6 +75,16 @@ credentials, every page still opens and says it is not connected.
 | Notifications | Inbox with unread badges, mark read, settings | `notifications.notificationCentre, markNotificationsRead, saveNotificationSettings` |
 | Webhooks | Receiver URL (on the Node.js example) and the events it received and verified | `webhooks.verifySignature, parseEvent` |
 | API Explorer | Any endpoint from the SDK table, JSON body prefilled with required fields, raw response | `any endpoint by name` |
+
+## Screenshots
+
+Connected to an account with sample data:
+
+| Home | Meetings |
+|---|---|
+| ![Home](screenshots/home.png) | ![Meetings](screenshots/meetings.png) |
+| **Schedule** | **Join** |
+| ![Schedule](screenshots/schedule.png) | ![Join](screenshots/join.png) |
 
 ## Rules this example follows
 

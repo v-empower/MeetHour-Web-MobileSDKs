@@ -2,7 +2,7 @@
 
 A CodeIgniter 4 app. Every page of the Meet Hour examples (see [`Web/_shared/PAGES.md`](../../_shared/PAGES.md)): schedule, list, edit and
 delete meetings, join them in the page, manage contacts, groups and hosts, play recordings, read transcripts, analytics,
-webinars, your subscription and notifications, receive webhooks, and call any of the 101 API endpoints from the API
+webinars, your subscription and notifications, receive webhooks, and call any of the 114 API endpoints from the API
 Explorer. Every call goes through the [Meet Hour PHP SDK](https://github.com/v-empower/MeetHour-PHP-SDK)
 (`MeetHourApp\Client\MeetHourClient`) on the server, and each page shows the requests it made and the raw responses.
 
@@ -97,8 +97,17 @@ Meet Hour can't reach `localhost`. Expose the example with a tunnel (for example
 and paste `https://<tunnel>/webhooks/receive` in **Developers > Webhook Setup**. The Webhooks page shows the last 50 deliveries
 and whether each signature matched; "Send a signed test event" checks your secret without the portal.
 
+## Screenshots
+
+Taken with sample data, signed in as a sample account.
+
+| Home | Meetings |
+|---|---|
+| ![Home](screenshots/home.png) | ![Meetings](screenshots/meetings.png) |
+| **Schedule** | **Join** |
+| ![Schedule](screenshots/schedule.png) | ![Join](screenshots/join.png) |
+
 ## Links
 
 - API reference: <https://docs.v-empower.com/docs/MeetHour-API/>
 - PHP SDK: <https://github.com/v-empower/MeetHour-PHP-SDK>
-- Screenshots of every page: see the pull request that added this example (they are not committed).

@@ -34,7 +34,7 @@ Set `PORT` to use another port.
 ### Meet Hour Java SDK 1.1.0 (before it is released)
 
 The example uses `go.meethour.io.javasdk:meethour_sdk:1.1.0` (v1.2 API). Until 1.1.0 is published to
-`https://repo.meethour.io/maven/releases/`, install it into your local Maven repository from its pull request
+`https://repo.meethour.io/maven/releases/`, install it into your local Maven repository from its master
 branch:
 
 ```bash
@@ -56,6 +56,7 @@ Once 1.1.0 is released nothing changes here: Maven finds it in the Meet Hour rep
 
 The page logic (`Pages`, `Ui`, `Ctx`, ...) is the same code as the Core Java example, so both examples show the
 same pages; only the web layer differs.
+
 ## Pages
 
 Every page follows [`Web/_shared/PAGES.md`](../../_shared/PAGES.md) and uses the shared UI kit, so this example looks
@@ -85,6 +86,16 @@ so instead of failing.
 
 Without credentials every page opens and shows **Not connected** with a link to Settings. Subscription actions change
 real billing, so each asks for confirmation first.
+
+## Screenshots
+
+Taken against a local mock of the Meet Hour API with sample data.
+
+| Home | Meetings |
+|---|---|
+| ![Home](screenshots/home.png) | ![Meetings](screenshots/meetings.png) |
+| **Schedule** | **Join** |
+| ![Schedule](screenshots/schedule.png) | ![Join](screenshots/join.png) |
 
 ## Configuration
 

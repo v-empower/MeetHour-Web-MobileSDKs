@@ -28,9 +28,11 @@ npm run dev            # http://localhost:5173
 
 `npm run build` type-checks and builds to `dist/`. `npm test` checks the webinar request bodies, answer parsing and banner-save requests (`src/webinar.ts`) and that the Webinars page calls every webinar SDK method.
 
-> **SDK version.** Until the v1.2 SDK release is on npm, `package.json` installs it from `vendor/meet-hour-react-web-sdk-2.1.0.tgz`, a pack of
-> the SDK's `feat/v1.2-full-coverage` branch (https://github.com/v-empower/meet-hour-react-web-sdk/pull/5, commit `1e9903c`). After the release, replace that line with
-> `"meet-hour-react-web-sdk": "^2.1.0"` and delete `vendor/`.
+> **SDK version.** Until 2.1.0 is on npm (npm still has 2.0.5), `package.json` installs the SDK from
+> `vendor/meet-hour-react-web-sdk-2.1.0.tgz`, a pack of its v1.2 work
+> (https://github.com/v-empower/meet-hour-react-web-sdk/pull/5, commit `1e9903c`, since merged into the SDK's `master`).
+> The pack predates the Full HD / Ultra HD meeting options that the SDK's `master` gained later (pull #7). After the
+> release, replace that line with `"meet-hour-react-web-sdk": "^2.1.0"` and delete `vendor/`.
 
 ## Configuration
 
@@ -78,6 +80,16 @@ unchanged (`src/backend.ts`).
 | Notifications | Inbox with unread badges, mark read, settings | `notifications.notificationCentre, markNotificationsRead, saveNotificationSettings` |
 | Webhooks | Receiver URL (on the Node.js example) and the events it received and verified | `webhooks.verifySignature, parseEvent` |
 | API Explorer | Any endpoint from the SDK table, JSON body prefilled with required fields, raw response | `any endpoint by name` |
+
+## Screenshots
+
+Connected to an account with sample data:
+
+| Home | Meetings |
+|---|---|
+| ![Home](screenshots/home.png) | ![Meetings](screenshots/meetings.png) |
+| **Schedule** | **Join** |
+| ![Schedule](screenshots/schedule.png) | ![Join](screenshots/join.png) |
 
 ## Rules this example follows
 
