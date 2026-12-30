@@ -35,7 +35,7 @@ The project references the `meethour` package 1.1.0 (v1.2 API). Until it is on n
 packages from `./local-packages`. Build the package from the SDK's pull request branch into that folder:
 
 ```bash
-git clone -b feat/v1.2-full-coverage https://github.com/v-empower/MeetHour-DOTNET-SDK.git
+git clone -b master https://github.com/v-empower/MeetHour-DOTNET-SDK.git
 dotnet pack MeetHour-DOTNET-SDK/meethour/meethour.csproj -c Release -o local-packages
 ```
 

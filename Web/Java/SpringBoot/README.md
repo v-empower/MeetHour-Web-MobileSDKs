@@ -38,7 +38,7 @@ The example uses `go.meethour.io.javasdk:meethour_sdk:1.1.0` (v1.2 API). Until 1
 branch:
 
 ```bash
-git clone -b feat/v1.2-full-coverage https://github.com/v-empower/MeetHour-Java-SDK.git
+git clone -b master https://github.com/v-empower/MeetHour-Java-SDK.git
 cd MeetHour-Java-SDK && ./mvnw -DskipTests install
 ```
 

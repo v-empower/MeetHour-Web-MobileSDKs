@@ -6,7 +6,7 @@
     "require": {
         "php": "^8.2",
         "codeigniter4/framework": "^4.7",
-        "meethour/php-sdk": "dev-feat/v1.2-full-coverage as 1.2.0"
+        "meethour/php-sdk": "dev-master as 1.2.0"
     },
     "require-dev": {
         "fakerphp/faker": "^1.9",

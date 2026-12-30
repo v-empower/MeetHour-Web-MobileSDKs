@@ -8,4 +8,4 @@ python-dotenv>=1.2,<2
 tzdata; sys_platform == "win32"
 # pymeethour 1.1 (full v1.2 API). Until it is on PyPI, install it from the SDK's release branch;
 # after the release this line becomes: pymeethour>=1.1,<2
-pymeethour @ git+https://github.com/v-empower/MeetHour-Python-SDK@feat/v1.2-full-coverage
+pymeethour @ git+https://github.com/v-empower/MeetHour-Python-SDK@master

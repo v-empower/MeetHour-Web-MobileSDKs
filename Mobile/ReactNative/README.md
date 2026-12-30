@@ -16,7 +16,7 @@ look (`src/styles/styles.js`: primary #4B6790; the Meet Hour logo in white on a 
 
 The conference view needs the React Native version the native SDK bundles (Android `meet-hour-sdk` 5.0.27 uses
 `react-android` 0.84.1), so the example stays on 0.84 until a native SDK release moves. SDK 3.1.0 adds
-`MeetHourClient`; until it is on npm, `package.json` takes it from the SDK's pull request branch.
+`MeetHourClient`; until it is on npm, `package.json` takes it from the SDK's `master` branch.
 
 ## Setup
 

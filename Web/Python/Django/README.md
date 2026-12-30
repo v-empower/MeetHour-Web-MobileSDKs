@@ -26,7 +26,7 @@ python manage.py runserver 8000
 Open http://127.0.0.1:8000. Without credentials every page still opens and says it is not connected; connect on
 **Settings** (or fill `.env`). On Windows use `.venv\Scripts\activate`.
 
-`pymeethour` 1.1 (full v1.2 API) is installed from the SDK's release branch until it is published on PyPI; after the
+`pymeethour` 1.1 (full v1.2 API) is installed from the SDK's `master` branch until it is published on PyPI; after the
 release `requirements.txt` switches to `pymeethour>=1.1,<2`.
 
 ## Configuration (`.env`)

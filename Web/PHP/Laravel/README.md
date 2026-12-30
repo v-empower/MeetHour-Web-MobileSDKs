@@ -39,7 +39,7 @@ docker run --rm -it -v "$PWD":/app -w /app -p 8000:8000 composer:2 sh -c "compos
 ### Meet Hour PHP SDK version
 
 The pages use the SDK's v1.2 client, which is in `meethour/php-sdk` 1.2.0. Until 1.2.0 is on Packagist,
-`composer.json` installs it from the SDK's `feat/v1.2-full-coverage` branch (`dev-feat/v1.2-full-coverage as 1.2.0`).
+`composer.json` installs it from the SDK's `master` branch (`dev-master as 1.2.0`), where 1.2 is merged.
 After the release this becomes `"meethour/php-sdk": "^1.2"` and the `repositories` entry goes.
 
 ## `.env`

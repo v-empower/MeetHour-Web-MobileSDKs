@@ -19,7 +19,7 @@
     "react-native": "0.84.1",
     "react-native-dropdown-select-list": "^2.0.5",
     "react-native-localize": "^3.7.0",
-    "react-native-meet-hour-sdk": "github:v-empower/react-native-meet-hour-sdk#feat/v1.2-full-coverage",
+    "react-native-meet-hour-sdk": "github:v-empower/react-native-meet-hour-sdk#master",
     "react-native-safe-area-context": "5.7.0"
   },
   "devDependencies": {
