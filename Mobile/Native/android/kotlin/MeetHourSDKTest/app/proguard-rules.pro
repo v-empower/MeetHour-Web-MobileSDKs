@@ -89,3 +89,10 @@
 
 # This app
 -keep class go.meethour.io.react.meet-hour-sdk.** { *; }
+
+# Meet Hour Java SDK (REST API): Gson reads its request types by reflection; java.net.http is not on Android.
+-keep class go.meethour.io.javasdk.** { *; }
+-keepattributes Signature, *Annotation*
+-dontwarn java.net.http.**
+-dontwarn go.meethour.io.javasdk.**
+-keep class go.meethour.io.sdktest.** { *; }

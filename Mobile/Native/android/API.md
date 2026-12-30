@@ -44,11 +44,17 @@ View is strongly recommended.
 ```java
 package go.meethour.io.android.sdk.example;
 
+import android.content.Intent;
 import android.os.Bundle;
-import android.support.v4.app.FragmentActivity;
 
+import androidx.fragment.app.FragmentActivity;
+
+import com.facebook.react.modules.core.PermissionListener;
+
+import go.meethour.io.MeetHourSDK.android.MeetHourActivityDelegate;
+import go.meethour.io.MeetHourSDK.android.MeetHourActivityInterface;
+import go.meethour.io.MeetHourSDK.android.MeetHourConferenceOptions;
 import go.meethour.io.MeetHourSDK.android.MeetHourView;
-import go.meethour.io.MeetHourSDK.android.ReactActivityLifecycleCallbacks;
 
 // Example
 //
@@ -60,6 +66,10 @@ public class MainActivity extends FragmentActivity implements MeetHourActivityIn
             int requestCode,
             int resultCode,
             Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        // Required for screen sharing: this passes on the user's answer to
+        // Android's screen capture dialog.
         MeetHourActivityDelegate.onActivityResult(
                 this, requestCode, resultCode, data);
     }
@@ -102,7 +112,17 @@ public class MainActivity extends FragmentActivity implements MeetHourActivityIn
             final int requestCode,
             final String[] permissions,
             final int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
         MeetHourActivityDelegate.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    }
+
+    @Override
+    public void requestPermissions(
+            String[] permissions,
+            int requestCode,
+            PermissionListener listener) {
+        MeetHourActivityDelegate.requestPermissions(this, permissions, requestCode, listener);
     }
 
     @Override
@@ -195,6 +215,11 @@ All its methods are static.
 Helper method to handle results of auxiliary activities launched by the SDK.
 Should be called from the activity method of the same name.
 
+**Screen sharing needs this call.** Android returns the user's answer to its
+screen capture dialog through `onActivityResult`. If your activity hosts a
+`MeetHourView` and does not pass the answer on, screen sharing cannot start.
+Activities that extend `MeetHourActivity` already do this.
+
 #### onBackPressed()
 
 Helper method which should be called from the activity's `onBackPressed` method.
@@ -211,9 +236,9 @@ Helper method which should be called from the activity's `onDestroy` method.
 Helper method which should be called from the activity's `onResume` or `onStop`
 method.
 
-#### onHostStop(...)
+#### onHostPause(...)
 
-Helper method which should be called from the activity's `onSstop` method.
+Helper method which should be called from the activity's `onPause` method.
 
 #### onNewIntent(...)
 

@@ -1,0 +1,54 @@
+<%- include('partials/top') %>
+<% if (!connected) { %>
+<section class="mh-card"><%- include('partials/empty', { heading: 'Connect to see your subscription' }) %></section>
+<% } else { %>
+<div class="mh-alert mh-alert-warning" role="note"><strong>These actions change real billing</strong>Each one asks first and says what happens.</div>
+<div class="mh-grid mh-grid-2">
+  <section class="mh-card">
+    <div class="mh-card-header"><h2><%= plan ? plan.name : 'Plan' %></h2><% if (plan) { %><span class="mh-badge"><%= plan.status %></span><% } %></div>
+    <% if (plan) { %>
+    <dl class="mh-kv">
+      <dt>Subscription ID</dt><dd class="mh-mono"><%= plan.id || '—' %></dd>
+      <dt>Licences</dt><dd><%= plan.licences %></dd>
+      <dt>Renews</dt><dd><%= plan.renews %></dd>
+      <dt>Price</dt><dd><%= plan.price %></dd>
+    </dl>
+    <% } %>
+    <h3 class="mh-mt">Features</h3>
+    <% if (!features.length) { %><p class="mh-muted">No feature list returned.</p><% } else { %>
+    <dl class="mh-kv"><% features.forEach(function (f) { %><dt><%= f[0] %></dt><dd><%= f[1] %></dd><% }) %></dl>
+    <% } %>
+    <% if (refund) { %>
+    <details class="mh-mt"><summary>Refund preview</summary><pre class="mh-code"><%= JSON.stringify(refund, null, 2) %></pre></details>
+    <% } %>
+  </section>
+  <section class="mh-card">
+    <div class="mh-card-header"><h2>Change</h2></div>
+    <form class="mh-row" method="post" action="/subscription" data-mh-confirm="Change the licence quantity? Your next invoice is prorated.">
+      <input type="hidden" name="op" value="quantity">
+      <label for="s-qty">Licences</label><input class="mh-input" id="s-qty" name="qty" type="number" min="1" value="<%= plan && Number(plan.licences) ? plan.licences : 1 %>" style="max-width:7rem">
+      <button class="mh-btn mh-btn-secondary">Update licences</button>
+    </form>
+    <form class="mh-row mh-mt" method="post" action="/subscription" data-mh-confirm="Pause billing? Meetings stop working until you resume.">
+      <input type="hidden" name="op" value="pause">
+      <label for="s-months">Pause for</label>
+      <select class="mh-select" id="s-months" name="months" style="max-width:9rem"><option value="1">1 month</option><option value="2">2 months</option><option value="3">3 months</option></select>
+      <button class="mh-btn mh-btn-secondary">Pause</button>
+    </form>
+    <div class="mh-row mh-mt">
+      <form method="post" action="/subscription" data-mh-confirm="Resume the subscription? Billing starts again today."><input type="hidden" name="op" value="resume"><button class="mh-btn mh-btn-secondary">Resume</button></form>
+      <form method="post" action="/subscription" data-mh-confirm="Cancel the scheduled plan change? Your current plan continues."><input type="hidden" name="op" value="cancelChange"><button class="mh-btn mh-btn-secondary">Cancel scheduled change</button></form>
+      <form method="post" action="/subscription" data-mh-confirm="Cancel the subscription at the end of the current term? You keep access until then."><input type="hidden" name="op" value="cancel"><button class="mh-btn mh-btn-danger">Cancel subscription</button></form>
+    </div>
+    <% if (subscriptions.length > 1) { %>
+    <form class="mh-row mh-mt" method="post" action="/subscription" data-mh-confirm="Switch the active subscription? Pages show the other subscription's data.">
+      <input type="hidden" name="op" value="switch">
+      <label for="s-switch">Switch to</label>
+      <select class="mh-select" id="s-switch" name="subscription_id"><% subscriptions.forEach(function (s) { %><option value="<%= s.id %>"><%= s.name %> <%= s.status ? '(' + s.status + ')' : '' %></option><% }) %></select>
+      <button class="mh-btn mh-btn-secondary">Switch</button>
+    </form>
+    <% } %>
+  </section>
+</div>
+<% } %>
+<%- include('partials/bottom') %>

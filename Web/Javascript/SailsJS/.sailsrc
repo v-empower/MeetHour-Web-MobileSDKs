@@ -1,0 +1,13 @@
+{
+  "generators": { "modules": {} },
+  "_generatedWith": { "sails": "1.5.18" },
+  "hooks": {
+    "orm": false,
+    "sockets": false,
+    "pubsub": false,
+    "grunt": false,
+    "blueprints": false,
+    "i18n": false,
+    "session": false
+  }
+}

@@ -1,0 +1,75 @@
+<%- include('partials/top') %>
+<% if (meeting) { %>
+<section class="mh-card">
+  <div class="mh-card-header"><h2><%= kv[0][1] %></h2>
+    <span class="mh-btn-group">
+      <a class="mh-btn mh-btn-sm" href="/join?meeting_id=<%= encodeURIComponent(meetingId) %>">Join</a>
+      <% if (organizer) { %><a class="mh-btn mh-btn-sm mh-btn-secondary" href="/schedule?meeting_id=<%= encodeURIComponent(meetingId) %>">Edit</a><% } %>
+    </span>
+  </div>
+  <dl class="mh-kv">
+    <% kv.forEach(function (row) { %>
+    <dt><%= row[0] %></dt>
+    <% if (row[0] === 'Join link' && row[1]) { %><dd><a href="<%= row[1] %>" target="_blank" rel="noopener"><%= row[1] %></a> <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="<%= row[1] %>">Copy</button></dd>
+    <% } else if (row[0] === 'Meeting ID') { %><dd class="mh-mono"><%= row[1] %> <button type="button" class="mh-btn mh-btn-sm mh-btn-ghost" data-mh-copy="<%= row[1] %>">Copy</button></dd>
+    <% } else { %><dd><%= row[1] || '—' %></dd><% } %>
+    <% }) %>
+    <% tools.forEach(function (row) { %><dt><%= row[0] %></dt><dd><%= row[1] %></dd><% }) %>
+  </dl>
+  <div class="mh-form-actions mh-mt">
+    <% if (organizer) { %>
+    <form method="post" action="/meetings/action" data-mh-confirm="Archive this meeting? It moves to the Archived tab.">
+      <input type="hidden" name="op" value="archive"><input type="hidden" name="id" value="<%= meetingRowId %>"><input type="hidden" name="meeting_id" value="<%= meetingId %>"><input type="hidden" name="return_to" value="/meetings/view?meeting_id=<%= encodeURIComponent(meetingId) %>">
+      <button class="mh-btn mh-btn-secondary">Archive meeting</button>
+    </form>
+    <form method="post" action="/meetings/action" data-mh-confirm="Delete <%= meetingId %> and all its occurrences? This can't be undone.">
+      <input type="hidden" name="op" value="delete"><input type="hidden" name="meeting_id" value="<%= meetingId %>">
+      <button class="mh-btn mh-btn-danger">Delete meeting</button>
+    </form>
+    <% } else { %>
+    <form method="post" action="/meetings/action" data-mh-confirm="Decline this meeting? The organizer is told you won't attend.">
+      <input type="hidden" name="op" value="decline"><input type="hidden" name="meeting_id" value="<%= meetingId %>"><input type="hidden" name="return_to" value="/meetings/view?meeting_id=<%= encodeURIComponent(meetingId) %>">
+      <button class="mh-btn mh-btn-secondary">Decline</button>
+    </form>
+    <% } %>
+  </div>
+</section>
+
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Invitees</h2></div>
+  <% if (!attendees.length) { %><p class="mh-muted">Nobody is invited yet.</p><% } else { %>
+  <div class="mh-table-wrap"><table class="mh-table">
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
+    <tbody><% attendees.forEach(function (a) { %><tr><td><%= a.name %></td><td><%= a.email %></td><td><%= a.host ? 'Moderator' : 'Participant' %></td></tr><% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+
+<% if (organizer && (recurring || occurrences.length > 1)) { %>
+<section class="mh-card">
+  <div class="mh-card-header"><h2>Occurrences</h2><span class="mh-muted">Change or remove one date of the series.</span></div>
+  <% if (!occurrences.length) { %><p class="mh-muted">No occurrences left.</p><% } %>
+  <% occurrences.forEach(function (o) { %>
+  <div class="mh-card">
+    <div class="mh-row mh-between"><strong><%= o.at %></strong><span class="mh-muted mh-mono">#<%= o.id %></span></div>
+    <form class="mh-form mh-mt" method="post" action="/meetings/occurrence">
+      <input type="hidden" name="op" value="update"><input type="hidden" name="meeting_id" value="<%= meetingId %>">
+      <input type="hidden" name="occurrence_id" value="<%= o.id %>"><input type="hidden" name="timezone" value="<%= timezone %>">
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="od-<%= o.id %>">Date</label><input class="mh-input" id="od-<%= o.id %>" name="date" type="date" required></div>
+        <div class="mh-field"><label for="ot-<%= o.id %>">Time</label><input class="mh-input" id="ot-<%= o.id %>" name="time" type="time" required></div>
+      </div>
+      <div class="mh-form-actions"><button class="mh-btn mh-btn-sm">Edit this occurrence</button></div>
+    </form>
+    <form method="post" action="/meetings/occurrence" data-mh-confirm="Remove this occurrence from the series? The other occurrences stay.">
+      <input type="hidden" name="op" value="delete"><input type="hidden" name="meeting_id" value="<%= meetingId %>"><input type="hidden" name="occurrence_id" value="<%= o.id %>">
+      <button class="mh-btn mh-btn-sm mh-btn-ghost">Delete this occurrence</button>
+    </form>
+  </div>
+  <% }) %>
+</section>
+<% } %>
+<% } else if (connected) { %>
+<section class="mh-card"><%- include('partials/empty', { heading: 'Meeting not loaded', text: 'Open a meeting from the Meetings page.' }) %><div class="mh-form-actions"><a class="mh-btn mh-btn-secondary" href="/meetings">Back to meetings</a></div></section>
+<% } %>
+<%- include('partials/bottom') %>

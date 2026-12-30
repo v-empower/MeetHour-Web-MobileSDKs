@@ -1,0 +1,23 @@
+{
+  "name": "meethour-example-nodejs",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Meet Hour example for Node.js and Express: every v1.2 API page, a webhook receiver and the /api backend for the browser examples.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "meet-hour-react-web-sdk": "file:vendor/meet-hour-react-web-sdk-2.1.0.tgz",
+    "multer": "^2.5.0"
+  },
+  "license": "Apache-2.0"
+}

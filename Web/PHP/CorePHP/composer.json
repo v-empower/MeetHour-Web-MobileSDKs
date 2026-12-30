@@ -1,16 +1,39 @@
 {
-    "name": "meethour/core-php-example",
-    "description": "Core PHP example of Meet Hour SDK",
+    "name": "meethour/example-core-php",
+    "description": "Meet Hour plain PHP example: every page of the Meet Hour examples, built on the Meet Hour PHP SDK.",
     "type": "project",
-    "license": "Meet Hour",
-    "authors": [
+    "license": "Apache-2.0",
+    "require": {
+        "php": ">=7.4",
+        "ext-json": "*",
+        "meethour/php-sdk": "dev-feat/v1.2-full-coverage as 1.2.0",
+        "vlucas/phpdotenv": "^5.6"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6 || ^10.5 || ^11.5 || ^12.5"
+    },
+    "repositories": [
         {
-            "name": "Meet Hour",
-            "email": "hello@meethour.io"
+            "type": "vcs",
+            "url": "https://github.com/v-empower/MeetHour-PHP-SDK.git",
+            "no-api": true
         }
     ],
-    "minimum-stability": "dev",
-    "require": {
-        "meethour/php-sdk": "1.0.1"
+    "autoload": {
+        "psr-4": {
+            "MeetHour\\Example\\": "meethour/src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "MeetHour\\Example\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "serve": "php -S localhost:8000 -t public public/index.php",
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
     }
 }

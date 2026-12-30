@@ -3,22 +3,32 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 51;
+	objectVersion = 60;
 	objects = {
 
 /* Begin PBXBuildFile section */
+		01DC214BDA59CE288AD9E7F8 /* Pods_MeetHour_Broadcast_Extension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 863DFF8FBA8197B00856EA5C /* Pods_MeetHour_Broadcast_Extension.framework */; };
 		0DA275B1FB854AB9D2CB576F /* Pods_MeetHourSDKTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 88E98BDF4A15A4B374F42B65 /* Pods_MeetHourSDKTest.framework */; };
+		5A0000010000000000000002 /* MeetHourBroadcastExtension.m in Sources */ = {isa = PBXBuildFile; fileRef = 5A0000010000000000000001 /* MeetHourBroadcastExtension.m */; };
 		691F5F8D266A1F240044FC61 /* ReplayKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 691F5F8C266A1F240044FC61 /* ReplayKit.framework */; };
-		691F5F91266A1F240044FC61 /* SampleHandler.m in Sources */ = {isa = PBXBuildFile; fileRef = 691F5F90266A1F240044FC61 /* SampleHandler.m */; };
 		691F5F95266A1F240044FC61 /* MeetHour Broadcast Extension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 691F5F8B266A1F240044FC61 /* MeetHour Broadcast Extension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		691F5FA2266A1F9B0044FC61 /* SampleUploader.m in Sources */ = {isa = PBXBuildFile; fileRef = 691F5F9C266A1F9B0044FC61 /* SampleUploader.m */; };
-		691F5FA3266A1F9B0044FC61 /* DarwinNotificationCenter.m in Sources */ = {isa = PBXBuildFile; fileRef = 691F5F9D266A1F9B0044FC61 /* DarwinNotificationCenter.m */; };
-		691F5FA4266A1F9B0044FC61 /* SocketConnection.m in Sources */ = {isa = PBXBuildFile; fileRef = 691F5FA0266A1F9B0044FC61 /* SocketConnection.m */; };
 		69C26C3A2669FF4B00E4A0B0 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69C26C392669FF4B00E4A0B0 /* AppDelegate.swift */; };
 		69C26C3E2669FF4B00E4A0B0 /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69C26C3D2669FF4B00E4A0B0 /* ViewController.swift */; };
 		69C26C412669FF4B00E4A0B0 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 69C26C3F2669FF4B00E4A0B0 /* Main.storyboard */; };
 		69C26C432669FF4C00E4A0B0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 69C26C422669FF4C00E4A0B0 /* Assets.xcassets */; };
 		69C26C462669FF4C00E4A0B0 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 69C26C442669FF4C00E4A0B0 /* LaunchScreen.storyboard */; };
+		D5460E8023911F165825853D /* MeetHourAPI in Frameworks */ = {isa = PBXBuildFile; productRef = E8792852BDCD8745F89F8064 /* MeetHourAPI */; };
+		A05D829434C8494D9D8B706F /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CE56E8B240FE91C730E5EF4 /* RootView.swift */; };
+		5FDC82942DB163787494A8F2 /* JSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = 889EDC092816422D99D31C6B /* JSON.swift */; };
+		D5A867D07391563C44454513 /* AppSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31C4A6AD20FD0584FF49D618 /* AppSession.swift */; };
+		A10894A6081814F177AE63CC /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08F8CC89F2B4B5EC0ED0E0C9 /* Components.swift */; };
+		A75598165296ED03E9C36685 /* MeetingsPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D1F0806100B8589395247FA /* MeetingsPages.swift */; };
+		9CE5EEAB876B37BE7E1418E7 /* ScheduleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C57DFBFC365C8537DAE11CCB /* ScheduleView.swift */; };
+		567C2BA4BC38152D57A5DAB7 /* PeoplePages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F40710D900A18FE3C589A2B /* PeoplePages.swift */; };
+		60AD24C85A124745C2496BE5 /* ContentPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AE89EF3450068C48E44BE20 /* ContentPages.swift */; };
+		BA345E86B0F8E7DFBC8CD343 /* AccountPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E75E5ACEEF81CA158788D8 /* AccountPages.swift */; };
+		2D1B93FCB94349CD99CEE7E7 /* WebinarPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A33421FFD75B8D042F3B209 /* WebinarPages.swift */; };
+		8F1CD2966F45D619A8FE55F3 /* MeetHourBroadcastExtension in Frameworks */ = {isa = PBXBuildFile; productRef = 7C3852CDD7398422AE95FC95 /* MeetHourBroadcastExtension */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -46,20 +56,14 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		27B138A2415AE4E9872A8E7E /* Pods-MeetHour Broadcast Extension.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-MeetHour Broadcast Extension.debug.xcconfig"; path = "Target Support Files/Pods-MeetHour Broadcast Extension/Pods-MeetHour Broadcast Extension.debug.xcconfig"; sourceTree = "<group>"; };
 		56A6A84D259E59BEED8FC19B /* Pods-MeetHourSDKTest.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-MeetHourSDKTest.release.xcconfig"; path = "Target Support Files/Pods-MeetHourSDKTest/Pods-MeetHourSDKTest.release.xcconfig"; sourceTree = "<group>"; };
+		5A0000010000000000000001 /* MeetHourBroadcastExtension.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MeetHourBroadcastExtension.m; sourceTree = "<group>"; };
 		691F5F8B266A1F240044FC61 /* MeetHour Broadcast Extension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "MeetHour Broadcast Extension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		691F5F8C266A1F240044FC61 /* ReplayKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ReplayKit.framework; path = System/Library/Frameworks/ReplayKit.framework; sourceTree = SDKROOT; };
-		691F5F8F266A1F240044FC61 /* SampleHandler.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SampleHandler.h; sourceTree = "<group>"; };
-		691F5F90266A1F240044FC61 /* SampleHandler.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SampleHandler.m; sourceTree = "<group>"; };
 		691F5F92266A1F240044FC61 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		691F5F9A266A1F4F0044FC61 /* MeetHourSDKTest.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MeetHourSDKTest.entitlements; sourceTree = "<group>"; };
 		691F5F9B266A1F5C0044FC61 /* MeetHour Broadcast Extension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "MeetHour Broadcast Extension.entitlements"; sourceTree = "<group>"; };
-		691F5F9C266A1F9B0044FC61 /* SampleUploader.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SampleUploader.m; sourceTree = "<group>"; };
-		691F5F9D266A1F9B0044FC61 /* DarwinNotificationCenter.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = DarwinNotificationCenter.m; sourceTree = "<group>"; };
-		691F5F9E266A1F9B0044FC61 /* DarwinNotificationCenter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = DarwinNotificationCenter.h; sourceTree = "<group>"; };
-		691F5F9F266A1F9B0044FC61 /* SocketConnection.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SocketConnection.h; sourceTree = "<group>"; };
-		691F5FA0266A1F9B0044FC61 /* SocketConnection.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SocketConnection.m; sourceTree = "<group>"; };
-		691F5FA1266A1F9B0044FC61 /* SampleUploader.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SampleUploader.h; sourceTree = "<group>"; };
 		69C26C362669FF4B00E4A0B0 /* MeetHourSDKTest.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MeetHourSDKTest.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		69C26C392669FF4B00E4A0B0 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		69C26C3D2669FF4B00E4A0B0 /* ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
@@ -67,8 +71,20 @@
 		69C26C422669FF4C00E4A0B0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		69C26C452669FF4C00E4A0B0 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		69C26C472669FF4C00E4A0B0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		863DFF8FBA8197B00856EA5C /* Pods_MeetHour_Broadcast_Extension.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_MeetHour_Broadcast_Extension.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		88E98BDF4A15A4B374F42B65 /* Pods_MeetHourSDKTest.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_MeetHourSDKTest.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		C9B3FAF9AA5D6BF9734868AC /* Pods-MeetHourSDKTest.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-MeetHourSDKTest.debug.xcconfig"; path = "Target Support Files/Pods-MeetHourSDKTest/Pods-MeetHourSDKTest.debug.xcconfig"; sourceTree = "<group>"; };
+		E811C138BBE2C4B6B56F87EC /* Pods-MeetHour Broadcast Extension.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-MeetHour Broadcast Extension.release.xcconfig"; path = "Target Support Files/Pods-MeetHour Broadcast Extension/Pods-MeetHour Broadcast Extension.release.xcconfig"; sourceTree = "<group>"; };
+		5CE56E8B240FE91C730E5EF4 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RootView.swift"; sourceTree = "<group>"; };
+		889EDC092816422D99D31C6B /* JSON.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Shared/JSON.swift"; sourceTree = "<group>"; };
+		31C4A6AD20FD0584FF49D618 /* AppSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Shared/AppSession.swift"; sourceTree = "<group>"; };
+		08F8CC89F2B4B5EC0ED0E0C9 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Shared/Components.swift"; sourceTree = "<group>"; };
+		7D1F0806100B8589395247FA /* MeetingsPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pages/MeetingsPages.swift"; sourceTree = "<group>"; };
+		C57DFBFC365C8537DAE11CCB /* ScheduleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pages/ScheduleView.swift"; sourceTree = "<group>"; };
+		6F40710D900A18FE3C589A2B /* PeoplePages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pages/PeoplePages.swift"; sourceTree = "<group>"; };
+		0AE89EF3450068C48E44BE20 /* ContentPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pages/ContentPages.swift"; sourceTree = "<group>"; };
+		95E75E5ACEEF81CA158788D8 /* AccountPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pages/AccountPages.swift"; sourceTree = "<group>"; };
+		8A33421FFD75B8D042F3B209 /* WebinarPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pages/WebinarPages.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -77,6 +93,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				691F5F8D266A1F240044FC61 /* ReplayKit.framework in Frameworks */,
+				01DC214BDA59CE288AD9E7F8 /* Pods_MeetHour_Broadcast_Extension.framework in Frameworks */,
+				8F1CD2966F45D619A8FE55F3 /* MeetHourBroadcastExtension in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -85,6 +103,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				0DA275B1FB854AB9D2CB576F /* Pods_MeetHourSDKTest.framework in Frameworks */,
+				D5460E8023911F165825853D /* MeetHourAPI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -96,6 +115,8 @@
 			children = (
 				C9B3FAF9AA5D6BF9734868AC /* Pods-MeetHourSDKTest.debug.xcconfig */,
 				56A6A84D259E59BEED8FC19B /* Pods-MeetHourSDKTest.release.xcconfig */,
+				27B138A2415AE4E9872A8E7E /* Pods-MeetHour Broadcast Extension.debug.xcconfig */,
+				E811C138BBE2C4B6B56F87EC /* Pods-MeetHour Broadcast Extension.release.xcconfig */,
 			);
 			path = Pods;
 			sourceTree = "<group>";
@@ -103,15 +124,8 @@
 		691F5F8E266A1F240044FC61 /* MeetHour Broadcast Extension */ = {
 			isa = PBXGroup;
 			children = (
+				5A0000010000000000000001 /* MeetHourBroadcastExtension.m */,
 				691F5F9B266A1F5C0044FC61 /* MeetHour Broadcast Extension.entitlements */,
-				691F5F8F266A1F240044FC61 /* SampleHandler.h */,
-				691F5F90266A1F240044FC61 /* SampleHandler.m */,
-				691F5F9E266A1F9B0044FC61 /* DarwinNotificationCenter.h */,
-				691F5F9D266A1F9B0044FC61 /* DarwinNotificationCenter.m */,
-				691F5FA1266A1F9B0044FC61 /* SampleUploader.h */,
-				691F5F9C266A1F9B0044FC61 /* SampleUploader.m */,
-				691F5F9F266A1F9B0044FC61 /* SocketConnection.h */,
-				691F5FA0266A1F9B0044FC61 /* SocketConnection.m */,
 				691F5F92266A1F240044FC61 /* Info.plist */,
 			);
 			path = "MeetHour Broadcast Extension";
@@ -147,6 +161,16 @@
 				69C26C422669FF4C00E4A0B0 /* Assets.xcassets */,
 				69C26C442669FF4C00E4A0B0 /* LaunchScreen.storyboard */,
 				69C26C472669FF4C00E4A0B0 /* Info.plist */,
+				5CE56E8B240FE91C730E5EF4 /* RootView.swift */,
+				889EDC092816422D99D31C6B /* JSON.swift */,
+				31C4A6AD20FD0584FF49D618 /* AppSession.swift */,
+				08F8CC89F2B4B5EC0ED0E0C9 /* Components.swift */,
+				7D1F0806100B8589395247FA /* MeetingsPages.swift */,
+				C57DFBFC365C8537DAE11CCB /* ScheduleView.swift */,
+				6F40710D900A18FE3C589A2B /* PeoplePages.swift */,
+				0AE89EF3450068C48E44BE20 /* ContentPages.swift */,
+				95E75E5ACEEF81CA158788D8 /* AccountPages.swift */,
+				8A33421FFD75B8D042F3B209 /* WebinarPages.swift */,
 			);
 			path = MeetHourSDKTest;
 			sourceTree = "<group>";
@@ -156,6 +180,7 @@
 			children = (
 				88E98BDF4A15A4B374F42B65 /* Pods_MeetHourSDKTest.framework */,
 				691F5F8C266A1F240044FC61 /* ReplayKit.framework */,
+				863DFF8FBA8197B00856EA5C /* Pods_MeetHour_Broadcast_Extension.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -167,6 +192,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 691F5F99266A1F240044FC61 /* Build configuration list for PBXNativeTarget "MeetHour Broadcast Extension" */;
 			buildPhases = (
+				79F35746EED43D2163A2C5B0 /* [CP] Check Pods Manifest.lock */,
 				691F5F87266A1F240044FC61 /* Sources */,
 				691F5F88266A1F240044FC61 /* Frameworks */,
 				691F5F89266A1F240044FC61 /* Resources */,
@@ -174,6 +200,9 @@
 			buildRules = (
 			);
 			dependencies = (
+			);
+			packageProductDependencies = (
+				7C3852CDD7398422AE95FC95 /* MeetHourBroadcastExtension */,
 			);
 			name = "MeetHour Broadcast Extension";
 			productName = "MeetHour Broadcast Extension";
@@ -195,6 +224,9 @@
 			);
 			dependencies = (
 				691F5F94266A1F240044FC61 /* PBXTargetDependency */,
+			);
+			packageProductDependencies = (
+				E8792852BDCD8745F89F8064 /* MeetHourAPI */,
 			);
 			name = MeetHourSDKTest;
 			productName = MeetHourSDKTest;
@@ -230,6 +262,9 @@
 			productRefGroup = 69C26C372669FF4B00E4A0B0 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
+			packageReferences = (
+				85ACAB7C90CEF3B259B926FB /* XCLocalSwiftPackageReference "../../../../../../meethour-swift-sdk" */,
+			);
 			targets = (
 				69C26C352669FF4B00E4A0B0 /* MeetHourSDKTest */,
 				691F5F8A266A1F240044FC61 /* MeetHour Broadcast Extension */,
@@ -275,6 +310,28 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-MeetHourSDKTest/Pods-MeetHourSDKTest-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
+		79F35746EED43D2163A2C5B0 /* [CP] Check Pods Manifest.lock */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
+				"${PODS_ROOT}/Manifest.lock",
+			);
+			name = "[CP] Check Pods Manifest.lock";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Pods-MeetHour Broadcast Extension-checkManifestLockResult.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
 		F83AD1F5F8FA5E02EB664BCA /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -304,10 +361,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				691F5F91266A1F240044FC61 /* SampleHandler.m in Sources */,
-				691F5FA2266A1F9B0044FC61 /* SampleUploader.m in Sources */,
-				691F5FA4266A1F9B0044FC61 /* SocketConnection.m in Sources */,
-				691F5FA3266A1F9B0044FC61 /* DarwinNotificationCenter.m in Sources */,
+				5A0000010000000000000002 /* MeetHourBroadcastExtension.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -317,6 +371,16 @@
 			files = (
 				69C26C3E2669FF4B00E4A0B0 /* ViewController.swift in Sources */,
 				69C26C3A2669FF4B00E4A0B0 /* AppDelegate.swift in Sources */,
+				A05D829434C8494D9D8B706F /* RootView.swift in Sources */,
+				5FDC82942DB163787494A8F2 /* JSON.swift in Sources */,
+				D5A867D07391563C44454513 /* AppSession.swift in Sources */,
+				A10894A6081814F177AE63CC /* Components.swift in Sources */,
+				A75598165296ED03E9C36685 /* MeetingsPages.swift in Sources */,
+				9CE5EEAB876B37BE7E1418E7 /* ScheduleView.swift in Sources */,
+				567C2BA4BC38152D57A5DAB7 /* PeoplePages.swift in Sources */,
+				60AD24C85A124745C2496BE5 /* ContentPages.swift in Sources */,
+				BA345E86B0F8E7DFBC8CD343 /* AccountPages.swift in Sources */,
+				2D1B93FCB94349CD99CEE7E7 /* WebinarPages.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -352,6 +416,7 @@
 /* Begin XCBuildConfiguration section */
 		691F5F97266A1F240044FC61 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 27B138A2415AE4E9872A8E7E /* Pods-MeetHour Broadcast Extension.debug.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = "MeetHour Broadcast Extension/MeetHour Broadcast Extension.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
@@ -374,6 +439,7 @@
 		};
 		691F5F98266A1F240044FC61 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = E811C138BBE2C4B6B56F87EC /* Pods-MeetHour Broadcast Extension.release.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = "MeetHour Broadcast Extension/MeetHour Broadcast Extension.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
@@ -445,7 +511,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 14.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -500,7 +566,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 14.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
@@ -595,6 +661,26 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		85ACAB7C90CEF3B259B926FB /* XCLocalSwiftPackageReference "../../../../../../meethour-swift-sdk" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../../../../../meethour-swift-sdk";
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		E8792852BDCD8745F89F8064 /* MeetHourAPI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 85ACAB7C90CEF3B259B926FB /* XCLocalSwiftPackageReference "../../../../../../meethour-swift-sdk" */;
+			productName = MeetHourAPI;
+		};
+		7C3852CDD7398422AE95FC95 /* MeetHourBroadcastExtension */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 85ACAB7C90CEF3B259B926FB /* XCLocalSwiftPackageReference "../../../../../../meethour-swift-sdk" */;
+			productName = MeetHourBroadcastExtension;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 69C26C2E2669FF4B00E4A0B0 /* Project object */;
 }

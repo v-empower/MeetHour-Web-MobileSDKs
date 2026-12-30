@@ -1,34 +1,26 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <TargetFramework>net7.0</TargetFramework>
+    <!-- .NET 10 (current LTS) and .NET 11 (latest). With the .NET 11 SDK both are built; pick one with -f net10.0. -->
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0'))">net11.0;net10.0</TargetFrameworks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>MeethourExample_Asp</RootNamespace>
+    <RootNamespace>MeethourExample</RootNamespace>
+    <AssemblyName>MeethourExample-Asp</AssemblyName>
   </PropertyGroup>
 
-  <PropertyGroup Condition=" '$(RunConfiguration)' == 'https' " />
-  <PropertyGroup Condition=" '$(RunConfiguration)' == 'http' " />
   <ItemGroup>
-    <Content Include="Cs\Index.cs" />
+    <!-- The Meet Hour .NET SDK (v1.2 API). Until 1.1.0 is on nuget.org it comes from ./local-packages (see README). -->
+    <PackageReference Include="meethour" Version="1.1.0" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="wwwroot\css\loader.css" />
-    <None Include="wwwroot\css\style.css" />
+    <Compile Remove="tests/**" />
+    <Content Remove="tests/**" />
+    <None Remove="tests/**" />
+    <Compile Remove="local-packages/**" />
+    <None Remove="local-packages/**" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Reference Include="meethour">
-      <HintPath>..\..\MyFiles\meethour\meethour\bin\Debug\net7.0\meethour.dll</HintPath>
-    </Reference>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Views\Shared\" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="meethour" Version="1.0.1" />
-  </ItemGroup>
 </Project>
