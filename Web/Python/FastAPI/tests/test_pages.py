@@ -59,7 +59,7 @@ def post(app, path, data, files=None):
 
 def connect(app):
     status, text, _ = post(app, "/settings", {"action": "connect", "client_id": "id", "client_secret": "secret", "username": "host@example.test", "password": "pw"})
-    assert "Connected as" in text
+    assert "Connected · host@example.test" in text
 
 
 def danger(text):
@@ -84,10 +84,27 @@ def test_meetings_offer_decline_only_on_invitations(app, fake_sdk):
         {"id": 2, "meeting_id": "INVITED1", "topic": "Invited", "user_id": 2, "start_time": "2027-01-06 10:00:00", "timezone": "UTC"}]}
     connect(app)
     _, text, _ = app.get("/meetings")
-    mine = text[text.index("MINE1"):text.index("</tr>", text.index("MINE1"))]
-    invited = text[text.index("INVITED1"):text.index("</tr>", text.index("INVITED1"))]
-    assert "Archive" in mine and "Delete" in mine and "Decline" not in mine
-    assert "Decline" in invited and "Archive" not in invited
+    rows = text.split('class="mh-meeting-row"')[1:]
+    mine = next(r for r in rows if "MINE1" in r)
+    invited = next(r for r in rows if "INVITED1" in r)
+    assert "Archive" in mine and "Delete" in mine and "Decline" not in mine and "Organizer" in mine
+    assert "Decline" in invited and "Archive" not in invited and "Invited" in invited
+    assert ">Join</a>" in mine and ">Join</a>" in invited
+
+
+def test_when_column_is_in_the_meetings_time_zone():
+    from datetime import datetime, timezone
+
+    from meethour_example.pages import _length, _when
+
+    now = datetime(2026, 12, 23, 6, 0, tzinfo=timezone.utc)  # 11:30 in Kolkata
+    # start_time is UTC: 13:00 UTC is 6:30 PM in Asia/Kolkata, the same day there.
+    assert _when({"start_time": "2026-12-23 13:00:00", "timezone": "Asia/Kolkata"}, now) == ("Today", "6:30 PM")
+    # 20:00 UTC on the 23rd is already the 24th in Kolkata.
+    assert _when({"start_time": "2026-12-23 20:00:00", "timezone": "Asia/Kolkata"}, now) == ("Tomorrow", "1:30 AM")
+    assert _when({"start_time": "2026-12-29 10:30:00", "timezone": "UTC"}, now) == ("Tue, 29 Dec", "10:30 AM")
+    assert _when({"start_time": "2027-01-05 10:00:00", "timezone": "UTC"}, now) == ("Tue, 5 Jan 2027", "10:00 AM")
+    assert _length("1:30") == "1 h 30 min" and _length("0:30") == "30 min" and _length(60) == "1 h" and _length("") == ""
 
 
 @pytest.mark.parametrize("tab,expected,method", [
@@ -182,3 +199,16 @@ def test_export_downloads_a_csv_file(app, fake_sdk):
     disposition = {k.lower(): v for k, v in headers.items()}.get("content-disposition", "")
     assert status == 200 and 'filename="registrants-{}.csv"'.format(W) in disposition and "attachment" in disposition
     assert text == "email,first_name\nada@example.test,Ada\n"
+
+
+def test_home_shows_the_next_meeting_and_join_shows_the_stage(app, fake_sdk):
+    fake_sdk.responses["meetings.upcoming_meetings"] = {"success": True, "total_pages": 1, "total_records": 1, "meetings": [
+        {"id": 1, "meeting_id": "NEXT1", "topic": "Weekly product sync", "user_id": 1, "start_time": "2027-01-05 13:00:00", "timezone": "Asia/Kolkata", "duration": "1:30", "passcode": "123456"}]}
+    fake_sdk.responses["meetings.view_meeting"] = {"success": True, "meeting": {"meeting_id": "NEXT1", "topic": "Weekly product sync", "start_time": "2027-01-05 13:00:00", "timezone": "Asia/Kolkata", "duration": "1:30"}}
+    connect(app)
+    _, text, _ = app.get("/")
+    assert 'class="mh-next-meeting"' in text and "Weekly product sync" in text and "6:30 PM · 1 h 30 min" in text
+    assert "/join?meeting_id=NEXT1&amp;pcode=123456" in text
+    _, text, _ = app.get("/join?meeting_id=NEXT1")
+    assert 'class="mh-stage"' in text and "Your meeting opens here" in text and 'class="mh-person"' in text
+    assert "Weekly product sync" in text and 'id="conference"' not in text

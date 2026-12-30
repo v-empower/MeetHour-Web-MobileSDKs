@@ -196,30 +196,36 @@
   </tbody></table></div>
   {% else %}{{ mh.empty('No webinars yet', 'Schedule one below.') }}{% endif %}
 </section>
-<section class="mh-card">
-  <div class="mh-card-header"><h2>Schedule a webinar</h2></div>
-  <form class="mh-form" method="post" action="/webinars">
+<h2 style="margin:0">Schedule a webinar</h2>
+<div class="mh-schedule-layout">
+  <form class="mh-schedule-main" method="post" action="/webinars" aria-label="Schedule a webinar">
     {{ csrf_input|safe }}
-    <div class="mh-field"><label for="w-title">Title</label><input class="mh-input" id="w-title" name="title" required value="{{ form_values.title or '' }}"></div>
-    <div class="mh-form-row">
-      <div class="mh-field"><label for="w-start">Start</label><input class="mh-input" id="w-start" name="start" type="datetime-local" required value="{{ form_values.start or '' }}"></div>
-      <div class="mh-field"><label for="w-end">End</label><input class="mh-input" id="w-end" name="end" type="datetime-local" required value="{{ form_values.end or '' }}"></div>
-      <div class="mh-field"><label for="w-tz">Time zone</label><select class="mh-select" id="w-tz" name="timezone">{% for z in timezones %}<option value="{{ z.value }}"{% if z.value == (form_values.timezone or 'UTC') %} selected{% endif %}>{{ z.label }}</option>{% endfor %}</select></div>
-    </div>
-    <div class="mh-form-row">
-      <div class="mh-field"><label for="w-visitors">Audience (visitors)</label><select class="mh-select" id="w-visitors" name="visitors_mode"><option value="">Default</option><option value="new-guests-only">New guests only</option><option value="move-current-guests">Move current guests</option></select></div>
-      <div class="mh-field"><label for="w-video">Video URL (optional)</label><input class="mh-input" id="w-video" name="video_url" type="url" value="{{ form_values.video_url or '' }}" placeholder="https://…/intro.mp4"></div>
-    </div>
-    <fieldset class="mh-fieldset">
-      <legend>Registration</legend>
+    <fieldset class="mh-section">
+      <legend class="mh-section-title"><span class="mh-step">1</span>Basics</legend>
+      <div class="mh-field"><label for="w-title">Title</label><input class="mh-input" id="w-title" name="title" required value="{{ form_values.title or '' }}"></div>
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="w-visitors">Audience (visitors)</label><select class="mh-select" id="w-visitors" name="visitors_mode"><option value="">Default</option><option value="new-guests-only">New guests only</option><option value="move-current-guests">Move current guests</option></select></div>
+        <div class="mh-field"><label for="w-video">Video URL (optional)</label><input class="mh-input" id="w-video" name="video_url" type="url" value="{{ form_values.video_url or '' }}" placeholder="https://…/intro.mp4"></div>
+      </div>
+    </fieldset>
+    <fieldset class="mh-section">
+      <legend class="mh-section-title"><span class="mh-step">2</span>When</legend>
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="w-start">Start</label><input class="mh-input" id="w-start" name="start" type="datetime-local" required value="{{ form_values.start or '' }}"></div>
+        <div class="mh-field"><label for="w-end">End</label><input class="mh-input" id="w-end" name="end" type="datetime-local" required value="{{ form_values.end or '' }}"></div>
+        <div class="mh-field"><label for="w-tz">Time zone</label><select class="mh-select" id="w-tz" name="timezone">{% for z in timezones %}<option value="{{ z.value }}"{% if z.value == (form_values.timezone or 'UTC') %} selected{% endif %}>{{ z.label }}</option>{% endfor %}</select></div>
+      </div>
+    </fieldset>
+    <fieldset class="mh-section">
+      <legend class="mh-section-title"><span class="mh-step">3</span>Registration</legend>
       <div class="mh-form-row">
         <div class="mh-field"><label for="w-reg">Registration mode</label><select class="mh-select" id="w-reg" name="registration_mode">{% for v, l in modes %}<option value="{{ v }}"{% if (form_values.registration_mode or 'none') == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
         <div class="mh-field"><label for="w-cap">Capacity</label><input class="mh-input" id="w-cap" name="registration_capacity" type="number" min="1" value="{{ form_values.registration_capacity or '' }}" placeholder="Unlimited"></div>
         <div class="mh-field"><label for="w-regurl">External URL</label><input class="mh-input" id="w-regurl" name="registration_url" type="url" value="{{ form_values.registration_url or '' }}"></div>
       </div>
     </fieldset>
-    <fieldset class="mh-fieldset">
-      <legend>People</legend>
+    <fieldset class="mh-section">
+      <legend class="mh-section-title"><span class="mh-step">4</span>People</legend>
       {% for i in range(3) %}
       <div class="mh-form-row">
         <div class="mh-field"><label for="w-p{{ i }}">Email</label><input class="mh-input" id="w-p{{ i }}" name="people_email" type="email"></div>
@@ -230,6 +236,6 @@
     </fieldset>
     <div class="mh-form-actions"><button class="mh-btn" name="action" value="schedule">Schedule webinar</button></div>
   </form>
-</section>
+</div>
 {% endif %}
 {% endblock %}

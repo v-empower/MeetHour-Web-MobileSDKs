@@ -1,10 +1,9 @@
 {% extends "base.html" %}{% import "macros.html" as mh with context %}
-{% block header_actions %}<a class="mh-btn" href="/schedule">Next: schedule a meeting</a>{% endblock %}
 {% block content %}
 {% if not_connected %}
 <section class="mh-card">
   <div class="mh-alert mh-alert-warning" role="status"><strong>Not connected</strong>This example has no access token yet.{% if has_env %} Credentials were found in <code>.env</code>: open Settings and press Save &amp; connect.{% endif %}</div>
-  <div class="mh-card-header"><h2>Get started</h2></div>
+  <div class="mh-card-header"><h2>Connect your account</h2></div>
   <ol>
     <li>Sign up for the Meet Hour Developer plan and copy your client ID, client secret and API key from <a href="{{ portal }}/customer/developers" target="_blank" rel="noopener">the portal (Developers)</a>.</li>
     <li>Put them in <code>.env</code>, or enter them in <a href="/settings">Settings</a>, and connect.</li>
@@ -12,8 +11,41 @@
   </ol>
   <div class="mh-form-actions"><a class="mh-btn" href="/settings">Open Settings</a><a class="mh-btn mh-btn-secondary" href="/join">Join as a guest</a></div>
 </section>
-{% else %}
-<div class="mh-grid mh-grid-3 mh-mb">
+{% elif next_meeting %}
+<section class="mh-next-meeting" aria-label="Next meeting">
+  <div>
+    <div class="mh-next-meeting-label">Next meeting</div>
+    <div class="mh-next-meeting-title">{{ next_meeting.topic }}</div>
+    <div class="mh-next-meeting-meta">{{ [next_meeting.when_day, next_meeting.when_time, next_meeting.meeting_id]|select|join(' · ') }}{% if next_meeting.timezone %} ({{ next_meeting.timezone }}){% endif %}</div>
+  </div>
+  <div class="mh-btn-group">
+    <a class="mh-btn mh-btn-light" href="/join?meeting_id={{ next_meeting.meeting_id|urlencode }}&amp;pcode={{ next_meeting.pcode|urlencode }}"><i class="mh-ico mh-ico-join" aria-hidden="true"></i>Join now</a>
+    <a class="mh-btn mh-btn-secondary" href="/meetings">All meetings</a>
+  </div>
+</section>
+{% elif upcoming_loaded %}
+<section class="mh-next-meeting" aria-label="Next meeting">
+  <div>
+    <div class="mh-next-meeting-label">Next meeting</div>
+    <div class="mh-next-meeting-title">No upcoming meetings</div>
+    <div class="mh-next-meeting-meta">Schedule one and it shows here.</div>
+  </div>
+  <div class="mh-btn-group">
+    <a class="mh-btn mh-btn-light" href="/schedule"><i class="mh-ico mh-ico-plus" aria-hidden="true"></i>Schedule a meeting</a>
+    <a class="mh-btn mh-btn-secondary" href="/meetings">All meetings</a>
+  </div>
+</section>
+{% endif %}
+
+<div class="mh-quick-actions">
+  <a class="mh-quick" href="/schedule"><span class="mh-icon-chip mh-icon-chip-sm mh-icon-chip-light"><i class="mh-ico mh-ico-schedule" aria-hidden="true"></i></span><span>Schedule a meeting<small>Now or for later</small></span></a>
+  <a class="mh-quick" href="/join"><span class="mh-icon-chip mh-icon-chip-sm mh-icon-chip-warning"><i class="mh-ico mh-ico-join" aria-hidden="true"></i></span><span>Join a meeting<small>By meeting ID</small></span></a>
+  <a class="mh-quick" href="/contacts"><span class="mh-icon-chip mh-icon-chip-sm mh-icon-chip-success"><i class="mh-ico mh-ico-contacts" aria-hidden="true"></i></span><span>Contacts<small>People you invite</small></span></a>
+  <a class="mh-quick" href="/recordings"><span class="mh-icon-chip mh-icon-chip-sm mh-icon-chip-violet"><i class="mh-ico mh-ico-recordings" aria-hidden="true"></i></span><span>Recordings<small>Cloud recordings</small></span></a>
+</div>
+
+{% if not not_connected %}
+<div class="mh-grid mh-grid-3">
   <div class="mh-card mh-stat"><span class="mh-stat-label">Upcoming meetings</span><span class="mh-stat-value">{{ stats.upcoming }}</span></div>
   <div class="mh-card mh-stat"><span class="mh-stat-label">Contacts</span><span class="mh-stat-value">{{ stats.contacts }}</span></div>
   <div class="mh-card mh-stat"><span class="mh-stat-label">Recordings</span><span class="mh-stat-value">{{ stats.recordings }}</span></div>
@@ -25,14 +57,6 @@
     <dt>Email</dt><dd>{{ profile.email or '–' }}</dd>
     {% if profile.plan %}<dt>Plan</dt><dd>{{ profile.plan }}</dd>{% endif %}
   </dl>
-</section>
-<section class="mh-card">
-  <div class="mh-card-header"><h2>Next steps</h2></div>
-  <div class="mh-grid mh-grid-3">
-    <a class="mh-btn mh-btn-secondary" href="/schedule">Schedule a meeting</a>
-    <a class="mh-btn mh-btn-secondary" href="/meetings">See your meetings</a>
-    <a class="mh-btn mh-btn-secondary" href="/contacts">Add contacts</a>
-  </div>
 </section>
 {% endif %}
 {% endblock %}

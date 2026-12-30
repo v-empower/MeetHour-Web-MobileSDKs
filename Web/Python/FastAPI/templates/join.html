@@ -1,42 +1,61 @@
 {% extends "base.html" %}{% import "macros.html" as mh with context %}
 {% block head %}{% if conference %}<script src="{{ conference.script }}"></script>{% endif %}{% endblock %}
 {% block content %}
-{% if conference %}
-<section class="mh-card">
-  <div class="mh-card-header"><h2>Meeting {{ conference.meeting_id }}</h2><span class="mh-muted">Joined as {{ conference.mode|capitalize }}</span><a class="mh-btn mh-btn-secondary" href="/join">Join another meeting</a></div>
-  <div class="mh-conference-frame"><div id="conference" class="mh-conference"></div></div>
-</section>
-{% else %}
-{% if not connected %}<div class="mh-alert mh-alert-warning" role="status"><strong>Not connected</strong>You can join as a guest. To join as moderator or participant, connect in <a href="/settings">Settings</a>.</div>{% endif %}
-<section class="mh-card">
-  <form class="mh-form" method="post" action="/join">
+{% if not connected and not conference %}<div class="mh-alert mh-alert-warning" role="status"><strong>Not connected</strong>You can join as a guest. To join as moderator or participant, connect in <a href="/settings">Settings</a>.</div>{% endif %}
+<div class="mh-join-layout">
+  {% if conference %}
+  <section class="mh-card mh-join-side" aria-label="Meeting">
+    <div class="mh-meeting-summary">
+      <span class="mh-eyebrow">Meeting</span>
+      <strong>{{ summary.topic if summary else conference.meeting_id }}</strong>
+      {% if summary %}<span class="mh-muted">{{ [summary.when_day, summary.when_time, summary.meeting_id]|select|join(' · ') }}</span>{% endif %}
+      <span class="mh-muted">Joined as {{ conference.mode|capitalize }}</span>
+      <a href="/join">Join another meeting</a>
+    </div>
+  </section>
+  {% else %}
+  <form class="mh-card mh-join-side" method="post" action="/join">
     {{ csrf_input|safe }}
-    <div class="mh-form-row">
-      <div class="mh-field"><label for="j-id">Meeting ID or link</label><input class="mh-input" id="j-id" name="meeting_id" required value="{{ meeting_id }}" placeholder="MH1234567890"></div>
-      <div class="mh-field"><label for="j-pcode">Passcode</label><input class="mh-input" id="j-pcode" name="pcode" value="{{ pcode }}"></div>
+    {% if summary %}
+    <div class="mh-meeting-summary">
+      <span class="mh-eyebrow">Meeting</span>
+      <strong>{{ summary.topic }}</strong>
+      <span class="mh-muted">{{ [summary.when_day, summary.when_time, summary.meeting_id]|select|join(' · ') }}</span>
+      <a href="/join">Join another meeting</a>
     </div>
-    <fieldset class="mh-fieldset">
-      <legend>Join as</legend>
-      <div class="mh-checks">
-        <label class="mh-check"><input type="radio" name="mode" value="moderator"{% if connected %} checked{% else %} disabled{% endif %}> Moderator (JWT)</label>
-        <label class="mh-check"><input type="radio" name="mode" value="participant"{% if not connected %} disabled{% endif %}> Participant (contact JWT)</label>
-        <label class="mh-check"><input type="radio" name="mode" value="guest"{% if not connected %} checked{% endif %}> Guest (no JWT)</label>
-      </div>
-      <div class="mh-field mh-mt"><label for="j-contact">Participant</label>
-        {% if attendees %}
-        <select class="mh-select" id="j-contact" name="contact_id"><option value="">Choose a participant</option>{% for a in attendees %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select>
-        {% else %}
-        <input class="mh-input" id="j-contact" name="contact_id" inputmode="numeric" placeholder="Contact ID (participants appear here once a meeting is loaded)">
-        {% endif %}
-      </div>
-    </fieldset>
-    <div class="mh-form-actions">
-      {% if connected and not attendees %}<button type="submit" class="mh-btn mh-btn-secondary" name="action" value="load">Load participants</button>{% endif %}
-      <button type="submit" class="mh-btn" name="action" value="join">Join</button>
+    {% endif %}
+    <div class="mh-field"><label for="j-id">Meeting ID or link</label><input class="mh-input" id="j-id" name="meeting_id" required value="{{ meeting_id }}" placeholder="MH1234567890"></div>
+    <div class="mh-field"><label for="j-pcode">Passcode</label><input class="mh-input" id="j-pcode" name="pcode" value="{{ pcode }}"></div>
+    <h2>Join as</h2>
+    <div class="mh-people" role="radiogroup" aria-label="Join as">
+      <label class="mh-person"><input type="radio" name="mode" value="moderator"{% if connected %} checked{% else %} disabled{% endif %}><span class="mh-avatar" aria-hidden="true">MO</span><span class="mh-person-text"><span class="mh-person-name">Moderator</span><span class="mh-person-role">You, the organizer · JWT from generate_jwt</span></span></label>
+      <label class="mh-person"><input type="radio" name="mode" value="participant"{% if not connected %} disabled{% endif %}><span class="mh-avatar mh-avatar-success" aria-hidden="true">PA</span><span class="mh-person-text"><span class="mh-person-name">Participant</span><span class="mh-person-role">A contact · contact JWT</span></span></label>
+      <label class="mh-person"><input type="radio" name="mode" value="guest"{% if not connected %} checked{% endif %}><span class="mh-avatar mh-avatar-warning" aria-hidden="true">G</span><span class="mh-person-text"><span class="mh-person-name">Guest</span><span class="mh-person-role">No JWT · name asked in the meeting</span></span></label>
     </div>
+    <div class="mh-field"><label for="j-contact">Participant</label>
+      {% if attendees %}
+      <select class="mh-select" id="j-contact" name="contact_id"><option value="">Choose a participant</option>{% for a in attendees %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select>
+      {% else %}
+      <input class="mh-input" id="j-contact" name="contact_id" inputmode="numeric" placeholder="Contact ID (participants appear here once a meeting is loaded)">
+      {% endif %}
+    </div>
+    {% if connected and not attendees %}<button type="submit" class="mh-btn mh-btn-secondary mh-btn-block" name="action" value="load">Load participants</button>{% endif %}
+    <button type="submit" class="mh-btn mh-btn-lg mh-btn-block" name="action" value="join">Join</button>
   </form>
-</section>
-{% endif %}
+  {% endif %}
+  <section class="mh-stage" aria-label="Conference">
+    {% if conference %}
+    <div id="conference" class="mh-conference"></div>
+    {% else %}
+    <div class="mh-stage-empty">
+      <span class="mh-stage-icon"><i class="mh-ico mh-ico-join" aria-hidden="true"></i></span>
+      <strong>Your meeting opens here</strong>
+      <p>Pick who you join as, then Join. The conference loads in this panel.</p>
+      <span class="mh-stage-note">Embedded with the Meet Hour web SDK</span>
+    </div>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}
 {% block scripts %}
 {% if conference %}
