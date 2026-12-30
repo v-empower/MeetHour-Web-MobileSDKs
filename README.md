@@ -1,4 +1,4 @@
-# [Meet Hour - SDKs & Examples]
+# [Meet Hour - Examples]
 
 ![image](https://github.com/v-empower/MeetHour-Web-MobileSDKs/assets/28260541/3e0efea5-b908-48ec-95d9-034e89a9f6e7)
 
