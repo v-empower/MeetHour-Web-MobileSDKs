@@ -1,0 +1,125 @@
+{% extends "base.html" %}{% import "macros.html" as mh with context %}
+{% block header_actions %}{% if not not_connected %}<span class="mh-btn-group">{% if tab == 'contacts' %}<button type="button" class="mh-btn" data-mh-open="contact-dialog" data-fill-action="add_contact" data-fill-contact-id="" data-fill-firstname="" data-fill-lastname="" data-fill-email="" data-fill-phone="">Add contact</button>{% else %}<button type="button" class="mh-btn" data-mh-open="group-dialog" data-fill-action="add_group" data-fill-group-id="" data-fill-name="" data-fill-description="">Add group</button>{% endif %}</span>{% endif %}{% endblock %}
+{% block content %}
+<section class="mh-card">
+  <div class="mh-tabs" role="tablist">
+    <a role="tab" href="/contacts" aria-selected="{{ 'true' if tab == 'contacts' else 'false' }}">Contacts</a>
+    <a role="tab" href="/contacts?tab=groups" aria-selected="{{ 'true' if tab == 'groups' else 'false' }}">Groups</a>
+  </div>
+  {% if not_connected %}{{ mh.not_connected_card() }}
+  {% elif tab == 'contacts' %}
+  <form class="mh-row mh-mb" method="get" action="/contacts" role="search">
+    <label class="mh-sr-only" for="c-q">Search contacts</label>
+    <input class="mh-input" id="c-q" name="q" value="{{ search }}" placeholder="Search by name or email">
+    <button class="mh-btn mh-btn-secondary">Search</button>
+    {% if search %}<a href="/contacts">Clear</a>{% endif %}
+  </form>
+  {% if rows %}
+  <form method="post" action="/contacts">
+    {{ csrf_input|safe }}
+    <div class="mh-table-wrap">
+      <table class="mh-table">
+        <thead><tr><th><span class="mh-sr-only">Select</span></th><th>Name</th><th>Email</th><th>Phone</th><th><span class="mh-sr-only">Actions</span></th></tr></thead>
+        <tbody>
+        {% for c in rows %}
+        <tr>
+          <td><label class="mh-sr-only" for="c-sel-{{ c.id }}">Select {{ c.name }}</label><input type="checkbox" id="c-sel-{{ c.id }}" name="contact_ids" value="{{ c.id }}"></td>
+          <td>{{ c.name }}</td><td>{{ c.email }}</td><td>{{ c.phone }}</td>
+          <td class="mh-actions">
+            <button type="button" class="mh-btn mh-btn-sm mh-btn-secondary" data-mh-open="contact-dialog" data-fill-action="edit_contact" data-fill-contact-id="{{ c.id }}" data-fill-firstname="{{ c.firstname }}" data-fill-lastname="{{ c.lastname }}" data-fill-email="{{ c.email }}" data-fill-phone="{{ c.phone }}">Edit</button>
+            <button type="button" class="mh-btn mh-btn-sm mh-btn-danger" data-mh-open="delete-contact-dialog" data-fill-contact-id="{{ c.id }}">Delete</button>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="mh-row mh-mt">
+      <label for="c-group">Add selected to group</label>
+      <select class="mh-select" id="c-group" name="group_id"><option value="">Choose a group</option>{% for g in groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}</select>
+      <button class="mh-btn mh-btn-secondary" name="action" value="add_to_group">Add to group</button>
+    </div>
+  </form>
+  {% if not search %}{{ mh.pagination(paging, '/contacts?') }}{% endif %}
+  {% else %}
+  {{ mh.empty('No contacts found' if search else 'No contacts yet', 'Add a contact to invite them to meetings.') }}
+  {% endif %}
+  {% else %}
+  {% if groups %}
+  <div class="mh-table-wrap">
+    <table class="mh-table">
+      <thead><tr><th>Group</th><th>Description</th><th><span class="mh-sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for g in groups %}
+      <tr>
+        <td><a href="/contacts?tab=groups&amp;group_id={{ g.id }}"><strong>{{ g.name }}</strong></a></td><td>{{ g.description }}</td>
+        <td class="mh-actions">
+          <a class="mh-btn mh-btn-sm mh-btn-secondary" href="/contacts?tab=groups&amp;group_id={{ g.id }}">Members</a>
+          <button type="button" class="mh-btn mh-btn-sm mh-btn-secondary" data-mh-open="group-dialog" data-fill-action="edit_group" data-fill-group-id="{{ g.id }}" data-fill-name="{{ g.name }}" data-fill-description="{{ g.description }}">Edit</button>
+          <form method="post" action="/contacts?tab=groups" data-mh-confirm="Delete the group {{ g.name }}? Its contacts are kept." style="display:inline">{{ csrf_input|safe }}<input type="hidden" name="tab" value="groups"><input type="hidden" name="group_id" value="{{ g.id }}"><button class="mh-btn mh-btn-sm mh-btn-danger" name="action" value="delete_group">Delete</button></form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {{ mh.empty('No groups yet', 'Groups let you invite several contacts at once.') }}
+  {% endif %}
+  {% endif %}
+</section>
+
+{% if group %}
+<section class="mh-card">
+  <div class="mh-card-header"><h2>{{ group.name }}</h2><span class="mh-muted">{{ group.members|length }} contacts</span></div>
+  {% if group.members %}
+  <form method="post" action="/contacts?tab=groups&amp;group_id={{ group.id }}">
+    {{ csrf_input|safe }}<input type="hidden" name="tab" value="groups"><input type="hidden" name="group_id" value="{{ group.id }}"><input type="hidden" name="return_group" value="1">
+    <div class="mh-table-wrap"><table class="mh-table"><thead><tr><th><span class="mh-sr-only">Select</span></th><th>Name</th><th>Email</th></tr></thead><tbody>
+    {% for m in group.members %}<tr><td><label class="mh-sr-only" for="g-sel-{{ m.id }}">Select {{ m.name }}</label><input type="checkbox" id="g-sel-{{ m.id }}" name="contact_ids" value="{{ m.id }}"></td><td>{{ m.name }}</td><td>{{ m.email }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    <div class="mh-form-actions"><button class="mh-btn mh-btn-secondary" name="action" value="remove_from_group">Remove selected from group</button></div>
+  </form>
+  {% else %}{{ mh.empty('No contacts in this group') }}{% endif %}
+  <form class="mh-form mh-mt" method="post" action="/contacts?tab=groups&amp;group_id={{ group.id }}" enctype="multipart/form-data">
+    {{ csrf_input|safe }}<input type="hidden" name="tab" value="groups"><input type="hidden" name="group_id" value="{{ group.id }}"><input type="hidden" name="return_group" value="1">
+    <div class="mh-field"><label for="g-csv">Import contacts from CSV</label><input class="mh-input" id="g-csv" type="file" name="csv" accept=".csv,text/csv" required><span class="mh-hint">Columns: email, first_name, last_name (a header row is required).</span></div>
+    <div class="mh-form-actions"><button class="mh-btn" name="action" value="import">Import CSV</button></div>
+  </form>
+</section>
+{% endif %}
+
+<dialog class="mh-modal" id="contact-dialog" aria-labelledby="contact-dialog-title">
+  <form class="mh-form" method="post" action="/contacts">
+    {{ csrf_input|safe }}<input type="hidden" name="action" value="add_contact"><input type="hidden" name="contact_id" value="">
+    <div class="mh-modal-body">
+      <h2 id="contact-dialog-title">Contact</h2>
+      <div class="mh-form-row">
+        <div class="mh-field"><label for="cd-first">First name</label><input class="mh-input" id="cd-first" name="firstname" required></div>
+        <div class="mh-field"><label for="cd-last">Last name</label><input class="mh-input" id="cd-last" name="lastname"></div>
+      </div>
+      <div class="mh-field"><label for="cd-email">Email</label><input class="mh-input" id="cd-email" name="email" type="email" required></div>
+      <div class="mh-field"><label for="cd-phone">Phone</label><input class="mh-input" id="cd-phone" name="phone" type="tel"></div>
+    </div>
+    <div class="mh-modal-footer"><button type="button" class="mh-btn mh-btn-secondary" data-mh-close>Cancel</button><button type="submit" class="mh-btn">Save</button></div>
+  </form>
+</dialog>
+<dialog class="mh-modal" id="delete-contact-dialog" aria-label="Delete contact">
+  <form method="post" action="/contacts">
+    {{ csrf_input|safe }}<input type="hidden" name="action" value="delete_contact"><input type="hidden" name="contact_id" value="">
+    <div class="mh-modal-body">Delete this contact? This cannot be undone.</div>
+    <div class="mh-modal-footer"><button type="button" class="mh-btn mh-btn-secondary" data-mh-close>Cancel</button><button type="submit" class="mh-btn mh-btn-danger">Delete</button></div>
+  </form>
+</dialog>
+<dialog class="mh-modal" id="group-dialog" aria-labelledby="group-dialog-title">
+  <form class="mh-form" method="post" action="/contacts?tab=groups">
+    {{ csrf_input|safe }}<input type="hidden" name="tab" value="groups"><input type="hidden" name="action" value="add_group"><input type="hidden" name="group_id" value="">
+    <div class="mh-modal-body">
+      <h2 id="group-dialog-title">Group</h2>
+      <div class="mh-field"><label for="gd-name">Name</label><input class="mh-input" id="gd-name" name="name" required></div>
+      <div class="mh-field"><label for="gd-desc">Description</label><input class="mh-input" id="gd-desc" name="description"></div>
+    </div>
+    <div class="mh-modal-footer"><button type="button" class="mh-btn mh-btn-secondary" data-mh-close>Cancel</button><button type="submit" class="mh-btn">Save</button></div>
+  </form>
+</dialog>
+{% endblock %}

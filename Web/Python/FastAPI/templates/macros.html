@@ -1,0 +1,52 @@
+{% macro alert_list() %}
+{% for a in alerts %}
+<div class="mh-alert mh-alert-{{ a.kind }}" role="{{ 'alert' if a.kind == 'danger' else 'status' }}"><strong>{{ a.title }}</strong>{{ a.text }}</div>
+{% endfor %}
+{% endmacro %}
+
+{% macro not_connected_card() %}
+<section class="mh-card">
+  <div class="mh-alert mh-alert-warning" role="status"><strong>Not connected</strong>Add your Meet Hour developer credentials in Settings to load this page.</div>
+  <div class="mh-form-actions"><a class="mh-btn" href="/settings">Open Settings</a></div>
+</section>
+{% endmacro %}
+
+{% macro field_error(name) %}
+{% if field_errors and field_errors.get(name) %}<span class="mh-error-text">{{ field_errors.get(name)|join(' ') }}</span>{% endif %}
+{% endmacro %}
+
+{% macro invalid(name) %}{% if field_errors and field_errors.get(name) %} aria-invalid="true"{% endif %}{% endmacro %}
+
+{% macro pagination(paging, base) %}
+{% if paging and paging.total > 1 %}
+<div class="mh-pagination"><span>Page {{ paging.page }} of {{ paging.total }}</span><span class="mh-btn-group">
+  {% if paging.prev %}<a class="mh-btn mh-btn-sm mh-btn-secondary" href="{{ base }}page={{ paging.prev }}">Previous</a>{% else %}<button class="mh-btn mh-btn-sm mh-btn-secondary" disabled>Previous</button>{% endif %}
+  {% if paging.next %}<a class="mh-btn mh-btn-sm mh-btn-secondary" href="{{ base }}page={{ paging.next }}">Next</a>{% else %}<button class="mh-btn mh-btn-sm mh-btn-secondary" disabled>Next</button>{% endif %}
+</span></div>
+{% endif %}
+{% endmacro %}
+
+{% macro empty(title, text='') %}
+<div class="mh-empty"><h3>{{ title }}</h3>{% if text %}<p>{{ text }}</p>{% endif %}</div>
+{% endmacro %}
+
+{% macro yesno(value) %}
+{% if value is none %}<span class="mh-badge mh-badge-muted">Not set</span>{% elif value %}<span class="mh-badge mh-badge-success">On</span>{% else %}<span class="mh-badge mh-badge-muted">Off</span>{% endif %}
+{% endmacro %}
+
+{% macro api_panel() %}
+<details class="mh-card">
+  <summary><strong>API calls on this page</strong></summary>
+  {% if api_calls %}
+  <ul class="mh-mt">
+    {% for c in api_calls %}<li><code>{{ c }}</code></li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="mh-muted mh-mt">No Meet Hour call was made for this view{% if not connected %} (not connected){% endif %}.</p>
+  {% endif %}
+  {% if last_exchange %}
+  <p class="mh-muted mh-mt">Last request and response (secrets masked):</p>
+  <pre class="mh-code">{{ last_exchange }}</pre>
+  {% endif %}
+</details>
+{% endmacro %}
