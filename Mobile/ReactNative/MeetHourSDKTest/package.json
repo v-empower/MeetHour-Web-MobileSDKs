@@ -14,6 +14,7 @@
   "dependencies": {
     "@react-native-async-storage/async-storage": "^3.1.1",
     "@react-native-community/datetimepicker": "9.1.0",
+    "@react-native-documents/picker": "^12.1.0",
     "react": "19.2.3",
     "react-native": "0.84.1",
     "react-native-dropdown-select-list": "^2.0.5",

@@ -61,7 +61,10 @@ is `localhost`.
 
 ## Screens
 
-The tab bar has Home, Meetings, Schedule, Join and More (Contacts, Recordings, Webinars, Settings).
+The tab bar has Home, Meetings, Schedule, Join and More. More lists the other screens in the web examples' sidebar
+sections: Start (Settings), People (Contacts, Hosts), Content (Recordings, Transcriptions), Insights (Analytics),
+Webinars, Account (Subscription, Notifications) and Developer (Webhooks, API Explorer). Every screen starts with a
+header card (icon chip, title, subtitle).
 
 | Screen | Title / subtitle | SDK calls |
 |---|---|---|
@@ -72,8 +75,21 @@ The tab bar has Home, Meetings, Schedule, Join and More (Contacts, Recordings, W
 | Schedule | Create a meeting now, or schedule one for later. Meeting tools: Whiteboard, LivePad, Presentation mode, Share audio, Share video (on by default) | `utility.getTimezones`, `contacts.listContacts`, `meetings.scheduleMeeting` |
 | Join | Choose a meeting and how you want to join (organizer, moderators, participants, guest) | `meetings.viewMeeting`, `meetings.generateJwt` |
 | Contacts | People you can invite to meetings (search, add, edit, delete; groups) | `contacts.listContacts`, `searchContacts`, `addContact`, `editContact`, `deleteContact`, `listGroups`, `addGroup`, `listGroupContacts` |
+| Hosts | Licensed hosts on your subscription and what they may do (add from contacts, permission switches per host, remove) | `hosts.listHosts`, `addHost`, `deleteHost`, `getHostPermissions`, `saveHostPermissions`, `contacts.listContacts`, `subscriptions.mySubscription` |
 | Recordings | Cloud recordings (play, delete, default storage) | `recordings.listRecordings`, `getRecording`, `deleteRecording`, `storage.saveDefaultStorage` |
-| Webinars | List, schedule, role links, join with a role token, registrants (needs the Webinar plan; otherwise an upgrade notice) | `webinars.listWebinars`, `scheduleWebinar`, `viewWebinar`, `webinarToken`, `listRegistrants`, `createRegistrant`, `deleteWebinar` |
+| Transcriptions | Meeting transcripts and your transcription quota (quota tiles, list, transcript viewer) | `recordings.getTranscriptionQuota`, `listTranscriptions`, `viewTranscription` |
+| Analytics | How your meetings are used (date range, tiles, per-meeting v1.2 and v1.3, feedback; plan limits as a warning) | `analytics.usageAnalytics`, `listAnalytics`, `meetingAnalytics`, `meetingAnalyticsV13`, `meetingFeedback` |
+| Webinars | Webinars with registration, panelists and an audience: list and a schedule form (start, duration, time zone, audience mode, registration none / landing page / own page with capacity, Notify people). Needs the Webinar plan; otherwise an upgrade notice | `webinars.listWebinars`, `scheduleWebinar` |
+| Webinar details | Tabs **Overview** (details, role links with Share and Join as, Remove webinar), **Registration** (mode, open, external URL, capacity, closes at, form fields, custom questions, landing page, banner upload or remove, media upload, price, reminders), **Registrants** (view join link, resend, delete one or many, add, import from paste / CSV file / contact group, export CSV), **Payments** (amounts in minor units with the currency, status badges), **People** (add with role, destination and notify; change role or destination; remove; an info notice where the server has no participants API yet) | `webinars.viewWebinar`, `webinarToken`, `deleteWebinar`, `viewRegistration`, `updateRegistration`, `uploadRegistrationMedia`, `listRegistrants`, `createRegistrant`, `viewRegistrant`, `resendRegistrantEmail`, `deleteRegistrants`, `importRegistrants`, `exportRegistrants`, `listWebinarPayments`, `listParticipants`, `addParticipant`, `updateParticipant`, `removeParticipant`, `contacts.listGroups` |
+| Subscription | Your plan, licences and billing (plan card, features, refund preview; licences, pause, resume, cancel scheduled change, cancel, switch, each behind a confirm that says what happens) | `subscriptions.mySubscription`, `listUserSubscriptions`, `refundPreview`, `updateLicenceQuantity`, `pauseSubscription`, `resumeSubscription`, `cancelSubscription`, `cancelScheduledChange`, `switchSubscription`, `account.getCurrentSubscriptionFeatures` |
+| Notifications | What Meet Hour has told you (unread badges, mark read / all read, settings switches) | `notifications.notificationCentre`, `markNotificationsRead`, `saveNotificationSettings` |
+| Webhooks | Events Meet Hour sends to this example. A phone can't receive webhooks: the screen shows your backend's receiver URL to paste in the portal (for the Node.js example `http://host:3000/webhooks/meethour`) and the last events it stored, with the signature check result | token backend `GET {backend}/webhooks/events` (optional route) |
+| API Explorer | Call any endpoint and see the raw request and response: all 114 endpoints from the SDK's `ENDPOINTS` table (search or pick a module), JSON body prefilled with the required fields, Send, status, request and response. `login`, `refreshToken` and `forgotPassword` stay on the backend | `client.call(name, body)` |
+
+Uploads (webinar banner and media, registrant CSV) use
+[@react-native-documents/picker](https://github.com/react-native-documents/document-picker): one maintained picker
+for iOS and Android, New Architecture support, React Native 0.79 or later, no storage permission. The picked
+`{uri, name, type}` goes to the SDK as it is, which sends the request as multipart/form-data.
 
 Every screen ends with **API calls on this screen**: the SDK methods it uses and the last raw request and response.
 

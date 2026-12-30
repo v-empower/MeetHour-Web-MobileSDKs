@@ -4,12 +4,13 @@ import {
   Platform,
   StatusBar,
   StyleSheet,
+  Text,
   View,
 } from 'react-native';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {MeetHourView} from 'react-native-meet-hour-sdk';
 import Header from './components/Header';
-import TabBar, {MORE_SCREENS} from './components/TabBar';
+import TabBar, {MORE_SECTIONS} from './components/TabBar';
 import {Card, Page, Row} from './components/ui';
 import HomePage from './pages/Homepage';
 import ScheduleMeetingPage from './pages/ScheduleMeetingPage';
@@ -20,24 +21,55 @@ import ContactsScreen from './screens/ContactsScreen';
 import RecordingsScreen from './screens/RecordingsScreen';
 import WebinarsScreen, {WebinarDetailsScreen} from './screens/WebinarsScreen';
 import SettingsScreen from './screens/SettingsScreen';
+import HostsScreen from './screens/HostsScreen';
+import TranscriptionsScreen from './screens/TranscriptionsScreen';
+import AnalyticsScreen from './screens/AnalyticsScreen';
+import SubscriptionScreen from './screens/SubscriptionScreen';
+import NotificationsScreen from './screens/NotificationsScreen';
+import WebhooksScreen from './screens/WebhooksScreen';
+import ApiExplorerScreen from './screens/ApiExplorerScreen';
 import {restore, useSession} from './services/session';
 import styles, {colors} from './styles/styles';
 
+/** More: the other screens as a grouped list, in the web sidebar's sections. */
 function MoreScreen({onSelect}) {
   return (
-    <Page title="More" subtitle="Contacts, recordings, webinars and settings.">
-      <Card flush>
-        {MORE_SCREENS.map(screen => (
-          <Row
-            key={screen.key}
-            title={screen.title}
-            onPress={() => onSelect(screen.key)}
-          />
-        ))}
-      </Card>
+    <Page title="More" subtitle="Everything else in the example, grouped as on the web." icon="⋯">
+      {MORE_SECTIONS.map(section => (
+        <View key={section.title}>
+          <Text accessibilityRole="header" style={local.section}>
+            {section.title.toUpperCase()}
+          </Text>
+          <Card flush>
+            {section.screens.map(screen => (
+              <Row
+                key={screen.key}
+                title={screen.title}
+                subtitle={screen.subtitle}
+                onPress={() => onSelect(screen.key)}
+                right={<Text style={local.chevron}>›</Text>}
+              />
+            ))}
+          </Card>
+        </View>
+      ))}
     </Page>
   );
 }
+
+/** Screens under More, by key. */
+const MORE_PAGES = {
+  Contacts: ContactsScreen,
+  Recordings: RecordingsScreen,
+  Settings: SettingsScreen,
+  Hosts: HostsScreen,
+  Transcriptions: TranscriptionsScreen,
+  Analytics: AnalyticsScreen,
+  Subscription: SubscriptionScreen,
+  Notifications: NotificationsScreen,
+  Webhooks: WebhooksScreen,
+  ApiExplorer: ApiExplorerScreen,
+};
 
 function App() {
   const session = useSession();
@@ -100,6 +132,7 @@ function App() {
     page = (
       <WebinarDetailsScreen
         room={detail.room}
+        title={detail.title}
         onBack={() => setDetail(null)}
       />
     );
@@ -120,16 +153,15 @@ function App() {
         initialMeetingId={recentMeetingId}
       />
     );
-  } else if (selectedScreen === 'Contacts') {
-    page = <ContactsScreen />;
-  } else if (selectedScreen === 'Recordings') {
-    page = <RecordingsScreen />;
+  } else if (MORE_PAGES[selectedScreen]) {
+    const Screen = MORE_PAGES[selectedScreen];
+    page = <Screen />;
   } else if (selectedScreen === 'Webinars') {
     page = (
-      <WebinarsScreen onOpen={room => setDetail({type: 'webinar', room})} />
+      <WebinarsScreen
+        onOpen={(room, title) => setDetail({type: 'webinar', room, title})}
+      />
     );
-  } else if (selectedScreen === 'Settings') {
-    page = <SettingsScreen />;
   } else if (selectedScreen === 'More') {
     page = <MoreScreen onSelect={select} />;
   } else {
@@ -163,6 +195,18 @@ const local = StyleSheet.create({
   meeting: {
     flex: 1,
     backgroundColor: '#000000',
+  },
+  section: {
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    color: colors.muted,
+    marginLeft: 4,
+    marginBottom: 6,
+  },
+  chevron: {
+    fontSize: 22,
+    color: colors.placeholder,
   },
 });
 

@@ -50,3 +50,53 @@ export async function fetchAccessToken(backendUrl: string, fetchImpl?: Fetch): P
   }
   return json.access_token;
 }
+
+export type WebhookEvent = {
+  receivedAt: string;
+  type: string;
+  id?: string;
+  timestamp?: string;
+  /** "valid", "invalid" or "not checked (...)". */
+  signature: string;
+  verified: boolean;
+  payload: unknown;
+};
+
+/**
+ * Optional route: `GET {backendUrl}/webhooks/events` -> `{"events": [...]}`, the last events the backend's webhook
+ * receiver got (the Node.js example keeps 50). A phone can't receive webhooks itself.
+ */
+export async function fetchWebhookEvents(backendUrl: string, fetchImpl: Fetch = fetch): Promise<WebhookEvent[]> {
+  if (!backendUrl.trim()) {
+    throw new TokenBackendError('Set the token backend URL on the Settings screen first.');
+  }
+  const url = `${backendUrl.replace(/\/+$/, '')}/webhooks/events`;
+  let response: Response;
+  try {
+    response = await fetchImpl(url, {method: 'GET', headers: {Accept: 'application/json'}});
+  } catch (error) {
+    throw new TokenBackendError(`Could not reach the token backend at ${backendUrl} (${String(error)}).`);
+  }
+  let json: Record<string, any> = {};
+  try {
+    json = await response.json();
+  } catch {
+    // Not JSON: handled below.
+  }
+  if (response.status === 404) {
+    throw new TokenBackendError('This backend has no GET /webhooks/events route (it is optional; the Node.js example has it).');
+  }
+  if (!response.ok) {
+    throw new TokenBackendError(`Token backend: ${json.message || json.error || `HTTP ${response.status}`}`);
+  }
+  return Array.isArray(json.events) ? json.events : [];
+}
+
+/**
+ * Where Meet Hour should send webhooks: the backend's receiver. For the Node.js example (backend `http://host:3000/api`)
+ * that is `http://host:3000/webhooks/meethour`.
+ */
+export function webhookReceiverUrl(backendUrl: string): string {
+  const base = backendUrl.trim().replace(/\/+$/, '').replace(/\/api$/, '');
+  return base ? `${base}/webhooks/meethour` : '';
+}

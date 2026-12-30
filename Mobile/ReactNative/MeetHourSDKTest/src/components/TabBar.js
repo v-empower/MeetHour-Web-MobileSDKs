@@ -11,12 +11,42 @@ export const MAIN_TABS = [
   {key: 'JoinMeeting', title: 'Join'},
 ];
 
-export const MORE_SCREENS = [
-  {key: 'Contacts', title: 'Contacts'},
-  {key: 'Recordings', title: 'Recordings'},
-  {key: 'Webinars', title: 'Webinars'},
-  {key: 'Settings', title: 'Settings'},
+/** Everything else, grouped like the web examples' sidebar sections. */
+export const MORE_SECTIONS = [
+  {title: 'Start', screens: [{key: 'Settings', title: 'Settings', subtitle: 'Token backend and connection'}]},
+  {
+    title: 'People',
+    screens: [
+      {key: 'Contacts', title: 'Contacts', subtitle: 'People you can invite'},
+      {key: 'Hosts', title: 'Hosts', subtitle: 'Licensed hosts and permissions'},
+    ],
+  },
+  {
+    title: 'Content',
+    screens: [
+      {key: 'Recordings', title: 'Recordings', subtitle: 'Cloud recordings'},
+      {key: 'Transcriptions', title: 'Transcriptions', subtitle: 'Transcripts and quota'},
+    ],
+  },
+  {title: 'Insights', screens: [{key: 'Analytics', title: 'Analytics', subtitle: 'Usage, meetings and feedback'}]},
+  {title: 'Webinars', screens: [{key: 'Webinars', title: 'Webinars', subtitle: 'Registration, panelists, audience'}]},
+  {
+    title: 'Account',
+    screens: [
+      {key: 'Subscription', title: 'Subscription', subtitle: 'Plan, licences and billing'},
+      {key: 'Notifications', title: 'Notifications', subtitle: 'Inbox and settings'},
+    ],
+  },
+  {
+    title: 'Developer',
+    screens: [
+      {key: 'Webhooks', title: 'Webhooks', subtitle: 'Receiver URL and events'},
+      {key: 'ApiExplorer', title: 'API Explorer', subtitle: 'Call any endpoint'},
+    ],
+  },
 ];
+
+export const MORE_SCREENS = MORE_SECTIONS.flatMap(section => section.screens);
 
 /** Bottom tabs. Its padding keeps it above the home indicator / navigation bar. */
 export default function TabBar({selected, onSelect}) {
