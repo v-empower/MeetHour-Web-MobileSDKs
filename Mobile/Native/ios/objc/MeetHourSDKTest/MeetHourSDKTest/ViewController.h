@@ -23,5 +23,8 @@
 @property (nonatomic, assign) BOOL isVideoOn;
 @property (nonatomic, copy) NSString *room;
 @property (nonatomic, strong) NSString *avatarUrl;
+
+/// Fills in the meeting another screen chose. With a JWT (a webinar role link) it joins straight away.
+- (void)joinMeeting:(NSString *)meetingId jwt:(NSString *)jwt pcode:(NSString *)pcode label:(NSString *)label;
 @end
 
