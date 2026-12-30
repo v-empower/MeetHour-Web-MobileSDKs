@@ -145,7 +145,7 @@
                                     <action selector="aMethodVideo:" destination="l1o-Jz-4Cj" eventType="valueChanged" id="Kkv-BJ-zKK"/>
                                 </connections>
                             </switch>
-                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="MeetHour_logo" translatesAutoresizingMaskIntoConstraints="NO" id="9G6-hp-Amu">
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="MeetHour_logo_white" translatesAutoresizingMaskIntoConstraints="NO" id="9G6-hp-Amu">
                                 <rect key="frame" x="87.5" y="20" width="200" height="50"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="50" id="M5w-HK-s7j"/>
@@ -244,6 +244,6 @@
         </scene>
     </scenes>
     <resources>
-        <image name="MeetHour_logo" width="1266" height="286"/>
+        <image name="MeetHour_logo_white" width="280" height="50"/>
     </resources>
 </document>

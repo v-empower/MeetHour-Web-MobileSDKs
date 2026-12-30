@@ -18,12 +18,12 @@ export default function Header() {
         },
       ]}>
       <Image
-        source={require('../images/MeetHour_logo.png')}
+        source={require('../images/meethour_logo_white.png')}
         style={styles.logo}
         resizeMode="contain"
         accessibilityLabel="Meet Hour"
       />
-      <Text style={styles.subtitle}>React Native SDK example</Text>
+      <Text style={styles.subtitle}>SDK example · React Native</Text>
     </View>
   );
 }
@@ -34,19 +34,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingBottom: 12,
-    backgroundColor: colors.card,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    backgroundColor: colors.primary,
   },
   logo: {
-    // The same proportions as the logo file (1266 x 286), so the rounded
-    // corners sit on the edges of its blue background.
-    width: 133,
-    height: 30,
-    borderRadius: 6,
+    // The proportions of the Meet Hour logo (meethour.io/img/logo/logo-white.svg).
+    width: 134,
+    height: 24,
   },
   subtitle: {
     fontSize: 13,
-    color: colors.muted,
+    color: 'rgba(255,255,255,0.8)',
   },
 });

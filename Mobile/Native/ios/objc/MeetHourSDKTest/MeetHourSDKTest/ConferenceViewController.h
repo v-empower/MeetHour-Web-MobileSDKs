@@ -13,7 +13,10 @@
 @property (nonatomic, copy) NSString *pcode;
 @property (nonatomic, copy) NSString *jwtToken;
 @property (nonatomic, assign) BOOL isAudioMuted;
-@property (nonatomic, assign) BOOL isVideoOn;
+@property (nonatomic, assign) BOOL isVideoOn; // YES: start with the camera off (videoMuted)
+@property (nonatomic, assign) BOOL audioOnly;
+@property (nonatomic, assign) BOOL prejoinPageEnabled;
+@property (nonatomic, assign) BOOL disableInviteFunctions;
 @property (nonatomic, strong) MeetHourView *MHView;
 
 @end

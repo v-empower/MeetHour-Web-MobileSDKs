@@ -41,10 +41,14 @@
             builder.subject = self.subject;
             builder.userInfo = info;
             builder.room = self.room;
-            builder.token = self.jwtToken;
-            builder.pcode = self.pcode;
-            builder.prejoinPageEnabled = YES; // Set to NO if you want to skip prejoin
-            builder.disableInviteFunctions = YES;
+            builder.token = self.jwtToken; // nil: join as a guest
+            if (self.pcode.length > 0) {
+                builder.pcode = self.pcode;
+            }
+            builder.welcomePageEnabled = NO;
+            builder.prejoinPageEnabled = self.prejoinPageEnabled;
+            builder.disableInviteFunctions = self.disableInviteFunctions;
+            builder.audioOnly = self.audioOnly;
             
             // Settings for audio and video
             builder.audioMuted = self.isAudioMuted;
