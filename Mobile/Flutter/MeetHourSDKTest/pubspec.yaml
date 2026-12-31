@@ -12,12 +12,8 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # meet_hour 5.1.0 adds MeetHourClient (the full v1.2 REST API). Until 5.1.0 is on pub.dev it comes from the
-  # SDK's pull request branch. Once it is published, replace this block with:  meet_hour: ^5.1.0
-  meet_hour:
-    git:
-      url: https://github.com/v-empower/meet_hour_flutter_sdk.git
-      ref: master
+  # meet_hour 5.1.0: MeetHourClient (the full v1.2 REST API) and the native Meet Hour SDKs 5.0.32.
+  meet_hour: ^5.1.0
 
   # 8.1-10.x share one API and resolve from Flutter 3.22 (8.3.2) to the latest stable (10.x);
   # 11 and later need Dart 3.5 and changed the API.

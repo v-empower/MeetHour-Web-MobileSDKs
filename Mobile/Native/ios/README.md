@@ -2,7 +2,7 @@
 
 Two apps, [swift](swift/MeetHourSDKTest) (SwiftUI) and [objc](objc/MeetHourSDKTest) (UIKit), with the same pages as the
 web examples, in the Meet Hour design. They call the REST API with the Meet Hour Swift SDK (`MeetHourAPI`) and join
-meetings with the iOS conference SDK (`MeetHourSDK` 5.0.31 from CocoaPods). Each has a screen-sharing broadcast
+meetings with the iOS conference SDK (`MeetHourSDK` 5.0.32 from CocoaPods). Each has a screen-sharing broadcast
 extension whose code is the Swift SDK's `MeetHourBroadcastExtension` product (see "Screen sharing on iOS" below).
 
 ## Requirements
@@ -100,8 +100,8 @@ In Xcode use File → Add Package Dependencies with https://github.com/v-empower
 2. `MeetHourSDK-ReactNative` (for React Native apps)
 3. `MeetHourBroadcastExtension` (optional, link it to a Broadcast Upload Extension target for screen sharing)
 
-The minimum deployment target is iOS 15.1. These examples use CocoaPods with exactly MeetHourSDK 5.0.31 (below). With
-SPM, pick exactly 5.0.27 until the 5.0.28 to 5.0.31 downloads exist (those release tags point to missing binaries).
+The minimum deployment target is iOS 15.1. These examples use CocoaPods with exactly MeetHourSDK 5.0.32 (below); with
+SPM, pick exactly 5.0.32 too. Versions 5.0.28 to 5.0.31 have no SPM downloads, so skip them.
 
 ## Using the SDK via Cocoapods
 
@@ -119,7 +119,7 @@ For Apple M1 Silicon Chip
 arch -x86_64 pod update MeetHourSDK or arch -x86_64 pod install --repo-update
 ```
 
-## Latest Version - 5.0.31 (CocoaPods; 5.0.27 with SPM)
+## Latest Version - 5.0.32
 
 This repository contains the binaries for the **[Meet Hour]() iOS SDK**. Each
 release is tagged in this repository and is composed of 2 frameworks:
@@ -144,7 +144,7 @@ a new one following this example:
 platform :ios, '15.1'
 
 target 'MeetHourSDKTest' do
-    pod 'MeetHourSDK', '5.0.31'
+    pod 'MeetHourSDK', '5.0.32'
 
     post_install do |installer|
         installer.pods_project.targets.each do |target|
@@ -166,6 +166,11 @@ in your project.
 Since the SDK requests camera and microphone access, make sure to include the
 required entries for `NSCameraUsageDescription` and `NSMicrophoneUsageDescription`
 in your `Info.plist` file.
+
+No Google Mobile Ads entries are needed. Up to 5.0.31 the SDK linked Google Mobile Ads
+and stopped the app at launch without a `GADApplicationIdentifier` in `Info.plist`;
+from 5.0.32 it doesn't, so remove `GADApplicationIdentifier` and `SKAdNetworkItems`
+unless your app shows AdMob ads itself.
 
 In order for app to properly work in the background, select the "audio" and "voip"
 background modes.
@@ -189,7 +194,7 @@ Two changes, after updating to MeetHourSDK 5.0.27 or later:
 1. **Podfile** - add the SDK's extension code to your extension target, then run `pod install`:
    ```ruby
    target 'YourBroadcastExtension' do
-     pod 'MeetHourSDK/BroadcastExtension', '5.0.31'
+     pod 'MeetHourSDK/BroadcastExtension', '5.0.32'
    end
    ```
    Use the same version as your `MeetHourSDK` pod. Or, without the pod: link the

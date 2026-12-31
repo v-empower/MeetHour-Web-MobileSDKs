@@ -10,13 +10,16 @@ look (`src/styles/styles.js`: primary #4B6790; the Meet Hour logo in white on a 
 | | Oldest supported | Newest tested |
 |---|---|---|
 | Node.js | 22 | 26 |
-| React Native | 0.84.1 (the version the native Meet Hour SDK 5.0.x is built with) | 0.84.1 |
+| React Native | 0.84 (the SDK also runs on 0.85) | 0.84.1 |
 | Android | 7.0 (API 24) | API 36 |
 | iOS | 15.1 | Xcode 27 |
 
-The conference view needs the React Native version the native SDK bundles (Android `meet-hour-sdk` 5.0.27 uses
-`react-android` 0.84.1), so the example stays on 0.84 until a native SDK release moves. SDK 3.1.0 adds
-`MeetHourClient`; until it is on npm, `package.json` takes it from the SDK's `master` branch.
+`react-native-meet-hour-sdk` 3.1.0 (native Meet Hour SDKs 5.0.32) adds `MeetHourClient` and runs the meeting on your
+app's own React Native: 0.84 or 0.85 (Expo SDK 56). Not 0.86 (Expo SDK 57) yet: the `react-native-reanimated` 4.3 and
+`react-native-worklets` 0.8 it needs support React Native up to 0.85. Its native peer modules (the `peerDependencies` in
+its `package.json`: `react-native-svg`, `react-native-screens`, `react-native-webview`, `react-native-reanimated`, …) go
+in your app's own `package.json`, at exactly those versions, so React Native autolinks them on iOS and Android; this
+example's `package.json` lists them.
 
 ## Setup
 
@@ -293,27 +296,11 @@ Xcode will ask if you wish to create the bridging header file, please choose yes
 
 For more information check [Create Objective-C bridging header file](https://developer.apple.com/documentation/swift/imported_c_and_objective-c_apis/importing_objective-c_into_swift).
 
-2.) Replace the following code in AppDelegate.m (ONLY required for mode 1. If you're using mode 2, skip this step):
+2.) No `AppDelegate` changes are needed for mode 1: `launchMeetHourView` presents the meeting from the top-most view
+controller, so a tab bar, a plain view controller or an open modal as the root all work. (Earlier versions asked you to
+wrap the root in a `UINavigationController`; you can remove that.)
 
-```objective-c
-UIViewController *rootViewController = [UIViewController new];
-rootViewController.view = rootView;
-self.window.rootViewController = rootViewController;
-```
-
-with this one
-
-```objective-c
-UIViewController *rootViewController = [UIViewController new];
-UINavigationController *navigationController = [[UINavigationController alloc]initWithRootViewController:rootViewController];
-navigationController.navigationBarHidden = YES;
-rootViewController.view = rootView;
-self.window.rootViewController = navigationController;
-```
-
-This will create a navigation controller to be able to navigate between the MeetHour component and your react native screens.
-
-3.) Add the following lines to your `Info.plist`
+3.) Add the camera, microphone and calendar permissions to your `Info.plist`
 
 ```xml
 <key>NSCameraUsageDescription</key>
@@ -324,7 +311,13 @@ This will create a navigation controller to be able to navigate between the Meet
 <string>Calendar Permission</string>
 ```
 
-4.) Modify your platform version in Podfile and Xcode to have platform version `12.0` or above.
+No Google Mobile Ads keys are needed. Up to 3.0.47 (Meet Hour iOS SDK 5.0.31) the SDK linked Google Mobile Ads and
+stopped the app at launch unless `Info.plist` had a `GADApplicationIdentifier`; from 3.1.0 (iOS SDK 5.0.32) it doesn't,
+so remove `GADApplicationIdentifier` and `SKAdNetworkItems` if you only added them for Meet Hour (keep them if your app
+shows AdMob ads itself).
+
+4.) Set the iOS deployment target in your Podfile (`platform :ios, '15.1'`) and in Xcode to `15.1` or above (the Meet
+Hour iOS framework needs iOS 15.1).
 
 5.) In Xcode, under `Build settings` set `Enable Bitcode` to `No` and `Always Embed Swift Standard Libraries` to `Yes`.
 
@@ -341,17 +334,17 @@ also the sound other apps are playing (for example a YouTube video).
 
 #### Already have a broadcast extension?
 
-Two changes, after updating to react-native-meet-hour-sdk 3.0.47 or later (3.1.0 uses MeetHourSDK 5.0.31):
+Two changes, after updating to react-native-meet-hour-sdk 3.0.47 or later (3.1.0 uses MeetHourSDK 5.0.32):
 
 1. **Podfile** - add the SDK's extension code to your extension target, then run `pod install`:
    ```ruby
    target 'YourBroadcastExtension' do
      use_frameworks! :linkage => :static
-     pod 'MeetHourSDK/BroadcastExtension', '5.0.31'
+     pod 'MeetHourSDK/BroadcastExtension', '5.0.32'
    end
    ```
    Use exactly the `MeetHourSDK` version your `react-native-meet-hour-sdk` uses
-   (5.0.31 for react-native-meet-hour-sdk 3.1.0, 5.0.27 for 3.0.47; see `MeetHourSDK` in your
+   (5.0.32 for react-native-meet-hour-sdk 3.1.0, 5.0.27 for 3.0.47; see `MeetHourSDK` in your
    `ios/Podfile.lock`).
    A different version installs the SDK twice and breaks the build.
 2. **Your extension's `Info.plist`**:
@@ -386,7 +379,7 @@ needs changing again.
 
 ## Android install
 
-1.) Add the Meet Hour Maven repository. On current React Native (Gradle 8, `settings.gradle` with `dependencyResolutionManagement`), add it there; on older projects add it to `allprojects.repositories` in `android/build.gradle`. `jcenter()` is shut down: use `google()` and `mavenCentral()`.
+1.) Add the Meet Hour Maven repository. On current React Native (Gradle 8, `settings.gradle` with `dependencyResolutionManagement`), add it there; on older projects add it to `allprojects.repositories` in `android/build.gradle`. Use `google()` and `mavenCentral()` for the rest.
 
 ```groovy
 // android/settings.gradle (or allprojects { repositories { ... } } in android/build.gradle)
@@ -400,7 +393,15 @@ dependencyResolutionManagement {
 }
 ```
 
-No `bundleAssetName` / `getBundleAssetName` changes are needed: keep React Native's defaults.
+The SDK pulls in `go.meethour.io.react:meet-hour-sdk-react-native:5.0.32` from that repository: the Meet Hour Android
+SDK without the modules your app provides itself (the `peerDependencies`), which React Native autolinks from your
+`node_modules`. No `bundleAssetName` / `getBundleAssetName` changes are needed: keep React Native's defaults.
+
+Coming from 3.0.x: the old dependency (`go.meethour.io.react:meet-hour-sdk`) brought its own builds of those modules, so
+apps turned their autolinking off on Android (`platforms: { android: null }` in `react-native.config.js`) or excluded
+them from the SDK, and listed `pickFirst` rules for `libreact_codegen_*.so`. Remove all of that, and any version pin
+such as `force("go.meethour.io.react:meet-hour-sdk:5.0.25")` or repository shim you added for the SDK's own Gradle
+file: 3.1.0 needs none of them.
 
 2.) In the `<application>` section of `android/app/src/main/AndroidManifest.xml`, add (ONLY required for mode 1. If you're using mode 2, skip this step)
 
@@ -430,7 +431,8 @@ buildscript {
 }
 ```
 
-4.) Remove allow back up from Androidmanifest.xml
+4.) Turn off backup (`android:allowBackup="false"`) in `AndroidManifest.xml`. From 3.1.0 no `<provider>` entry for
+react-native-webview's file provider is needed (3.0.x asked for one with `tools:replace`; you can remove it).
 
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -481,46 +483,34 @@ buildscript {
 
 ### Android: screen sharing does not start
 
-- With `react-native-meet-hour-sdk` 3.0.47 and earlier, use mode 1, `MeetHour.launchMeetHourView(...)`. The `<MeetHourView>` component (mode 2) does not receive the answer to Android's screen capture dialog there, so screen sharing cannot start. This is fixed in the next release.
-- On some phones, screen sharing can also fail to start in mode 1 with Meet Hour Android SDK 5.0.27 and earlier. This is fixed in the next SDK release. Update `react-native-meet-hour-sdk` once it is out and publish a new build of your app.
+- With `react-native-meet-hour-sdk` 3.0.47 and earlier, use mode 1, `MeetHour.launchMeetHourView(...)`. The `<MeetHourView>` component (mode 2) does not receive the answer to Android's screen capture dialog there, so screen sharing cannot start. This is fixed in 3.1.0.
+- On some phones, screen sharing can also fail to start, in either mode, with Meet Hour Android SDK 5.0.32 and earlier (`react-native-meet-hour-sdk` 3.1.0 and earlier). The fix comes in a later SDK release. Update `react-native-meet-hour-sdk` once it is out and publish a new build of your app.
 
-### Duplicate classes
+### Duplicate classes or duplicate native libraries
 
-If your having problems with `duplicate_classes` errors, try exclude them from the react-native-meet-hour-sdk project implementation with the following code:
+**Duplicate classes or `2 files found with path 'lib/arm64-v8a/libreact_codegen_….so'` on Android:** something still
+brings a second copy of a peer module. From 3.1.0 the SDK doesn't, so remove any `exclude group: 'com.facebook.react'`,
+`pickFirst` rules and `platforms: { android: null }` overrides you added for Meet Hour (see [Android install](#android-install)).
+
+The Android SDK still brings its own builds of a few modules that are not peers, such as `react-native-linear-gradient`
+and `react-native-add-calendar-event`. If your app uses one of those itself, keep your app's and leave out the SDK's:
 
 ```groovy
-implementation(project(':react-native-meet-hour-sdk')) {
-  
-      // Un-comment below if using hermes
-//    exclude group: 'com.facebook',module:'hermes'
-
-      // Un-comment any packages below that you have added to your project to prevent `duplicate_classes` errors
-//     exclude group: 'com.facebook.react',module:'react-native-locale-detector'
-//     exclude group: 'com.facebook.react',module:'react-native-vector-icons'
-//     exclude group: 'com.facebook.react',module:'react-native-async-storage'
-//     exclude group: 'com.facebook.react',module:'react-native-community_netinfo'
-//     exclude group: 'com.facebook.react',module:'react-native-svg'
-//     exclude group: 'com.facebook.react', module:'react-native-gesture-handler'
-//     exclude group: 'com.facebook.react',module:'react-native-fetch-blob'
-//     exclude group: 'com.facebook.react',module:'react-native-webview'
-//     exclude group: 'com.facebook.react',module:'react-native-linear-gradient'
-//     exclude group: 'com.facebook.react',module:'react-native-sound'
-//     exclude group: 'com.facebook.react',module:'react-native-add-calendar-event'
+// android/app/build.gradle
+configurations.configureEach {
+    exclude group: 'com.facebook.react', module: 'react-native-linear-gradient'
 }
 ```
 
+### Other errors from older versions
 
-If you are having problems -> Suggestion: add 'tools:replace="android:exported"' to <provider> element at AndroidManifest.xml to override.
+**`NoSuchFieldError: ... cameraEnumerator` when a meeting opens on Android:** that was Android SDK 5.0.27 (used by
+react-native-meet-hour-sdk 3.0.47), published against a WebRTC build without those fields. Use 3.1.0, and drop any
+`resolutionStrategy.force "go.meethour.io.react:meet-hour-sdk:5.0.25"` workaround.
 
-Please add the below code in manifest.xml
+**iOS app stops at launch with `Symbol not found: __ZN8facebook5react12EventEmitter…` in MeetHourSDK:** that was iOS
+SDK 5.0.31 and older on React Native 0.85 or newer. Use 3.1.0.
 
-```
-    <provider
-        android:name="com.reactnativecommunity.webview.RNCWebViewFileProvider"
-        android:authorities="${applicationId}.fileprovider"
-        android:enabled="false"
-        android:exported="true"
-        tools:replace="android:authorities,android:exported">
-    </provider>
-```
-
+**Manifest merger failed: `provider#com.reactnativecommunity.webview.RNCWebViewFileProvider@exported`:** that was the
+Android SDK 5.0.27 and older, whose manifest declared that provider with `exported="true"`. Use 3.1.0, and remove the
+`<provider ... tools:replace="android:authorities,android:exported">` entry 3.0.x asked you to add.
