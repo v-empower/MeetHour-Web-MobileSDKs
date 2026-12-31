@@ -5,7 +5,7 @@ web examples, in the Meet Hour design:
 
 - the REST API (meetings, contacts, webinars, …) through the **Meet Hour Java SDK** (`go.meethour.io.javasdk:meethour_sdk`),
   with an access token from your token backend;
-- joining through the **Meet Hour Android SDK** (`go.meethour.io.react:meet-hour-sdk:5.0.27` from
+- joining through the **Meet Hour Android SDK** (`go.meethour.io.react:meet-hour-sdk:5.0.32` from
   `https://repo.meethour.io/maven/releases/`), with a meeting JWT from the same backend.
 
 No client secret or password is in the apps.
@@ -97,7 +97,7 @@ The Kotlin app on an Android 15 emulator, connected to an account with sample da
 
 # SDK reference
 
-## Latest Version - 5.0.27
+## Latest Version - 5.0.32
 
 The Meet Hour Android SDK provides the same user experience as the Meet Hour app,
 in a customizable way which you can embed in your apps.
@@ -112,7 +112,9 @@ complexity of building and installing your own SDK artifacts/binaries.
 
 In your project, add the Maven repository
 `https://repo.meethour.io/maven/releases` and the
-dependency `go.meethour.io.react:meet-hour-sdk:5.0.27` into your `build.gradle` files. The SDK needs `minSdkVersion` 24.
+dependency `go.meethour.io.react:meet-hour-sdk:5.0.32` into your `build.gradle` files. The SDK needs `minSdkVersion` 24.
+This artifact is for Android (Java, Kotlin) and Flutter apps; React Native apps use `react-native-meet-hour-sdk`, which
+brings `go.meethour.io.react:meet-hour-sdk-react-native` instead.
 
 The repository typically goes into the `build.gradle` file in the root of your project:
 
@@ -132,9 +134,24 @@ Dependency definitions belong in the individual module `build.gradle` files:
 ```gradle
 dependencies {
     // (other dependencies)
-    implementation ('go.meethour.io.react:meet-hour-sdk:5.0.27') { transitive = true }
+    implementation ('go.meethour.io.react:meet-hour-sdk:5.0.32') { transitive = true }
 }
 ```
+
+React Native's `react-android` and `fbjni`, which the SDK brings in, both ship `libc++_shared.so` and `libfbjni.so`.
+React Native apps get a rule for that from the React Native Gradle plugin; in a Java or Kotlin app, add it to the app
+module's `android { }` block, as the examples here do:
+
+```gradle
+packaging {
+    jniLibs {
+        pickFirsts += ['**/libc++_shared.so', '**/libfbjni.so']
+    }
+}
+```
+
+5.0.32 brings its own matching `react-native-webrtc` build, so it needs no version pins: if you forced
+`meet-hour-sdk:5.0.25` to work around 5.0.27's `NoSuchFieldError: WebRTCModuleOptions.cameraEnumerator`, remove that.
 
 ## Screen sharing on Android
 
@@ -161,9 +178,9 @@ See [API.md](API.md) for a complete activity that hosts a `MeetHourView`.
 
 ### Screen sharing does not start on some phones
 
-In SDK 5.0.27 and earlier, screen sharing can fail to start on some phones without
-showing any message. This is fixed in the next SDK release, after 5.0.27. Update the
-SDK and publish a new build of your app to get the fix.
+In SDK 5.0.32 and earlier, screen sharing can fail to start on some phones without
+showing any message. The fix comes in a later SDK release (after 5.0.32). Update the
+SDK and publish a new build of your app once it is out.
 
-After the update, an activity that does not pass `onActivityResult` on still cannot
+After that update, an activity that does not pass `onActivityResult` on still cannot
 share the screen, but the user now sees a message that screen sharing could not start.

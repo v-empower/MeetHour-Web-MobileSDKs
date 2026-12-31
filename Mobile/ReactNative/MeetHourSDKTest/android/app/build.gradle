@@ -134,25 +134,8 @@ dependencies {
         implementation jscFlavor
     }
 
-    implementation(project(':react-native-meet-hour-sdk')) {
-
-    // Un-comment below if using hermes
-    exclude group: 'com.facebook',module:'hermes'
-
-            // Un-comment any packages below that you have added to your project to prevent `duplicate_classes` errors
-    //     exclude group: 'com.facebook.react',module:'react-native-locale-detector'
-    //     exclude group: 'com.facebook.react',module:'react-native-vector-icons'
-    exclude group: 'com.facebook.react',module:'react-native-async-storage'
-    // This app uses react-native-safe-area-context itself (autolinked from node_modules).
-    exclude group: 'com.facebook.react',module:'react-native-safe-area-context'
-    //     exclude group: 'com.facebook.react',module:'react-native-community_netinfo'
-    //     exclude group: 'com.facebook.react',module:'react-native-svg'
-    //     exclude group: 'com.facebook.react', module:'react-native-gesture-handler'
-    //     exclude group: 'com.facebook.react',module:'react-native-fetch-blob'
-    //     exclude group: 'com.facebook.react',module:'react-native-webview'
-    //     exclude group: 'com.facebook.react',module:'react-native-linear-gradient'
-    //     exclude group: 'com.facebook.react',module:'react-native-sound'
-    //     exclude group: 'com.facebook.react',module:'react-native-add-calendar-event'
-    }
+    // react-native-meet-hour-sdk is autolinked (autolinkLibrariesWithApp above). Its Android SDK
+    // (go.meethour.io.react:meet-hour-sdk-react-native) leaves React Native and the SDK's peer modules
+    // (package.json) to this app, so no exclude or pickFirst rules are needed.
 }
 

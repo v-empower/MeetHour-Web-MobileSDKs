@@ -15,8 +15,10 @@ The [Flutter web example](../../Web/Flutter) runs this same app.
 | Android | 7.0 (API 24) | API 36 |
 | iOS | 15.1 | Xcode 27 |
 
-`meet_hour` 5.1.0 adds `MeetHourClient`. Until it is on pub.dev, `pubspec.yaml` takes it from the SDK's
-`master` branch (5.1.0 is merged there); then replace that block with `meet_hour: ^5.1.0`.
+`pubspec.yaml` asks for `meet_hour: ^5.1.0`, which adds `MeetHourClient` and uses the native Meet Hour SDKs 5.0.32
+(Android and iOS). Coming from `meet_hour` 5.0.43 or earlier, remove what 5.0.27 needed and 5.0.32 doesn't: any
+`force("go.meethour.io.react:meet-hour-sdk:5.0.25")` in your Android Gradle files, and `GADApplicationIdentifier` /
+`SKAdNetworkItems` in `ios/Runner/Info.plist` (unless your app shows AdMob ads itself).
 
 ## Setup
 
@@ -162,7 +164,7 @@ Example:
 * Note: the example builds with Xcode 16 or newer and Flutter 3.22 or newer.
 
 #### Podfile
-Ensure in your Podfile you have an entry like below declaring platform of 11.0 or above and disable BITCODE.
+Ensure in your Podfile you have an entry like below declaring platform of 15.1 or above and disable BITCODE.
 ```
 platform :ios, '15.1'
 
@@ -204,10 +206,10 @@ Two changes, after updating to MeetHourSDK 5.0.27 or later:
    ```ruby
    target 'YourBroadcastExtension' do
      use_frameworks! :linkage => :static
-     pod 'MeetHourSDK/BroadcastExtension', '5.0.31'
+     pod 'MeetHourSDK/BroadcastExtension', '5.0.32'
    end
    ```
-   Use exactly the `MeetHourSDK` version the `meet_hour` plugin uses (5.0.31 for
+   Use exactly the `MeetHourSDK` version the `meet_hour` plugin uses (5.0.32 for
    meet_hour 5.1.0, 5.0.27 for meet_hour 5.0.43; see `MeetHourSDK` in your `ios/Podfile.lock`). A different
    version installs the SDK twice and breaks the build.
 2. **Your extension's `Info.plist`**:
@@ -326,10 +328,10 @@ but closes immediately. You will see one of the below errors in logcat.
 <a name="join-a-meeting"></a>
 
 #### Screen sharing on Android
-On some phones, screen sharing can fail to start with Meet Hour Android SDK 5.0.27 and earlier.
-This is fixed in the next SDK release. Update the `meet_hour` package once it is out and publish a
-new build of your app. No code change is needed: the plugin already passes the answer to Android's
-screen capture dialog on to the SDK.
+On some phones, screen sharing can fail to start with Meet Hour Android SDK 5.0.32 and earlier
+(`meet_hour` 5.1.0 and earlier). The fix comes in a later SDK release. Update the `meet_hour` package
+once it is out and publish a new build of your app. No code change is needed: the plugin already passes
+the answer to Android's screen capture dialog on to the SDK.
 
 ## Join A Meeting
 

@@ -12,15 +12,28 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@react-native-async-storage/async-storage": "^3.1.1",
+    "@react-native-async-storage/async-storage": "3.1.1",
+    "@react-native-clipboard/clipboard": "1.16.3",
     "@react-native-community/datetimepicker": "9.1.0",
+    "@react-native-community/netinfo": "12.0.1",
     "@react-native-documents/picker": "^12.1.0",
+    "@react-native-google-signin/google-signin": "16.1.4",
     "react": "19.2.3",
     "react-native": "0.84.1",
+    "react-native-device-info": "15.0.2",
     "react-native-dropdown-select-list": "^2.0.5",
+    "react-native-gesture-handler": "2.31.0",
+    "react-native-image-picker": "8.2.1",
     "react-native-localize": "^3.7.0",
-    "react-native-meet-hour-sdk": "github:v-empower/react-native-meet-hour-sdk#master",
-    "react-native-safe-area-context": "5.7.0"
+    "react-native-meet-hour-sdk": "3.1.0",
+    "react-native-pager-view": "8.0.0",
+    "react-native-reanimated": "4.3.0",
+    "react-native-safe-area-context": "5.7.0",
+    "react-native-screens": "4.24.0",
+    "react-native-svg": "15.15.5",
+    "react-native-video": "6.19.1",
+    "react-native-webview": "13.16.1",
+    "react-native-worklets": "0.8.1"
   },
   "devDependencies": {
     "@babel/core": "^7.29.0",

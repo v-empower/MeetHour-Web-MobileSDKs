@@ -5,7 +5,8 @@ require Pod::Executable.execute_command('node', ['-p',
     {paths: [process.argv[1]]},
   )', __dir__]).strip
 
-# React Native 0.84 supports iOS 15.1 and newer, as does the Meet Hour iOS SDK 5.0.x.
+# React Native 0.84 supports iOS 15.1 and newer, as does the Meet Hour iOS SDK. MeetHourSDK/ReactNative 5.0.32 (from
+# react-native-meet-hour-sdk 3.1.0) runs on this app's React Native: 0.84 or 0.85.
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
 

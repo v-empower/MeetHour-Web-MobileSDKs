@@ -46,7 +46,8 @@ android {
 
     packaging {
         jniLibs {
-            // React Native libraries that more than one bundled module ships.
+            // React Native's react-android and fbjni, both brought in by the Meet Hour SDK, each ship these two
+            // libraries. React Native apps get this rule from the React Native Gradle plugin; plain Android apps need it.
             pickFirsts += ['**/libc++_shared.so', '**/libfbjni.so']
         }
     }
@@ -56,7 +57,7 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.8.0'
     implementation 'com.google.android.material:material:1.14.0'
     implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0'
-    implementation('go.meethour.io.react:meet-hour-sdk:5.0.27') { transitive = true }
+    implementation('go.meethour.io.react:meet-hour-sdk:5.0.32') { transitive = true }
     // Meet Hour Java SDK for the REST API (meetings, contacts, webinars...). Android already has org.json.
     implementation("go.meethour.io.javasdk:meethour_sdk:${providers.gradleProperty('MEETHOUR_JAVA_SDK_VERSION').getOrElse('1.1.0')}") {
         exclude group: 'org.json', module: 'json'
